@@ -208,7 +208,7 @@ const kontrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y
     /* Ampel gegen farbLesbar (zweite Quelle) */
     const amp = async () => p.evaluate(() => {
       const e = FB[FB_FASSUNG], fehlt = farbLesbar(e).map(x => x.was);
-      const zuRolle = { grund: /Schrift auf Hintergrund/, flaeche: /Schrift auf (Karten|eingelassenen)/, band: /Kopfband/,
+      const zuRolle = { grund: /Schrift auf Hintergrund/, flaeche: /Schrift auf (Karten|eingelassenen)/, band: /Farbband oben/,
         tinte: /^Schrift auf (Hintergrund|Karten|eingelassenen)/, akzent: /^Hauptfarbe/, akzent2: /^Zweitfarbe/ };
       return [...document.querySelectorAll("[data-fb-ampel]")].map(el => ({ r: el.dataset.fbAmpel, st: el.dataset.stufe, t: el.textContent,
         meldet: fehlt.some(w => zuRolle[el.dataset.fbAmpel].test(w)), punkt: getComputedStyle(el, "::before").backgroundColor }));

@@ -194,7 +194,7 @@ async function fotos(browser) {
   await p.evaluate(() => krMenueZu());
   await p.evaluate(() => document.querySelector('.kr-kachel[data-kr-id="g5"] [data-kr-menue]').click());
   await p.evaluate(() => document.querySelector('.kr-menue [data-kr-foto]').click()); await p.waitForTimeout(150);
-  pruef(/Freisteller/.test(await p.evaluate(() => document.getElementById("krFotoWas").textContent)), "Gericht mit Freisteller: der Satz nennt ihn");
+  pruef(/ohne Hintergrund/.test(await p.evaluate(() => document.getElementById("krFotoWas").textContent)), "Gericht mit Freisteller: der Satz nennt ihn");
   await p.keyboard.press("Escape"); await p.waitForTimeout(350);
   pruef(await p.evaluate(() => document.getElementById("krFoto").hidden), "Escape schließt das Foto");
   pruef(!b.fehler.length, "keine Ausnahme", b.fehler.join(" | ") || "still");
@@ -368,7 +368,7 @@ async function verschieben(browser) {
   /* d) leer und zu lang */
   await p.evaluate(() => { window.__melde.length = 0; });
   await oeffneFuer(["g3"]); await p.click("#krOk");
-  pruef(/Wähle eine Kategorie/.test(await melden(p)) && (await log()).length === 0 && !(await p.evaluate(() => document.getElementById("krBlatt").hidden)), "ohne Wahl: Satz, nichts geschrieben, Blatt bleibt offen");
+  pruef(/Bitte eine Kategorie wählen/.test(await melden(p)) && (await log()).length === 0 && !(await p.evaluate(() => document.getElementById("krBlatt").hidden)), "ohne Wahl: Satz, nichts geschrieben, Blatt bleibt offen");
   await p.fill("#krNeu", "x".repeat(41)).catch(() => {});
   await p.evaluate(() => { document.getElementById("krNeu").value = "x".repeat(41); window.__melde.length = 0; });
   await p.click("#krOk");

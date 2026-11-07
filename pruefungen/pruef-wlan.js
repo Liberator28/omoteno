@@ -265,7 +265,7 @@ const kontrast = (a, b) => { const x = lum(a), y = lum(b); return x === null || 
         groesse: parseFloat(getComputedStyle(el).fontSize) } : null; }));
     pruef(felder.every(Boolean) && felder[0].max === G_NETZ && felder[1].max === G_PASS,
       "Board: zwei Felder, nehmen genau so viel wie die Datenbank", JSON.stringify(felder.map(x => x && x.max)));
-    pruef(felder.every(x => x && x.gruppe === "Ihre Worte im Gast-Hub" && x.groesse >= 16), "… in „Ihre Worte im Gast-Hub“, Schrift ≥ 16 px");
+    pruef(felder.every(x => x && x.gruppe === "Ihre Worte auf der Gästeseite" && x.groesse >= 16), "… in „Ihre Worte auf der Gästeseite“, Schrift ≥ 16 px");
     pruef(felder[0].wert === "Gast-Alt" && felder[1].wert === "alt123", "gespeicherter Stand wird in die Felder geladen", felder.map(x => x.wert).join(" / "));
     const r = await p.evaluate(async () => {
       const gesendet = [];

@@ -185,7 +185,7 @@ const meldung = p => p.evaluate(() => (document.getElementById("meldung") || {})
     pruef(await p.textContent("#btTeilen") === "Im neuen Tab öffnen", "ohne Web Share: „Im neuen Tab öffnen“", await p.textContent("#btTeilen"));
     const [neu] = await Promise.all([p.context().waitForEvent("page", { timeout: 2000 }).catch(() => null), p.click("#btTeilen")]);
     pruef(neu && /\/h\/blend\/$/.test(neu.url()), "der Tipp öffnet den Hub in einem neuen Tab", neu && neu.url());
-    pruef(/Markenblatt/.test(await p.textContent("#btHeute")), "ohne Zeiten im Markenblatt ein Satz statt Leere", await p.textContent("#btHeute"));
+    pruef(/Grundeinstellung Ihres Hauses/.test(await p.textContent("#btHeute")), "ohne Zeiten im Markenblatt ein Satz statt Leere", await p.textContent("#btHeute"));
     await ctx.close();
   }
   {

@@ -26,12 +26,12 @@ const path = require("path");
 const ADMIN = path.join(__dirname, "..", "seiten", "admin.html");
 
 /* Die Gruppe „Bezahlen“ gibt es ausgeliefert nicht mehr (26.10., Online-Zahlung abgeschaltet) — sie steht darum nicht in dieser Liste. */
-const NUR_INHABER = ["Bewegte Emojis", "Projekte", "Stil der Speisekarte", "Extras & Beläge", "Willkommen-Animation", "Kopf & Logo", "Aufbau der Startseite", "Texte & Schrift", "Schrift", "Farben des Hubs", "Kacheln", "Aktions-Banner-Rad",
-  "Ihre Worte im Gast-Hub", "Lieferung", "Gäste-Newsletter", "Eigene Rabattcodes",
+const NUR_INHABER = ["Bewegte Emojis", "Projekte", "Stil der Speisekarte", "Extras & Beläge", "Willkommen-Animation", "Kopf & Logo", "Aufbau der Startseite", "Texte & Schrift", "Schrift", "Farben der Gästeseite", "Kacheln", "Aktions-Banner-Rad",
+  "Ihre Worte auf der Gästeseite", "Lieferung", "Gäste-Newsletter", "Eigene Rabattcodes",
   "Gutscheine für Stammgäste", "Bestellstand beim Gast", "Foodroulette", "Figur des Hauses",
   "Wer hat was geändert", "Zugriffsrechte"];
 /* „Einstellungen“ und „Gast-Hub gestalten“ sind die Übersichten (Kacheln), keine Gruppe mit Bedienelementen — für jede Rolle da. */
-const AUCH_TEAM = ["Einstellungen", "Gast-Hub gestalten", "Anleitung", "Melden", "Bildschirm", "Nichts übersehen", "Betrieb", "Dieses Gerät"];
+const AUCH_TEAM = ["Einstellungen", "Gästeseite gestalten", "Anleitung", "Melden", "Bildschirm", "Nichts übersehen", "Betrieb", "Dieses Gerät"];
 const SATZ = "Nur der Besitzer kann das ändern.";
 
 let n = 0, f = 0;

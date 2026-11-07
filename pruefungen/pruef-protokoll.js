@@ -146,7 +146,7 @@ const zeilenText = p => p.evaluate(() => [...document.querySelectorAll("#aeListe
     pruef(was[2] === "pausierte die Bestellungen", "Bestellpause als Satz", was[2]);
     pruef(was[3] === "lud „neu@example.org“ ins Team ein", "Einladung als Satz", was[3]);
     pruef(was[4] === "löschte das Gericht „Alte Suppe“", "Löschen als Satz", was[4]);
-    pruef(was[5] === "änderte Kacheln, Texte im Hub", "mehrere Felder mit Wörtern statt Spaltennamen", was[5]);
+    pruef(was[5] === "änderte Kacheln, Texte auf der Gästeseite", "mehrere Felder mit Wörtern statt Spaltennamen", was[5]);
     pruef(/^heute \d\d:\d\d$/.test(z[0].wann) && /^01\.10\. \d\d:\d\d$/.test(z[4].wann), "heute mit Uhrzeit, sonst Datum", z[0].wann + " / " + z[4].wann);
     const x = await p.evaluate(() => ({ img: document.querySelectorAll("#aeListe img, #aeListe b").length, xss: window.__xss === 1,
       text: document.querySelectorAll("#aeListe .ae-zeile")[6].textContent }));
