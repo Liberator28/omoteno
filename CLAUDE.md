@@ -934,6 +934,12 @@ Proben, die den Ruhezustand messen, stellen Ruhe ausdrücklich her — ein fokus
 **Ehrliche Grenze:** nachgestellt, nicht auf dem Gerät gesehen; ob iOS nach dem Rollen in Ruhe einen bleibenden Abstand meldet
 (dann rückt die Leiste nach dem Anhalten einmal), zeigt `?leiste=mess`.
 
+> **Sechste Runde (07.11., gefunden von `pruef-karte-leiste`, die seit Wochen rot stand).** Der Anstoß
+> nach dem Schließen der Tastatur („an derselben Stelle rollen“, 350 ms später) brach jedes weiche Rollen ab, das
+> in der Zeit lief: Suchfeld, dann Tipp auf den Chip „Desserts“ — gelandet bei „Burger“. Hat sich die Seite seit
+> dem Schließen bewegt, unterbleibt der Anstoß jetzt; Rollen richtet den Bereich ohnehin aus. Ein Workaround für ein
+> Gerät gilt auf jedem Gerät — er wird gegen die Wege gemessen, die gleichzeitig laufen können.
+
 ### 3.16 Wer etwas über eine Leiste setzt, die einfährt, misst die Endlage
 
 > **Vorfall, beim ersten Bildschirmfoto des schwebenden Anleitungs-Knopfs.**
@@ -2274,6 +2280,12 @@ jedes Wort in sich selbst).
 > Dateien heißen längst anders. Die Skripte fielen beim Start mit
 > ENOENT um — drei von fünf Einträgen der Tabelle oben waren tot,
 > und in der Prüfliste stand trotzdem, dass sie laufen.
+
+> **Vorfall (07.11.).** Fünf Prüfungen standen seit Wochen rot und wurden als „vorbestehend“ weitergereicht:
+> drei, weil ein Satz oder ein Element geändert worden war und die Prüfung nicht (Gast-Texte in Sie-Form, Top-Runner-Blatt
+> vor dem Gericht-Blatt, AGB/AVV-Links), eine wegen eines echten Fehlers (oben §3.15, sechste Runde), eine wegen einer
+> festen Liste statt einer zweiten Quelle. „Vorbestehend“ ist kein Befund, sondern eine offene Aufgabe — nachgemessen
+> wird sie im nächsten Block, nicht irgendwann.
 
 Nach jeder Umbenennung: **jedes** Prüfskript einmal starten, nicht nur
 das, an dem man gerade arbeitet. Skripte suchen ihre Datei neben sich

@@ -28,6 +28,7 @@
 const { chromium } = require("playwright");
 const fs = require("fs");
 const path = require("path");
+const SEITEN_DA = fs.readdirSync(path.join(__dirname, "..", "seiten")).filter(d => d.endsWith(".html"));
 /* Die beiden Seiten liegen in seiten/, eine Ebene hoeher. */
 const SEITEN = path.join(__dirname, "..", "seiten");
 let fehler = 0, hinweise = 0;
@@ -169,12 +170,12 @@ async function seite(b, datei, w, h){
       document.documentElement.scrollWidth - document.documentElement.clientWidth);
     ok(ueber <= 1, "nichts schiebt seitlich", ueber + "px");
 
-    const tote = await p.evaluate(() => [...document.querySelectorAll('a[href]')]
+    /* Zweite Quelle: die Seiten, die es unter seiten/ wirklich gibt (vorher eine
+       feste Liste — AGB und AVV kamen dazu und galten als „ins Leere“). */
+    const tote = await p.evaluate(da => [...document.querySelectorAll('a[href]')]
       .map(a => a.getAttribute("href"))
       .filter(h => h && !/^(https?:|mailto:|tel:|#)/.test(h))
-      .filter(h => !["/impressum.html","/datenschutz.html","/start.html",
-                     "/marken-studio.html","/konto.html","/admin.html",
-                     "impressum.html","datenschutz.html"].includes(h)));
+      .filter(h => !da.includes(h.replace(/^\//, "").split(/[?#]/)[0])), SEITEN_DA);
     ok(tote.length === 0, "kein Link zeigt ins Leere", tote.join(", ") || "alle bekannt");
 
     /* Eingabefelder: 16px und ausdrueckliche Schriftfarbe (§3.5) */

@@ -19270,12 +19270,19 @@ function leisteMessZeigen(v){
    laut Meldungen dort richtet erst Rollen ihn wieder aus. Deshalb: Versatz sofort auf 0, nach dem Einfahren der Tastatur
    einmal an derselben Stelle „rollen“ und neu messen. */
 let leisteSichtHoehe = window.visualViewport ? visualViewport.height : 0, leisteZuTimer = null;
+/* Vorfall (07.11., pruef-karte-leiste): Ein Tipp auf einen Kategorie-Chip direkt nach der Suche schließt die
+   Tastatur UND startet weiches Rollen zur Kategorie. Der Anstoß 350 ms später („an derselben Stelle rollen“)
+   brach dieses Rollen auf halbem Weg ab — „Desserts“ getippt, bei „Burger“ gelandet. Hat sich die Seite in der
+   Zwischenzeit bewegt, ist der Anstoß überflüssig (Rollen richtet den Bereich ohnehin aus) und unterbleibt. */
+let leisteGerolltSeitZu = false;
+addEventListener("scroll", () => { leisteGerolltSeitZu = true; }, { passive:true });
 function leisteNachTastatur(){
   clearTimeout(leisteZuTimer);
   document.documentElement.style.setProperty("--vv-versatz", "0px");
+  leisteGerolltSeitZu = false;
   leisteZuTimer = setTimeout(() => {
     if(leisteTastaturFeld(document.activeElement)) return;
-    window.scrollTo(window.scrollX, window.scrollY);
+    if(!leisteGerolltSeitZu) window.scrollTo(window.scrollX, window.scrollY);
     leisteAnkernBald();
   }, 350);
 }

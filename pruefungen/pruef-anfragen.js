@@ -126,13 +126,13 @@ async function hub(browser) {
   await p.evaluate(() => localStorage.removeItem(rufSchluessel()));
   netz.antwort = { status: 400, body: { code: "P0001", message: "Sie haben gerade schon mehrmals gerufen – das Team weiß Bescheid.", hint: "bremse:7", details: null } };
   const server = await rufen();
-  pruef(server.raus === 1 && /\b7 Min\./.test(server.satz) && !/winken/.test(server.satz),
-    "Abweisung des Servers (HINT bremse:7) → Satz mit 7 Minuten, nicht „winken“", server.satz);
+  pruef(server.raus === 1 && /\b7 Min\./.test(server.satz) && !/bemerkbar/.test(server.satz),
+    "Abweisung des Servers (HINT bremse:7) → Satz mit 7 Minuten, nicht „bemerkbar machen“", server.satz);
   pruef(await p.evaluate(() => rufListe().length) === 0, "ein abgewiesener Ruf zählt im Gerät nicht mit");
 
   netz.antwort = { status: 400, body: { code: "P0001", message: "Betrieb unbekannt", hint: null } };
   const anders = await rufen();
-  pruef(/winken/.test(anders.satz), "anderer Fehler: weiter der alte Satz (Gegenfall)", anders.satz);
+  pruef(/bemerkbar/.test(anders.satz), "anderer Fehler: weiter der alte Satz (Gegenfall)", anders.satz);
 
   netz.antwort = null;
   await p.evaluate(() => { localStorage.setItem(rufSchluessel(), JSON.stringify([Date.now(), Date.now(), Date.now(), Date.now()]));

@@ -262,11 +262,21 @@ const ANREDE = {
    ist („wie man es nicht erwartet“), ist das niederländische „je“
    ebenfalls unpersönlich und richtig. */
 const ANREDE_AUSNAHME = new Set(["Gestapelt, wie man es nicht erwartet"]);
+/* Vorfall (07.11.): Polnisch duzte in über 40 ganzen Sätzen („Najpierw wybierz kwotę.“,
+   „wysyłasz ją sam“, „Nie możesz się zdecydować?“) — die Probe kannte nur Pronomen, und
+   das Polnische lässt das Pronomen weg. Darum zählen hier auch die Verbformen der
+   2. Person: die Gegenwart immer, der Imperativ in einem ganzen Satz (mehr als drei Wörter
+   und ein Satzzeichen). Kurze Knöpfe im Imperativ („Zamów“, „Zapisz“) sind übliche
+   Oberflächensprache und bleiben erlaubt. */
+const PL_DU_VERB = W("musisz|możesz|chcesz|masz|jesteś|wysyłasz|płacisz|zobaczysz|lubisz|wiesz|znajdziesz|dostaniesz|otrzymasz|zamawiasz");
+const PL_DU_BEFEHL = W("spróbuj|podaj|wpisz|wybierz|dotknij|zostaw|zapytaj|powiedz|poczekaj|zwróć|wyślij|zamów|daj|zapisz|otwórz|sprawdź|pomachaj");
+/* Ein Knopfname in Anführungszeichen („Zapisz obraz”) ist ein Zitat, keine Anrede. */
+const plDuzt = v => { const o = v.replace(/„[^“”]*[“”]/g, " "); return PL_DU_VERB.test(o) || (PL_DU_BEFEHL.test(o) && o.trim().split(/\s+/).length > 3 && /[.?!:–—]/.test(o)); };
 for(const c of Object.keys(ANREDE)){
   const geduzt = Object.keys(TEXTE).filter(k => {
     const v = TEXTE[k][c];
     return v && !ANREDE_AUSNAHME.has(k) &&
-           ANREDE[c].du.test(v) && !ANREDE[c].sie.test(v);
+           (ANREDE[c].du.test(v) || (c === "pl" && plDuzt(v))) && !ANREDE[c].sie.test(v);
   });
   pruef(geduzt.length === 0, c + " · siezt durchgehend, wie das Deutsche",
     geduzt.length ? geduzt.length + " geduzt, z. B. „" + TEXTE[geduzt[0]][c].slice(0, 44) + "“"

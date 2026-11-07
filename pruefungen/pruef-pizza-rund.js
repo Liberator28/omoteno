@@ -333,7 +333,9 @@ async function teilC(browser){
   pruef(korb.length === 1 && korb[0] === "Pizza Frutti di Mare", "„+“ auf der Bühne legt genau dieses Gericht in die Auswahl", korb.join(","));
   await p.click(".tl-mehr");
   await p.waitForTimeout(500);
-  const blatt = await p.evaluate(() => { const w = document.querySelector(".warenkarte, #warenkarte, .blatt.offen, [role=dialog]");
+  const blatt = await p.evaluate(() => { /* Das OFFENE Blatt: seit dem Top-Runner (26.10.) steht #aktionBlatt (role=dialog, geschlossen)
+       im Dokument vor dem Gericht-Blatt — die erste Fundstelle war das falsche Blatt. */
+    const w = document.querySelector("#warenkarte.an, .warenkarte.an, .blatt.offen");
     return { text: w ? w.textContent : "", optionen: document.querySelectorAll(".ozeile").length }; });
   pruef(/Frutti di Mare/.test(blatt.text) && blatt.optionen >= 1, "„Beläge wählen“ öffnet das Blatt DIESES Gerichts mit den Belägen", blatt.optionen + " Zeilen");
   await p.keyboard.press("Escape"); await p.waitForTimeout(400);
