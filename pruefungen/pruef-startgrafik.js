@@ -274,7 +274,7 @@ const ZEILEN = rows => rows.map(r => {
     const felder = await p.evaluate(ids => Object.fromEntries(Object.entries(ids).map(([k, id]) => { const el = document.getElementById(id);
       return [k, el ? { max: +el.getAttribute("maxlength"), wert: el.value, gruppe: (el.closest(".egruppe").querySelector(".etitel") || {}).textContent, groesse: parseFloat(getComputedStyle(el).fontSize), nachbar: parseFloat(getComputedStyle(document.getElementById("hubGruss")).fontSize) } : null]; })), ids);
     pruef("Board: vier Felder da, jedes nimmt genau so viel wie die Datenbank (maxlength = CHECK der Migration)", Object.keys(ids).every(k => felder[k] && felder[k].max === G[k]), felder);
-    pruef("… in „Ihre Worte im Gast-Hub“, Schrift wie das Nachbarfeld", Object.keys(ids).every(k => felder[k] && felder[k].gruppe === "Ihre Worte im Gast-Hub" && felder[k].groesse === felder[k].nachbar), felder);
+    pruef("… in „Ihre Worte auf der Gästeseite“, Schrift wie das Nachbarfeld", Object.keys(ids).every(k => felder[k] && felder[k].gruppe === "Ihre Worte auf der Gästeseite" && felder[k].groesse === felder[k].nachbar), felder);
     pruef("gespeicherter Stand wird in die Felder geladen (Titel „Alter Titel“)", felder.karte_titel.wert === "Alter Titel", felder.karte_titel.wert);
     const r = await p.evaluate(async () => {
       const gesendet = [];

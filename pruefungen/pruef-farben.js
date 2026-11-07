@@ -90,7 +90,7 @@ pruef(F.farbPruefen({ tag:mit("band", "#5A5A5A") }) !== null, "Band #5A5A5A: Sch
 /* #777: weder Weiß (4,48) noch fast Schwarz (4,19) erreichen 4,5 —
    ein Band, auf dem keine Schrift lesbar ist, gilt nicht. */
 pruef(F.farbPruefen({ tag:mit("band", "#777777") }) === null &&
-      F.farbLesbar(mit("band", "#777777")).some(x => /Kopfband/.test(x.was)), "Band #777: keine Schrift lesbar → nicht angenommen, mit Grund");
+      F.farbLesbar(mit("band", "#777777")).some(x => /Farbband oben/.test(x.was)), "Band #777: keine Schrift lesbar → nicht angenommen, mit Grund");
 pruef(F.farbPruefen([GUT]) === null && F.farbPruefen("x") === null, "kein Objekt → nicht angenommen");
 
 /* ── 3 · Board ───────────────────────────────────────────────────── */

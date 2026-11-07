@@ -85,7 +85,7 @@ const AUFBAU = id => {
 
 (async () => {
   const browser = await chromium.launch();
-  const REITER = [["einstellungen", "Einstellungen"], ["startseite", "Gast-Hub gestalten"]];
+  const REITER = [["einstellungen", "Einstellungen"], ["startseite", "Gästeseite gestalten"]];
 
   for(const [id, name] of REITER){
     console.log("\n══ " + name + " · Aufbau (390 px) ══");

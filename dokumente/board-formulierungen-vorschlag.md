@@ -1,6 +1,15 @@
 # Admin-Board: Formulierungen und Saal — Befund und Vorschlag (02.11.)
 
-**Stand 03.11.:** Go für alles. S1–S12 umgesetzt (S2b entfällt, wie empfohlen: nur 90°); W1–W40 folgen in zwei Blöcken.
+**Stand 03.11.:** Go für alles — umgesetzt. S2b entfällt (nur 90°). Abweichungen beim Umsetzen, jede nachgesehen:
+- **W2:** „noch nicht eingerichtet“ statt „freigeschaltet“ (das klang nach Bezahlschranke); der Code hinter dem Satz ist die Migrationsdatei.
+- **W3:** Knöpfe, die nur in einen Entwurf übernehmen (Blätter von Kachel, Banner, Kopf, Übersetzungen, Profi-Foto-Wahl), heißen weiter „Übernehmen“ — „Speichern“ hätte dort gelogen.
+- **W9:** gab es schon — der Satz unter „Wie verteilen?“ wechselt mit der Wahl.
+- **W12:** „Für alles, was Gäste lesen“ bleibt die Unterzeile unter „Schrift“ (sonst stünde „Schrift“ zweimal).
+- **W36:** „Ausgabe“ ist die Tagesliste für Druck und Datei → „Tagesliste“; „Verfügbar“ → „Was gerade aus ist“.
+- **W1:** zusätzlich gefunden: „könnt ihr“, „ihr tippt“, „euer Team“.
+- „Dein Team“ bleibt in Anführungszeichen: so heißt die Überschrift im Konto.
+- **W23:** kurz „Anfang des Codes (freiwillig)“ — mit „z. B. SOMMER“ brach die Beschriftung im Gutschein-Formular um und das Feld stand tiefer als „Gültig bis“; das Beispiel steht als Platzhalter im Feld.
+- **W32:** auf der Kachel nur „So sieht die Karte für Gäste aus“ — mit der Liste der Stile wurde der Satz bei 360 px abgeschnitten (Kachelsätze ≤ 40 Zeichen).
 
 **So wurde gesucht:** Alle sichtbaren Texte aus `seiten/admin.html` wurden maschinell herausgezogen: Beschriftungen, Knöpfe, Hilfesätze, Platzhalter, Vorlesetexte und Meldungen aus dem Skript, zusammen **3 423 Stellen**. Danach liefen drei Suchen darüber:
 

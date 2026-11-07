@@ -181,8 +181,8 @@ async function ziehMaus(p, von, nach, schritte = 14){
     pruef(sichtbarImBoard.join() === reihe1.join(), "Reihenfolge im Board (AFBSTAND) = Reihenfolge im Hub (am gezeichneten Bild)", sichtbarImBoard.join(" › "));
     pruef(s1.afb.length === afb0.length && [...s1.afb].sort().join() === [...afb0].sort().join(),
           "nichts geht verloren: auch Unsichtbares (ausgeblendet, ohne Inhalt) bleibt in der Liste", afb0.length + " → " + s1.afb.length);
-    pruef(s1.afbG && s1.geaendert && s1.sichern && /noch nicht übernommen/.test(s1.sage), "Board merkt die Änderung und zeigt „Ordnung übernehmen“", s1.sage);
-    pruef(schrieb.length === 0, "es wurde nichts geschrieben (erst mit „Ordnung übernehmen“)", schrieb.join(" | "));
+    pruef(s1.afbG && s1.geaendert && s1.sichern && /noch nicht übernommen/.test(s1.sage), "Board merkt die Änderung und zeigt „Ordnung speichern“", s1.sage);
+    pruef(schrieb.length === 0, "es wurde nichts geschrieben (erst mit „Ordnung speichern“)", schrieb.join(" | "));
     pruef(await p.evaluate(() => { const d = hvAlle().gestalten.frame.contentDocument; return !d.querySelector(".ordnen-hebt") && !d.documentElement.classList.contains("ordnen-zieht") && !d.querySelector('[style*="transform"].sblock'); }),
           "nach dem Ablegen bleibt nichts hängen (kein Heben, kein Rest-transform)");
 
@@ -266,7 +266,7 @@ async function ziehMaus(p, von, nach, schritte = 14){
     });
     await p.evaluate(() => document.getElementById("loSichern").click()); await p.waitForTimeout(700);
     const sp = await p.evaluate(() => ({ s: window.__schrieb.map(d => Object.keys(d).join()), g: LO_GEAENDERT, sage: document.getElementById("loSage").textContent }));
-    pruef(sp.s.includes("hub_bloecke") && sp.s.includes("hub_kacheln") && sp.s.length === 2, "„Ordnung übernehmen“ schreibt hub_bloecke UND hub_kacheln (je einmal)", sp.s.join(" | "));
+    pruef(sp.s.includes("hub_bloecke") && sp.s.includes("hub_kacheln") && sp.s.length === 2, "„Ordnung speichern“ schreibt hub_bloecke UND hub_kacheln (je einmal)", sp.s.join(" | "));
     pruef(sp.g === false && /Übernommen/.test(sp.sage), "danach gilt die Ordnung als übernommen", sp.sage);
     const kz = await p.evaluate(() => window.__schrieb.find(d => d.hub_kacheln).hub_kacheln.find(e => e.schluessel === "wlan"));
     pruef(kz && kz.gruppe === "Die Karte", "die verschobene Kachel trägt ihre neue Rubrik in der Nutzlast", JSON.stringify(kz));

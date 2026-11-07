@@ -29,7 +29,7 @@ let n = 0, f = 0;
 const pruef = (b, t, d) => { n++; if(!b) f++; console.log((b ? "  ok   " : "  FEHL ") + t + (d !== undefined ? "  → " + d : "")); };
 
 /* Gruppen, die kein eigener Wiki-Eintrag sein müssen: die Übersichten, diese Gruppe selbst, „Dieses Gerät“ (steht im Eintrag „Betrieb, Gerät …“) */
-const OHNE_EINTRAG = ["Einstellungen", "Gast-Hub gestalten", "Anleitung", "Dieses Gerät"];
+const OHNE_EINTRAG = ["Einstellungen", "Gästeseite gestalten", "Anleitung", "Dieses Gerät"];
 /* Schritte, bei denen es im Vorführboard ein Ziel geben MUSS (zweite Quelle: so sieht das Board aus, nicht die Tour). Ein falscher Selektor ließe sonst
    den Schritt still ohne Loch stehen — und die Prüfung maße das Ziel mit demselben falschen Selektor (§8.1g C). */
 const MUSS_LOCH = ["Bestellstopp", "Team-Modus", "Alle oder Außer Haus", "Woher sie kommen", "Wie weit sie sind", "Bestellung annehmen", "Welche Karte", "Karte aktiv", "Anlegen und einlesen",
@@ -165,7 +165,7 @@ async function wikiProbe(browser, breite){
     pruef(ort.gruppe === erwartet, "„Dorthin springen“ bei „" + id + "“ öffnet die Gruppe „" + erwartet + "“", JSON.stringify(ort));
   };
   /* „Bezahlen“ (e-bezahlen) ist seit 26.10. abgeschaltet und fehlt in Board und Anleitung (pruef-zahlung-board.js: „Ausgeliefert: AUS“). */
-  await springe("gh-farben", "Farben des Hubs");
+  await springe("gh-farben", "Farben der Gästeseite");
   await springe("e-lieferung", "Lieferung");
   /* Reiter-Sprung */
   await p.evaluate(() => { tafelZeigen("einstellungen"); euOeffnen("anGruppe"); }); await p.waitForTimeout(300);
