@@ -4232,6 +4232,9 @@ div.ak-info{cursor:default}
   transition:opacity .5s cubic-bezier(.16,1,.3,1);
 }
 .willkommen.weg{opacity:0;pointer-events:none}
+/* Bis willkommen() übernimmt, steht nur die Fläche in Hausfarbe da — die
+   Einflüge der Bühne sollen laufen, wenn sie gefüllt wird, nicht davor. */
+.willkommen[data-wk-frueh] .wk-buehne{display:none}
 /* Die Bühne trägt alles und geht als EIN Körper (19.10.): Beim
    Schließen zieht sie an und verschwindet nach vorn, ein Hindurchfahren
    statt eines bloßen Verblassens. Hinausgehen ist kürzer als Hereinkommen
@@ -5625,6 +5628,54 @@ function farbMerkwert(fb){
   return { tag: fb.tag, abend: Object.keys(abend).length ? abend : null };
 }
 
+/* ── Hell oder dunkel: die Wahl des Gastes, VOR dem ersten Anstrich ──
+   Vorfall (07.11., iPhone-Foto vom Nutzer): Die gemerkte Wahl („Ganz
+   schwarz“) las erst das Hauptskript am Ende der Datei. Bis dahin malte
+   der Kopf die Tagpalette, dann blendete body{transition:.9s} von Creme
+   über Grau nach Schwarz — gemessen rgb(124,122,120) mitten im Bild,
+   der dunkle Kopf darüber. Deshalb stehen Schlüssel, Stufen und die
+   EINE Regel „Wahl + Uhr → abend/stufe“ hier; nachtSchalten() unten
+   benutzt dieselbe Regel.
+   Der Schlüssel trägt den Slug: Wer zwei Häuser besucht, hat in jedem
+   seine eigene Wahl. Reihenfolge = Reihenfolge in der Liste;
+   Unbekanntes fällt auf auto. */
+const LICHT_SCHLUESSEL = "omoteno-licht-" + (HAUS || "haus");
+const LICHT_STUFEN = ["auto", "hell", "weiss", "dunkel", "schwarz"];
+function lichtGemerkt(){
+  try{
+    const w = localStorage.getItem(LICHT_SCHLUESSEL);
+    if(LICHT_STUFEN.indexOf(w) > 0) return w;
+  }catch(e){}
+  return "auto";
+}
+function lichtWirkung(wahl, std){
+  const mb = MARKENBLATT;
+  const nachUhr = !!(mb.abend && mb.abend.an) && (std >= mb.abend.ab || std < 5);
+  const abend = (wahl === "dunkel" || wahl === "schwarz") ? true
+              : (wahl === "hell" || wahl === "weiss") ? false
+              : nachUhr;
+  return { abend: abend, stufe: (wahl === "weiss" || wahl === "schwarz") ? wahl : "" };
+}
+
+/* ── Kommt der Willkommensschirm? EINE Antwort für beide Hälften ──
+   Vorfall (07.11., gemeldet vom Nutzer): Vor dem Willkommen stand immer
+   kurz der leere Hub da. Das Markup trug „hidden“, gezeigt wurde erst am
+   Ende des Hauptskripts — gemessen (CPU 6-fach) 1,5 s Hub, dann Schirm.
+   Jetzt entscheidet diese Funktion schon beim Aufbau (kleines Skript
+   direkt hinter #willkommen), und willkommen() unten fragt dieselbe.
+   "" = er kommt; sonst der Grund, warum nicht. */
+const WK_SCHLUESSEL = "omoteno-willkommen";
+function wkGrund(){
+  if(window.OMOTENO_VORSCHAU === true) return "vorschau";
+  if(window.OMOTENO_DEMO === true && window.OMOTENO_DEMO_OHNE_GRUSS === true) return "demo";
+  let schon = false;
+  try{ schon = sessionStorage.getItem(WK_SCHLUESSEL) === "1"; }catch(e){}
+  if(schon) return "schon";
+  const tief = (location.hash || "").replace(/^#\/?/, "");
+  if(tief && tief !== "/") return "tief";
+  return "";
+}
+
 /* Einmalig: Maße und Schrift. Die ändern sich im laufenden Betrieb
    nie — ein Umschalten würde Zeilen umbrechen lassen, während der
    Gast liest. */
@@ -5663,7 +5714,15 @@ function farbMerkwert(fb){
      wird hier eigenständig ermittelt; unten übernimmt nachtSchalten()
      mit der Stunde der Anwendung, die im Demo-Betrieb abweichen kann. */
   const st = new Date().getHours();
-  markeAnwenden(mb.abend.an && (st >= mb.abend.ab || st < 5));
+  const w = lichtWirkung(lichtGemerkt(), st);
+  markeAnwenden(w.abend, w.stufe);
+  /* Und dem Browser sofort sagen, was gemalt wird (§5.2c) — gleiche
+     Grenze wie grundMarkieren() unten, gelesen am gesetzten Grund. */
+  const g = /^#([0-9a-f]{6})$/i.exec(String(document.documentElement.style.getPropertyValue("--grund")).trim());
+  if(g){
+    const k = i => { const c = parseInt(g[1].substr(i, 2), 16) / 255; return c <= 0.03928 ? c/12.92 : Math.pow((c+0.055)/1.055, 2.4); };
+    document.documentElement.style.colorScheme = (.2126*k(0) + .7152*k(2) + .0722*k(4)) < 0.179 ? "only dark" : "only light";
+  }
 })();
 </script>
 
@@ -5741,6 +5800,23 @@ const OMOTENO_FRUEH = { rennt:null, genutzt:false };
   <p class="wk-hinweis" id="wkTipp"></p>
  </div>
 </div>
+<script>
+/* Frühe Hälfte des Willkommens (07.11.): Der Schirm steht ab dem ersten
+   Bild, nicht erst nach dem Hauptskript am Ende der Datei. Die Bühne
+   bleibt bis zur Übernahme verborgen (data-wk-frueh), damit ihre
+   Einflüge erst laufen, wenn willkommen() sie füllt. Rückweg (§8.1):
+   Übernimmt das Hauptskript nie, schließt ein Tipp den Schirm, und
+   nach „load“ ist er ohnehin weg. */
+(function(){
+  const s = document.getElementById("willkommen");
+  if(!s || wkGrund() !== "") return;
+  s.setAttribute("data-wk-frueh", "");
+  s.hidden = false;
+  const weg = () => { if(s.hasAttribute("data-wk-frueh")) s.hidden = true; };
+  s.addEventListener("click", weg);
+  addEventListener("load", () => setTimeout(weg, 0));
+})();
+</script>
 
 <!-- ═══ Konditorei im Raum ══════════════════════════════════════════
      Sechs Umrisse, die langsam aus der Tiefe nach vorn ziehen. Die
@@ -17572,16 +17648,12 @@ function nachtSchalten(){
      Sonne im Wintergarten sitzt, will keine Abendfassung, und wer
      nachtblind ist, will keine helle. Die Wahl gilt für dieses Gerät
      und dieses Haus, nicht darüber hinaus. */
-  const nachUhr = !!(mb.abend && mb.abend.an) &&
-                  (stunde >= mb.abend.ab || stunde < 5);
-  const abend = (licht === "dunkel" || licht === "schwarz") ? true
-              : (licht === "hell" || licht === "weiss") ? false
-              : nachUhr;
+  const wirkung = lichtWirkung(licht, stunde), abend = wirkung.abend;
 
   /* Ganz weiß / ganz schwarz: dieselbe Rechnung wie die Stufen im
      Board (farbStufeAuf) — Schrift, Linien und Hausfarben werden für
      den neuen Grund nachgezogen, nicht nur der Grund getauscht. */
-  markeAnwenden(abend, licht === "weiss" || licht === "schwarz" ? licht : "");
+  markeAnwenden(abend, wirkung.stufe);
   document.body.dataset.phase = abend ? "abend" : "tag";
   /* Am documentElement, NICHT am body. Gemessen: Abends trägt <html>
      rgb(26,16,12), <body> aber weiter rgb(251,246,242) — der Grund
@@ -17603,17 +17675,11 @@ function nachtSchalten(){
    Der Schlüssel trägt den Slug: Wer zwei Häuser besucht, hat in
    jedem seine eigene Wahl — die Häuser sehen ohnehin verschieden
    aus, und eine Einstellung, die überall gilt, wäre hier falsch. */
-const LICHT_SCHLUESSEL = "omoteno-licht-" + (SERVER.betrieb || "haus");
-/* Reihenfolge = Reihenfolge in der Liste. Unbekanntes fällt auf auto. */
-const LICHT_STUFEN = ["auto", "hell", "weiss", "dunkel", "schwarz"];
+/* LICHT_SCHLUESSEL, LICHT_STUFEN und lichtWirkung() stehen im Kopf der
+   Seite (vor dem ersten Anstrich, siehe dort). */
 let licht = "auto";
 
-function lichtLaden(){
-  try{
-    const w = localStorage.getItem(LICHT_SCHLUESSEL);
-    if(LICHT_STUFEN.indexOf(w) > 0) licht = w;
-  }catch(e){}
-}
+function lichtLaden(){ licht = lichtGemerkt(); }
 
 /* Sofort laden, direkt hinter der Deklaration.
 
@@ -21689,26 +21755,25 @@ function wzZeigen(){
   /* Vorschau im Board: Der Schirm bleibt im Gerüst (vorschauZeige
      „gruss“ braucht ihn), erscheint aber nicht von selbst — und die
      Sitzung des Boards wird nicht als „schon begrüßt“ markiert. */
-  if(VORSCHAU){ schirm.hidden = true; return; }
+  /* Die Entscheidung steht im Kopf (wkGrund) — dieselbe, mit der das
+     frühe Skript hinter #willkommen den Schirm schon beim Aufbau zeigt. */
+  const grund = wkGrund();
+  if(grund === "vorschau"){ schirm.hidden = true; return; }
   /* Das Telefon im Showcase der Landingpage zeigt Schritt für Schritt
      die Seiten — dort steht kein Gruß davor (der Dialog „Demo-Hub“
      zeigt ihn, wie ein Gast ihn sieht). */
-  if(DEMO && window.OMOTENO_DEMO_OHNE_GRUSS === true){ schirm.remove(); return; }
-
-  const SCHLUESSEL = "omoteno-willkommen";
-  let schon = false;
-  try{ schon = sessionStorage.getItem(SCHLUESSEL) === "1"; }catch(e){}
   /* Nicht nur zurückgehen: WEGNEHMEN. Ein Schirm, der nicht gebraucht
      wird, hat auch nichts im Auszeichnungstext zu suchen — dann kann
      ihn auch keine künftige Regel versehentlich wieder sichtbar
      machen. Gürtel und Hosenträger, nach dem Vorfall oben. */
-  if(schon){ schirm.remove(); return; }
-  try{ sessionStorage.setItem(SCHLUESSEL, "1"); }catch(e){}
+  if(grund === "demo" || grund === "schon"){ schirm.remove(); return; }
+  try{ sessionStorage.setItem(WK_SCHLUESSEL, "1"); }catch(e){}
 
   /* Wer über einen tiefen Link kommt (#/speisekarte), will dorthin
      und nicht erst begrüßt werden. */
-  const tief = (location.hash || "").replace(/^#\/?/, "");
-  if(tief && tief !== "/"){ schirm.remove(); return; }
+  if(grund === "tief"){ schirm.remove(); return; }
+  /* Übernahme vom frühen Skript: ab jetzt gelten Bühne und Horcher hier. */
+  schirm.removeAttribute("data-wk-frueh");
 
   wzZeigen();
   wkTitel(BETRIEB.name);
