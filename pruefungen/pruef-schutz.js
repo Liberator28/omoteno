@@ -147,7 +147,7 @@ async function board(browser) {
   });
   pruef(klingeln.hinweise === 1 && klingeln.da.every(Boolean), "Nachholen: markierte aufgenommen, aber nur die freie meldet sich", JSON.stringify(klingeln));
   const quelltext = fs.readFileSync(ADMIN, "utf8");
-  pruef(/if\(!nutz\.new\.pruefen\)\{ hinweisZeigen\(nutz\.new\); meldenGebuendelt\(\); \}/.test(quelltext),
+  pruef(/if\(!nutz\.new\.pruefen\)\{ hinweisZeigen\(nutz\.new\); meldenGebuendelt\((nutz\.new)?\); \}/.test(quelltext),
         "Echtzeit: markiert → kein Hinweis, kein Ton (Quelltext; der Kanal läuft ohne Server nicht)");
 
   /* Umsatz: nie freigegeben zählt nicht. */

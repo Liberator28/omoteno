@@ -4199,6 +4199,51 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none}
   body[data-karte-ansicht="raster"] #t-speisekarte > #karteListe{max-width:none}
 }
 </style>
+<script>
+/* LICHT VOR DEM ERSTEN ANSTRICH (07.11.). Vorfall, gemeldet vom Nutzer:
+   Mit „Ganz schwarz“ stand beim Start kurz das dunkelgrüne Board da.
+   lichtAnwenden() lief erst im Hauptskript HINTER 2 500 Zeilen Markup —
+   gemessen (CPU 6-fach) 1,1 s Grün, dann Schwarz. Der Kommentar dort
+   versprach „vor dem ersten Zeichnen“. Jetzt steht die EINE Regel hier
+   im Kopf; lichtAnwenden() ruft nur noch sie. */
+function lichtKlassen(licht){
+  const dunkelAmGeraet = !window.matchMedia ||
+    !window.matchMedia("(prefers-color-scheme: light)").matches;
+  const weiss = licht === "weiss", schwarz = licht === "schwarz";
+  const hell = weiss || licht === "hell" ||
+               (licht === "auto" && !dunkelAmGeraet);
+  document.body.classList.toggle("hell", hell);
+  /* Ganz weiß liegt ÜBER hell, ganz schwarz über dunkel — die
+     Bedeutungsfarben kommen aus der Grundfassung (siehe CSS). */
+  document.body.classList.toggle("weiss", weiss);
+  document.body.classList.toggle("schwarz", schwarz);
+  /* CLAUDE.md §5.2c: :root sagt "light dark" — dem Browser ist es damit
+     selbst überlassen, native Bedienelemente nach dem GERÄTE-Schema zu
+     malen, nicht nach der Wahl hier (26.09.: Anmeldefeld schwarz auf
+     schwarz). Die Ansage folgt der WIRKLICH gemalten Fläche. */
+  document.documentElement.style.colorScheme = hell ? "only light" : "only dark";
+  const m = document.querySelector('meta[name="theme-color"]');
+  if(m) m.setAttribute("content", weiss ? "#FFFFFF" : schwarz ? "#000000" : hell ? "#FBF9F1" : "#102621");
+}
+/* Angewandt, sobald der Parser <body> einfügt — der Rückruf eines
+   MutationObserver läuft vor dem nächsten Anstrich. Ein Skript direkt
+   HINTER <body> reichte nicht: gemessen (CPU 6-fach) ein Bild von 160,
+   in dem der Parser schon den Körper gemalt hatte. */
+(function(){
+  function an(){
+  /* Vorgabe wie EINST_STANDARD.licht; gelesen wie einstLaden(). */
+  let licht = "auto";
+  try{
+    const roh = JSON.parse(localStorage.getItem("omoteno-einstellungen") || "null");
+    if(roh && typeof roh.licht === "string") licht = roh.licht;
+  }catch(e){}
+  lichtKlassen(licht);
+  }
+  if(document.body){ an(); return; }
+  new MutationObserver(function(m, o){ if(document.body){ o.disconnect(); an(); } })
+    .observe(document.documentElement, { childList:true });
+})();
+</script>
 </head>
 <body>
 
@@ -12550,29 +12595,10 @@ setInterval(() => {
 /* ═══════════════════════════════════════════════════════════════
    EINSTELLUNGSSEITE
    ═══════════════════════════════════════════════════════════════ */
-/* Hell oder dunkel anwenden. Läuft auch VOR dem ersten Zeichnen,
-   damit das Board nicht einmal dunkel aufblitzt und dann umschlägt. */
-function lichtAnwenden(){
-  const dunkelAmGeraet = !window.matchMedia ||
-    !window.matchMedia("(prefers-color-scheme: light)").matches;
-  const weiss = EINST.licht === "weiss", schwarz = EINST.licht === "schwarz";
-  const hell = weiss || EINST.licht === "hell" ||
-               (EINST.licht === "auto" && !dunkelAmGeraet);
-  document.body.classList.toggle("hell", hell);
-  /* Ganz weiß liegt ÜBER hell, ganz schwarz über dunkel — die
-     Bedeutungsfarben kommen aus der Grundfassung (siehe CSS). */
-  document.body.classList.toggle("weiss", weiss);
-  document.body.classList.toggle("schwarz", schwarz);
-  /* CLAUDE.md §5.2c: :root sagt bisher "light dark" — dem Browser
-     ist es damit selbst überlassen, native Bedienelemente (u. a. ein
-     Feld ohne eigene Farbe) nach dem GERÄTE-Schema zu malen, nicht
-     nach der Wahl hier. Stimmen Gerät und Wahl nicht überein, zeigte
-     sich das am Anmeldefeld als schwarz auf schwarz (26.09.). Die
-     Ansage folgt jetzt der WIRKLICH gemalten Fläche. */
-  document.documentElement.style.colorScheme = hell ? "only light" : "only dark";
-  const m = document.querySelector('meta[name="theme-color"]');
-  if(m) m.setAttribute("content", weiss ? "#FFFFFF" : schwarz ? "#000000" : hell ? "#FBF9F1" : "#102621");
-}
+/* Hell oder dunkel anwenden. Vor dem ersten Anstrich setzt es schon das
+   kleine Skript im Kopf (lichtKlassen) — hier nur noch bei jeder
+   Änderung der Wahl oder des Geräts. */
+function lichtAnwenden(){ lichtKlassen(EINST.licht); }   /* die Regel steht in lichtKlassen() im Kopf */
 
 function einstZeichnen(){
   $$("[data-einst]").forEach(el => {
@@ -19244,12 +19270,19 @@ function leisteMessZeigen(v){
    laut Meldungen dort richtet erst Rollen ihn wieder aus. Deshalb: Versatz sofort auf 0, nach dem Einfahren der Tastatur
    einmal an derselben Stelle „rollen“ und neu messen. */
 let leisteSichtHoehe = window.visualViewport ? visualViewport.height : 0, leisteZuTimer = null;
+/* Vorfall (07.11., pruef-karte-leiste): Ein Tipp auf einen Kategorie-Chip direkt nach der Suche schließt die
+   Tastatur UND startet weiches Rollen zur Kategorie. Der Anstoß 350 ms später („an derselben Stelle rollen“)
+   brach dieses Rollen auf halbem Weg ab — „Desserts“ getippt, bei „Burger“ gelandet. Hat sich die Seite in der
+   Zwischenzeit bewegt, ist der Anstoß überflüssig (Rollen richtet den Bereich ohnehin aus) und unterbleibt. */
+let leisteGerolltSeitZu = false;
+addEventListener("scroll", () => { leisteGerolltSeitZu = true; }, { passive:true });
 function leisteNachTastatur(){
   clearTimeout(leisteZuTimer);
   document.documentElement.style.setProperty("--vv-versatz", "0px");
+  leisteGerolltSeitZu = false;
   leisteZuTimer = setTimeout(() => {
     if(leisteTastaturFeld(document.activeElement)) return;
-    window.scrollTo(window.scrollX, window.scrollY);
+    if(!leisteGerolltSeitZu) window.scrollTo(window.scrollX, window.scrollY);
     leisteAnkernBald();
   }, 350);
 }

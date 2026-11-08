@@ -774,6 +774,40 @@ body.hell .reihe button.an{background:color-mix(in srgb, var(--messing) 16%, var
 .zahlwahl input{flex:1;accent-color:var(--messing)}
 .zahlwahl output{font-variant-numeric:tabular-nums;font-weight:700;min-width:62px;text-align:right;font-size:15px}
 </style>
+<script>
+/* ANSICHT VOR DEM ERSTEN ANSTRICH (07.11., derselbe Vorfall wie im Board).
+   einstAnwenden() lief erst nach der Anmeldung (loslegen, nach dem Netz):
+   bis dahin stand die Küche in der Vorgabe Dunkelgrün da, auch mit
+   „Ganz schwarz“ oder „Ganz weiß“, und die Anmeldung immer. Die EINE
+   Regel steht jetzt hier und gibt zurück, ob der Grund hell ist. */
+function ansichtKlassen(ansicht){
+  var an = ({hell:1, dunkel:1, schwarz:1, weiss:1})[ansicht] ? ansicht : 'dunkel';
+  var hellGrund = an === 'hell' || an === 'weiss';
+  document.body.classList.toggle('hell', hellGrund);
+  document.body.classList.toggle('weiss', an === 'weiss');
+  document.body.classList.toggle('schwarz', an === 'schwarz');
+  /* Wie admin.html, derselbe Vorfall (CLAUDE.md §5.2c): ohne diese
+     Zeile male der Browser ungestylte Bedienelemente nach dem
+     Geräte-Schema statt nach der Wahl hier. */
+  document.documentElement.style.colorScheme = hellGrund ? 'only light' : 'only dark';
+  return hellGrund;
+}
+/* Angewandt, sobald der Parser <body> einfügt — der Rückruf eines
+   MutationObserver läuft vor dem nächsten Anstrich. Ein Skript direkt
+   HINTER <body> reichte nicht: gemessen (CPU 6-fach) ein Bild von 160,
+   in dem der Parser schon den Körper gemalt hatte. */
+(function(){
+  function an(){
+  /* Gelesen wie beim Start unten: ein Gerät von vorher kennt nur hell:true/false. */
+  var g = null;
+  try{ g = JSON.parse(localStorage.getItem("omoteno-kueche-einstellungen") || "null"); }catch(e){}
+  ansichtKlassen(g && g.ansicht ? g.ansicht : (g && g.hell ? 'hell' : 'dunkel'));
+  }
+  if(document.body){ an(); return; }
+  new MutationObserver(function(m, o){ if(document.body){ o.disconnect(); an(); } })
+    .observe(document.documentElement, { childList:true });
+})();
+</script>
 </head>
 <body>
 
@@ -2417,16 +2451,9 @@ function einstAnwenden(){
   /* Vier Ansichten. Ganz weiß liegt über hell, ganz schwarz über
      dunkel (siehe CSS). EINST.hell bleibt mitgeführt, damit ein
      älterer Stand dieser Seite nach einem Zurückrollen nicht kippt. */
-  var an = ({hell:1, dunkel:1, schwarz:1, weiss:1})[EINST.ansicht] ? EINST.ansicht : 'dunkel';
-  var hellGrund = an === 'hell' || an === 'weiss';
-  EINST.hell = hellGrund;
-  document.body.classList.toggle('hell', hellGrund);
-  document.body.classList.toggle('weiss', an === 'weiss');
-  document.body.classList.toggle('schwarz', an === 'schwarz');
-  /* Wie admin.html, derselbe Vorfall (CLAUDE.md §5.2c): ohne diese
-     Zeile male der Browser ungestylte Bedienelemente nach dem
-     Geräte-Schema statt nach der Wahl hier. */
-  document.documentElement.style.colorScheme = hellGrund ? 'only light' : 'only dark';
+  /* Die Regel steht in ansichtKlassen() im Kopf der Seite — dort läuft
+     sie schon vor dem ersten Anstrich (07.11.). */
+  EINST.hell = ansichtKlassen(EINST.ansicht);
   var kn = document.querySelectorAll('#spuren [data-spur]');
   for(var i=0;i<kn.length;i++) kn[i].classList.toggle('an', kn[i].dataset.spur === EINST.spur);
   merken(SPEICHER_EINST, EINST);
