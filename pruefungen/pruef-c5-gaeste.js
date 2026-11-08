@@ -71,10 +71,17 @@ const zeilen = z => z.map(x => x.id === "g1" ? Object.assign({}, x, { beliebt: t
     const h = await auf({ haus: "blend", hash: "#/entdecken", hubstil: { frOhne: ["Getränke"] } });
     const s = await stand(h.p);
     pruef(s.kand === ohneGetr, "„Getränke“ ausgeschlossen: genau die Gerichte der anderen Kategorien bleiben", s.kand.slice(0, 120));
-    pruef(!/>Getränke</.test(s.lust) && />Süßes</.test(s.lust), "kein Lust-Chip „Getränke“, „Süßes“ bleibt", s.lust.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").slice(0, 160));
+
     const rad = await h.p.evaluate(() => { frFuellen(); return [...new Set(frFelder)]; });
     pruef(rad.length >= 2 && !rad.some(x => quelle["Getränke"].includes(x)), "das Rad trägt kein Getränk", rad);
     await h.ctx.close();
+    /* Lust-Chips: nur eine Kategorie mit mindestens zwei Gerichten HAT einen Chip — an ihr wird gemessen (§8.1g). */
+    const chipKat = Object.keys(quelle).find(k => quelle[k].length >= 2 && k !== "Süßes");
+    pruef(!!chipKat && s0.lust.indexOf(">" + chipKat + "<") >= 0, "Voraussetzung: ohne Wahl hat „" + chipKat + "“ einen Lust-Chip");
+    const hc = await auf({ haus: "blend", hash: "#/entdecken", hubstil: { frOhne: [chipKat] } });
+    const sc = await stand(hc.p); await hc.ctx.close();
+    pruef(sc.lust.indexOf(">" + chipKat + "<") < 0 && sc.lust.indexOf(">Süßes<") >= 0, "ausgeschlossen: kein Lust-Chip „" + chipKat + "“, „Süßes“ bleibt",
+      sc.lust.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").slice(0, 160));
     /* Alle Kategorien bis auf eine mit EINEM Gericht ausgeschlossen: es blieben weniger als zwei → die Wahl gilt nicht. */
     const eins = Object.keys(quelle).find(k => quelle[k].length === 1);
     const alleAusser = Object.keys(quelle).filter(k => k !== eins).slice(0, 20);
@@ -217,8 +224,11 @@ const zeilen = z => z.map(x => x.id === "g1" ? Object.assign({}, x, { beliebt: t
     const satz = await p.evaluate(() => document.querySelector('[data-wo-fuer="hubGruss"] [data-wo-satz]:nth-child(2)').textContent);
     await p.click('[data-wo-fuer="hubGruss"] [data-wo-satz]:nth-child(2)');
     await p.waitForTimeout(1500);
-    const wf = await p.evaluate(() => ({ wert: document.getElementById("hubGruss").value, fokus: document.activeElement.id }));
+    const wf = await p.evaluate(() => ({ wert: document.getElementById("hubGruss").value, fokus: document.activeElement.id,
+      mass: document.getElementById("hubGrussMass").textContent, gut: TEXTMASS.hubGruss.gut }));
     pruef(wf.wert === satz && wf.fokus === "hubGruss", "ein Beispiel füllt das Feld, der Fokus steht darin", wf);
+    /* Der Längenhinweis kommt nur über das input-Ereignis — der Fokus allein zöge die Vorschau schon nach (zwei Wege). */
+    pruef(wf.mass === satz.length + "/" + wf.gut, "wie Tippen: der Längenhinweis am Feld zählt mit", wf.mass);
     pruef(await rahmenLies(p, "hubTexte.gruss") === satz, "die Vorschau folgt wie beim Tippen", await rahmenLies(p, "hubTexte.gruss"));
     pruef(await p.evaluate(() => [document.getElementById("sgText").value, document.getElementById("sgVon").value, document.getElementById("sgBis").value].join("|")) === "Alt|2026-12-20|2026-12-26",
       "Sondergruß: der gespeicherte Stand steht in den Feldern");
