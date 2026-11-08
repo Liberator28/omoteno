@@ -5080,6 +5080,12 @@ body[data-startstil="premium"][data-pl-produkt="oben"][data-kartenstil="liste"] 
 body[data-startstil="premium"][data-pl-produkt="oben"][data-kartenstil="liste"] .gericht.gmitbild .gbild{flex:none;width:100%;height:150px;min-height:0}
 body[data-startstil="premium"][data-pl-produkt="aus"][data-kartenstil="liste"] .gericht .gbild,
 body[data-startstil="premium"][data-pl-produkt="aus"][data-kartenstil="liste"] .gericht.gmitbild .gbild{display:none}
+/* Beschreibung ganz/kurz (C5, 08.11.) — !important, weil jeder Stil sein eigenes, stärkeres line-clamp trägt;
+   das Raster ist ausgenommen (gleich hohe Kacheln). */
+body[data-beschreibung="ganz"]:not([data-kartenstil="raster"]) .gericht .b,
+body[data-beschreibung="ganz"]:not([data-kartenstil="raster"]) .tl-b{display:block !important;-webkit-line-clamp:unset !important;overflow:visible !important}
+body[data-beschreibung="kurz"]:not([data-kartenstil="raster"]) .gericht .b,
+body[data-beschreibung="kurz"]:not([data-kartenstil="raster"]) .tl-b{display:-webkit-box !important;-webkit-line-clamp:2 !important;-webkit-box-orient:vertical !important;overflow:hidden !important}
 </style>
 
 <script>
@@ -7380,9 +7386,9 @@ function figurWahl(){
            abendArt: typeof o.abendArt === "string" && FIGUR_STIMMUNGEN.indexOf(o.abendArt) >= 0 ? o.abendArt : "" };
 }
 /* Fingerabdruck dessen, was ein Neuzeichnen braucht, wenn es sich ändert. */
-function aussehenFp(){ return JSON.stringify([bewegteZeichenAn(), emojiWahl(), figurWahl()]); }
+function aussehenFp(){ return JSON.stringify([bewegteZeichenAn(), emojiWahl(), figurWahl(), preisKurzAn(), beschreibungWahl()]); }
 /* Schlüssel aus hub_stil, die die Vorschau sofort übernimmt (C3a; C4: bannerTakt — der Takt liest ihn bei jedem Schlag). */
-const AUSSEHEN_SCHL = ["emoji", "emojiTempo", "emojiWo", "emojiEinmal", "figur", "bannerTakt"];
+const AUSSEHEN_SCHL = ["emoji", "emojiTempo", "emojiWo", "emojiEinmal", "figur", "bannerTakt", "preisKurz", "beschreibung"];
 /* Sieht der Gast, wie lange es noch dauert — oder nur, dass gerade
    gearbeitet wird? Wahl des Betriebs im Board (hub_stil.restzeit).
    Strikt boolean, sonst an: So war es vorher, und ein kaputter Wert
@@ -13812,11 +13818,24 @@ function merkPreiseAbgleichen(){
   });
   if(anders){ merkSpeichern(); if(typeof balkenAktualisieren === "function") balkenAktualisieren(); }
 }
+/* „Preise ohne ,00“ (C5, 08.11., hub_stil.preisKurz, strikt true): NUR die Preise in der Karte — Auswahl, Zahlteil und
+   Bestellung zeigen weiter den vollen Preis (dort steht, was zu zahlen ist). 12,00 → 12 €, 7,90 bleibt 7,90 €. */
+function preisKurzAn(){ return !!(HUBSTIL && HUBSTIL.preisKurz === true); }
+function kartenPreisText(p){
+  const s = String(p);
+  return (preisKurzAn() && /^[0-9]+[,.]00$/.test(s.trim()) ? s.trim().replace(/[,.]00$/, "") : s) + " €";
+}
+/* Beschreibung in der Karte (C5, hub_stil.beschreibung): „ganz“ zeigt sie vollständig, „kurz“ höchstens zwei Zeilen;
+   ohne Wahl bleibt jeder Stil, wie er ist. Das Raster behält seine eine Zeile (gleich hohe Kacheln, §3.7). */
+function beschreibungWahl(){
+  const w = HUBSTIL && HUBSTIL.beschreibung;
+  return w === "ganz" || w === "kurz" ? w : "";
+}
 function gerichtPreisHTML(g){
   if(g.p === "–") return '<span class="p">–</span>';
   const r = aktionVon(g.n);
-  if(!r) return '<span class="p">' + g.p + ' €</span>';
-  return '<span class="p pneu">' + preisText(r.neu) + '</span>' +
+  if(!r) return '<span class="p">' + kartenPreisText(g.p) + '</span>';
+  return '<span class="p pneu">' + kartenPreisText(r.neu.toFixed(2).replace(".", ",")) + '</span>' +
     '<span class="tag rabatt">' + hs(t("Aktion")) + '</span>';
 }
 
@@ -14252,6 +14271,8 @@ function karteSeite(id, daten, titel, unter, fuss){
   const q = suchtext[id].trim().toLowerCase();
   const stil = kartenStil();
   document.body.dataset.kartenstil = stil;
+  const bw = beschreibungWahl();
+  if(bw) document.body.dataset.beschreibung = bw; else delete document.body.dataset.beschreibung;
   const passt = g => (!q || (t(g.n) + " " + g.n + " " + (g.b ? t(g.b) : "")).toLowerCase().indexOf(q) >= 0) && sfPasst(g);
 
   let sichtbar =
