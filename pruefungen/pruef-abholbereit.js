@@ -246,7 +246,7 @@ async function board(browser, breite) {
   await s.evaluate(z => { window.__daten = [z]; return nachholen(betriebId); }, o5);
   await s.waitForTimeout(250);
   l = await leiste();
-  pruef(l.ton === vorNetz + 1 && l.wer.includes("Tisch 2") && await s.evaluate(() => window.__osc.length) === 4,
+  pruef(l.ton === vorNetz + 1 && l.wer.includes("Tisch 2") && await s.evaluate(() => window.__osc.filter(o => o.type === "triangle").length) === 4,
     "nachholen() (Leitung war weg): neu fertiger Bon steht da und klingelt", l.ton - vorNetz + " · " + JSON.stringify(l.wer));
   await s.evaluate(() => nachholen(betriebId));
   await s.waitForTimeout(200);

@@ -254,7 +254,7 @@ async function kueche(br){
      (Sinus 523/659/784). Gemessen wird genau das — nicht, welche
      Funktion gelaufen ist. */
   const eckig = d.noten.filter(n => n.art === "square");
-  const rund  = d.noten.filter(n => n.art === "sine" && [523, 659, 784].includes(n.hz));
+  const rund  = d.noten.filter(n => n.art === "sine" && [523, 659].includes(n.hz));   /* 784 nicht: das ist auch die Oktave des Storno-G (2 × 392) */
   ok(eckig.length >= 4, "der Storno-Ton läuft — vier fallende Töne",
     JSON.stringify(d.noten.slice(0, 6)));
   ok(eckig.length > 0 && eckig[0].hz > eckig[1].hz,
