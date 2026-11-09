@@ -9,7 +9,7 @@ lässt sich das später nicht belegen.
 
 | Werkzeug | Anbieter | Beleg im Repo | Zeitraum (Repo) | Plan | AGB-Fassung (Datum, Ablage) | Training aus? | Fehlende Nachweise |
 |---|---|---|---|---|---|---|---|
-| Claude Code (Opus 5/5.5, Sonnet 5/5.5) | Anthropic | [belegt] 411 Commits mit Autor „Claude“, Co-Authored-By-Trailer, Sitzungslinks | 27.08.–09.11.2026 | [Betreiber] | [Betreiber] | [Betreiber] | Rechnung/Plan, Bedingungen mit Datum |
+| Claude Code (Opus 5/5.5, Sonnet 5/5.5) | Anthropic | [belegt] 416 Commits mit Autor „Claude“, Co-Authored-By-Trailer, Sitzungslinks | 27.08.–09.11.2026 | Pro oder Max (privat), Angabe des Betreibers 09.11. | Consumer Terms „Effective Oct 8, 2025“, am 09.11. gelesen; Kernsätze zitiert in [13](13_urheberrecht_und_verkauf.md) §3 — PDF noch ablegen | [Betreiber] | Rechnung/Plan, Bedingungen mit Datum |
 | Claude API im Produkt (Übersetzer, Beleg-Lesen, Alessia) | Anthropic | [belegt] `supabase/functions/uebersetzen`, `beleg-lesen`, `alessia-bestellung` | laufend | [Betreiber] (API) | [Betreiber] | [Betreiber] | Konto-Inhaber, Auftragsverarbeitungsvertrag |
 | ChatGPT | OpenAI | [belegt] einziger Hinweis `dokumente/plan-einkauf.md` Z. 3 („Entwurf aus ChatGPT“) | unbekannt | [Betreiber] | [Betreiber] | [Betreiber] | Plan, welche Inhalte übernommen |
 | Codex | OpenAI | **kein Beleg** | — | [Betreiber] | — | — | Angabe, ob genutzt |

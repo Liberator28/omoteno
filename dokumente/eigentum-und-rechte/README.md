@@ -26,7 +26,9 @@ freigegeben am 09.11.2026.
 | 09 | [09_rechteuebertragung.md](09_rechteuebertragung.md) | Ein Rechteträger, Einbringung in eine Gesellschaft (Entwurf) |
 | 10 | [10_entwicklervertraege.md](10_entwicklervertraege.md) | Pflichtklauseln für Entwickler und Freelancer |
 | 11 | [11_geschaeftsgeheimnisse.md](11_geschaeftsgeheimnisse.md) | Was geheim ist, angemessene Maßnahmen |
-| 12 | [12_offene_rechtsrisiken.md](12_offene_rechtsrisiken.md) | R1–R13 mit Priorität, Maßnahme, Prüfer, Status |
+| 12 | [12_offene_rechtsrisiken.md](12_offene_rechtsrisiken.md) | R1–R16 mit Priorität, Maßnahme, Prüfer, Status |
+| 13 | [13_urheberrecht_und_verkauf.md](13_urheberrecht_und_verkauf.md) | Wie weit gehört mir Omoteno, kann ich es verkaufen — Rechtslage, Anthropic-Bedingungen, Optionen |
+| 14 | [14_prompts_und_beitraege.md](14_prompts_und_beitraege.md) | Ihre Vorgaben gegen den Code: wo der menschliche Anteil steckt, gemessen |
 
 **Kernaussage des Audits:** Der Code ist ganz überwiegend mit Claude Code geschrieben, auf Anweisung und unter
 Auswahl, Korrektur und Abnahme durch den Betreiber. Ob daran in Deutschland Urheberrecht entsteht, ist offen (siehe
@@ -38,6 +40,10 @@ Auswahl, Korrektur und Abnahme durch den Betreiber. Ob daran in Deutschland Urhe
 - **Marke**
 
 Das Urheberrecht am Code allein trägt ihn nicht.
+
+**Kann ich Omoteno verkaufen, und wie weit gehört es mir?** Antwort, Anthropic-Bedingungen im Wortlaut und Optionen
+(Geheimnis, Lizenz, Marke, Gesellschaft, Asset-Deal) in [13](13_urheberrecht_und_verkauf.md); die Belege Ihres Anteils
+in [14](14_prompts_und_beitraege.md).
 
 **Reihenfolge der Arbeit (P0 zuerst):**
 

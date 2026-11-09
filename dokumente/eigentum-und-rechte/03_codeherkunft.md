@@ -7,11 +7,11 @@
 
 | Größe | Wert am 09.11.2026 | Befehl |
 |---|---|---|
-| Commits gesamt (alle Zweige) | 439 | `git log --all --format=%H \| sort -u \| wc -l` |
-| davon Autor „Claude“ | 411 | `git log --all --format=%an \| sort \| uniq -c` |
+| Commits gesamt (alle Zweige) | 444 (vor dem Commit vom 09.11. abends) | `git log --all --format=%H \| sort -u \| wc -l` |
+| davon Autor „Claude“ | 416 | `git log --all --format=%an \| sort \| uniq -c` |
 | davon Autor „Liberator28“ | 28 (3 Inhalts-Commits, Rest PR-Merges) | `git log --all --no-merges --author=Liberator28 --format='%h %ad %s' --date=short` |
 | Co-Authored-By Opus 5.5 / Sonnet 5.5 / Opus 5 / Sonnet 5 | 222 / 100 / 45 / 13 | `git log --all --format='%(trailers:key=Co-Authored-By,valueonly)'` |
-| Dateien im Repository | 643, davon 186 Prüfskripte | `git ls-files \| wc -l` |
+| Dateien im Repository | 666, davon 190 Prüfskripte | `git ls-files \| wc -l` |
 
 Die Zahlen steigen mit jedem Commit. Maßgeblich ist der Befehl, nicht die Zahl in dieser Tabelle.
 
