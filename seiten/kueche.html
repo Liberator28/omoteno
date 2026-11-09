@@ -2388,42 +2388,129 @@ function taktStarten(){
   setInterval(function(){ if(!document.hidden) wieAltZeichnen(); }, 1000);
 }
 
-/* Ein kurzer Ton, ohne Datei von irgendwoher. */
+/* ╔═══ TONWERK · GETEILTER BLOCK · ANFANG ═════════════════════════╗
+   ║ Wortgleich in seiten/admin.html, seiten/kueche.html und         ║
+   ║ seiten/master.html. pruef-toene.js vergleicht alle drei Zeichen ║
+   ║ für Zeichen. Wer hier etwas ändert, ändert es dort auch.        ║
+   ║                                                                ║
+   ║ Anlass 09.11. (Nutzer): „Die Töne hören sich billig an und      ║
+   ║ übersteuern.“ Befund: rohe Sinus-/Dreieck-/Rechtecktöne direkt  ║
+   ║ in den Ausgang, ohne Filter und ohne Begrenzer; bis zu fünf     ║
+   ║ Töne übereinander; der Abholton lag bei 1568/2093 Hz.           ║
+   ║                                                                ║
+   ║ Jetzt: jede Note aus drei Stimmen (Grundton, leicht verstimmter ║
+   ║ Zwilling für Schimmer, leise Oktave für Glas), ein Tiefpass     ║
+   ║ nimmt das Schrille, ein Begrenzer verhindert jedes Übersteuern, ║
+   ║ ein kurzes gedämpftes Echo gibt Raum. Kein Grundton über        ║
+   ║ 1000 Hz, weiche Einschwingzeit (kein Knacken), alles < 2 s.     ║
+   ║ Rein: kein $, kein EINST, keine Seitenvariable — die Datei, die ║
+   ║ ihn benutzt, gibt Kontext und Lautstärke hinein.                ║
+   ╚════════════════════════════════════════════════════════════════╝ */
+/* Eine Note: [Grundton Hz, Einsatz s, Dauer s, Stärke 0–1, Gleiten]. Gleiten > 1 heißt: die Note
+   setzt etwas höher ein und gleitet in 60 ms auf ihren Ton (Ortungston), < 1 von unten. */
+var TOENE = {
+  ruhig:   { welle: "sine",     hell: 2000, echo: 0.26, nachhall: 0.30,
+             noten: [[392.00, 0, 1.00, 0.85, 0.985], [523.25, 0.24, 1.30, 1, 0.985]] },
+  moderat: { welle: "sine",     hell: 2600, echo: 0.19, nachhall: 0.28,
+             noten: [[523.25, 0, 0.50, 0.80, 0.97], [659.25, 0.13, 0.55, 0.90, 0.97], [783.99, 0.26, 1.00, 1, 0.97]] },
+  stark:   { welle: "triangle", hell: 3000, echo: 0.14, nachhall: 0.22,
+             noten: [[587.33, 0, 0.16, 1, 0.94], [880.00, 0.09, 0.26, 1, 0.94], [587.33, 0.36, 0.16, 1, 0.94], [880.00, 0.45, 0.60, 1, 0.94]] },
+  puls:    { welle: "sine",     hell: 2400, echo: 0.17, nachhall: 0.30,
+             noten: [[698.46, 0, 0.14, 0.90, 1.08], [698.46, 0.16, 0.14, 0.90, 1.08], [698.46, 0.32, 0.14, 0.90, 1.08], [466.16, 0.52, 0.80, 1, 1.02]] },
+  orbit:   { welle: "sine",     hell: 2600, echo: 0.21, nachhall: 0.32,
+             noten: [[440.00, 0, 0.40, 0.70, 0.80], [659.25, 0.18, 0.45, 0.85, 0.90], [987.77, 0.36, 0.90, 0.75, 0.97]] },
+  abholen: { welle: "triangle", hell: 2600, echo: 0.15, nachhall: 0.22,
+             noten: [[622.25, 0, 0.22, 1, 0.95], [932.33, 0.12, 0.40, 0.90, 0.97], [622.25, 0.50, 0.22, 1, 0.95], [932.33, 0.62, 0.60, 0.90, 0.97]] },
+  storno:  { welle: "square",   hell: 1500, echo: 0.12, nachhall: 0.18,
+             noten: [[587.33, 0, 0.20, 0.80, 1.03], [392.00, 0.16, 0.30, 0.90, 1.03], [587.33, 0.50, 0.20, 0.80, 1.03], [392.00, 0.66, 0.50, 0.90, 1.03]] }
+};
+/* Die Klänge, die man für neue Meldungen wählen kann (abholen und storno haben eine eigene Aufgabe). */
+var TON_WAHL = ["ruhig", "moderat", "stark", "puls", "orbit"];
+/* Ausgangspegel bei voller Lautstärke: gemessen in pruef-toene.js, die Spitze bleibt unter −3 dBFS. */
+var TON_PEGEL = 0.8;
+function tonDauer(name){
+  var d = TOENE[name] || TOENE.moderat, e = 0;
+  d.noten.forEach(function(n){ e = Math.max(e, n[1] + n[2]); });
+  return e + d.echo * 4 + 0.2;
+}
+/* Spielt TOENE[name] auf ctx (AudioContext oder OfflineAudioContext). laut 0–1. Gibt true zurück, wenn geplant. */
+function tonSpielen(ctx, name, laut, ziel){
+  var d = TOENE[name];
+  if(!ctx || !d) return false;
+  laut = Math.max(0, Math.min(1, +laut || 0));
+  if(!laut) return true;
+  var t0 = ctx.currentTime + 0.02;
+  var bus = ctx.createGain(), aus = ctx.createGain();
+  bus.gain.value = 1;
+  aus.gain.value = TON_PEGEL * laut;
+  /* Stimmen → Bus → Tiefpass → Begrenzer → Lautstärke → Ausgang; das Echo zweigt hinter dem Tiefpass ab. */
+  try{
+    var tief = ctx.createBiquadFilter();
+    tief.type = "lowpass"; tief.frequency.value = d.hell; tief.Q.value = 0.6;
+    var grenz = ctx.createDynamicsCompressor();
+    grenz.threshold.value = -14; grenz.knee.value = 6; grenz.ratio.value = 12;
+    grenz.attack.value = 0.002; grenz.release.value = 0.2;
+    bus.connect(tief); tief.connect(grenz); grenz.connect(aus);
+    if(d.echo){
+      var verz = ctx.createDelay(1), rueck = ctx.createGain(), daempf = ctx.createBiquadFilter();
+      verz.delayTime.value = d.echo; rueck.gain.value = d.nachhall;
+      daempf.type = "lowpass"; daempf.frequency.value = 1400;
+      tief.connect(verz); verz.connect(daempf); daempf.connect(rueck); rueck.connect(verz); rueck.connect(grenz);
+    }
+  }catch(e){ try{ bus.connect(aus); }catch(e2){} }
+  aus.connect(ziel || ctx.destination);
+  d.noten.forEach(function(n){
+    var t = t0 + n[1], dauer = n[2], staerke = n[3] * 0.3, gleit = n[4] || 1;
+    /* Grundton in der Wellenform des Klangs, Zwilling +6 Cent (Schimmer), Oktave (Glas). */
+    [[d.welle, 1, 1], ["sine", 1.0035, 0.35], ["sine", 2, 0.12]].forEach(function(s){
+      var o = ctx.createOscillator(), g = ctx.createGain(), hz = n[0] * s[1];
+      o.type = s[0];
+      o.frequency.value = hz;
+      if(gleit !== 1 && o.frequency.setValueAtTime){
+        o.frequency.setValueAtTime(hz * gleit, t);
+        o.frequency.exponentialRampToValueAtTime(hz, t + 0.06);
+      }
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, staerke * s[2]), t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dauer);
+      o.connect(g); g.connect(bus);
+      o.start(t); o.stop(t + dauer + 0.05);
+    });
+  });
+  /* Nach dem Ausklingen lösen — die Rückkopplung des Echos hielte die Kette sonst am Leben. */
+  if(!ctx.startRendering && typeof setTimeout === "function"){
+    setTimeout(function(){ try{ aus.disconnect(); bus.disconnect(); }catch(e){} }, tonDauer(name) * 1000 + 400);
+  }
+  return true;
+}
+/* ╚═══ TONWERK · GETEILTER BLOCK · ENDE ═══════════════════════════╝ */
+
+/* EIN Tonkontext für die ganze Sitzung (vorher je Ton ein neuer — Browser begrenzen ihre Zahl). */
+var tonKtx = null;
+function tonKontext(){
+  try{
+    var K = window.AudioContext || window.webkitAudioContext; if(!K) return null;
+    tonKtx = tonKtx || new K();
+    if(tonKtx.state === "suspended" && tonKtx.resume) tonKtx.resume();
+    return tonKtx;
+  }catch(e){ return null; }
+}
+/* Neue Bestellung: derselbe Klang wie der Standard im Board (moderat). */
 function piep(){
   try{
-    var K = window.AudioContext || window.webkitAudioContext; if(!K) return;
-    var ctx = new K(), o = ctx.createOscillator(), g = ctx.createGain();
-    o.type = "sine"; o.frequency.value = 880;
-    g.gain.setValueAtTime(0.0001, ctx.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.35, ctx.currentTime + 0.02);
-    g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.5);
-    o.connect(g); g.connect(ctx.destination);
-    o.start(); o.stop(ctx.currentTime + 0.52);
+    tonSpielen(tonKontext(), "moderat", 0.9);
     if(navigator.vibrate) navigator.vibrate(120);
   }catch(e){}
 }
 
-/* Der Storno-Ton. Bewusst ANDERS als piep(): zwei FALLENDE Töne,
-   zweimal, tiefer. Ein Ton, der wie eine neue Bestellung klingt,
-   schickt den Koch an den Pass statt an den Bon.
-
+/* Der Storno-Ton. Bewusst ANDERS als piep(): zwei FALLENDE Töne D–G,
+   zweimal, gefiltertes Rechteck. Ein Ton, der wie eine neue Bestellung
+   klingt, schickt den Koch an den Pass statt an den Bon.
    Fallend, weil etwas weggenommen wird — dieselbe Sprache, die jeder
    von Aufzügen und Kassen kennt. */
 function piepStorno(){
   try{
-    var K = window.AudioContext || window.webkitAudioContext; if(!K) return;
-    var ctx = new K();
-    [[660, 0], [440, 0.16], [660, 0.42], [440, 0.58]].forEach(function(n){
-      var o = ctx.createOscillator(), g = ctx.createGain();
-      o.type = "square";
-      o.frequency.value = n[0];
-      var t = ctx.currentTime + n[1];
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(0.30, t + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.15);
-      o.connect(g); g.connect(ctx.destination);
-      o.start(t); o.stop(t + 0.17);
-    });
+    tonSpielen(tonKontext(), "storno", 0.9);
     if(navigator.vibrate) navigator.vibrate([90, 60, 90]);
   }catch(e){}
 }
