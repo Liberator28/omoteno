@@ -134,12 +134,15 @@ const mitte = (p, i) => p.evaluate(i => { const e = [...document.querySelectorAl
     const ende = await p.evaluate(() => ({ druck:document.querySelectorAll(".druck").length, blatt:document.querySelector(".warenkarte").classList.contains("an") }));
     pruef(waehrend <= 1 && gezogen === 0 && ende.druck === 0 && !ende.blatt, "Finger setzt auf, zieht 72 px (Rollen): nach dem Zug nichts eingedrückt, kein Blatt geöffnet", JSON.stringify({ waehrend, gezogen, ende }));
     const pos3 = await mitte(p, 3);
-    await touch("touchStart", pos3.x, pos3.y); await p.waitForTimeout(90);
+    /* Gewartet wird auf den Eindruck, nicht auf eine feste Zeit (§8.1j): der Hub setzt ihn nach 55 ms, unter Last kam er erst
+       nach ~100 ms — die feste Wartezeit von 90 ms maß davor und war rot, obwohl der Hub stimmte (09.11.). */
+    const eindruck = () => p.waitForFunction(() => document.querySelectorAll(".druck").length >= 1, null, { timeout:600 }).catch(() => {});
+    await touch("touchStart", pos3.x, pos3.y); await eindruck();
     const eins = await p.evaluate(() => document.querySelectorAll(".druck").length);
     await touch("touchEnd");
     await p.waitForTimeout(30);
     const pos4 = await mitte(p, 4);
-    await touch("touchStart", pos4.x, pos4.y); await p.waitForTimeout(90);
+    await touch("touchStart", pos4.x, pos4.y); await eindruck(); await p.waitForTimeout(60);
     const zwei = await p.evaluate(() => document.querySelectorAll(".druck").length);
     await touch("touchEnd"); await p.waitForTimeout(600);
     const rest = await p.evaluate(() => document.querySelectorAll(".druck").length);

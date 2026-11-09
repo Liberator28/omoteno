@@ -1,18 +1,18 @@
 # Omoteno · Wettbewerbsanalyse und Strategie
 
-**Stand:** 26.08.2026 · Grundlage: Recherche zu SIDES, Menury, Dinelabs
-sowie zum Umfeld (Speiso, MenuTiger, GloriaFood, Restolabs, Menubly)
+**Stand:** 26.08.2026 · Grundlage: Recherche zu drei Anbietern (hier A, B, C)
+sowie zum weiteren Umfeld. Namen sind bewusst weggelassen (09.11.); die Belege liegen beim Betreiber.
 
 ---
 
 ## 0 · Die drei Sätze, auf die alles hinausläuft
 
-1. **SIDES ist kein Wettbewerber, sondern eine andere Branche.** Sie
+1. **Anbieter A ist kein Wettbewerber, sondern eine andere Branche.** Sie
    sind ein Kassenhersteller mit TSE-Zertifizierung. Wer sie frontal
    angreift, verliert — und braucht dafür zwei Jahre und eine
    Zertifizierung.
 
-2. **Menury ist der eigentliche Gegner, und sie sind angreifbar.** Ein
+2. **Anbieter B ist der eigentliche Gegner, und sie sind angreifbar.** Ein
    anderer Anbieter greift sie öffentlich mit genau den drei Punkten
    an, die Omoteno bereits gebaut hat: Karten-Import statt Abtippen,
    automatische LMIV-Allergene, Übersetzungen ohne Aufpreis.
@@ -25,17 +25,15 @@ sowie zum Umfeld (Speiso, MenuTiger, GloriaFood, Restolabs, Menubly)
 
 ---
 
-## 1 · SIDES — der Platzhirsch
+## 1 · Anbieter A (Kassen-Suite) — der Platzhirsch
 
 **Was sie sind:** All-in-One-Gastro-Software. Kassensystem mit
 zertifizierter Cloud-TSE als Herzstück, dazu Webshop, Küchenmonitor,
 Self-Order-Terminal, Bezahlsystem, Warenwirtschaft,
 Personalmanagement, Fahrermanagement — modular zubuchbar.
 
-**Geschichte:** Seit 2014, hieß früher SimplyDelivery, Rebranding zu
-SIDES im April 2022. Kunden sind Ketten: burgerme, Freddy Fresh, Call
-a Pizza, Yoko Sushi, immergrün, Lanch. Über 6.800 Kunden, aktiv in
-fünf Ländern.
+**Geschichte:** seit über zehn Jahren am Markt, Kunden vor allem Ketten,
+mehrere tausend Kunden in mehreren Ländern.
 
 **Warum sie erfolgreich sind — drei Gründe, in dieser Reihenfolge:**
 
@@ -43,7 +41,7 @@ fünf Ländern.
    auf der Preisseite: TSE (KassenSichV), GoBD, GDPdU. Ein Gastronom,
    der eine Betriebsprüfung fürchtet, kauft das Siegel, nicht die
    Software.
-2. **Lieferportal-Anbindung.** Lieferando, Wolt, Uber Eats laufen
+2. **Lieferportal-Anbindung.** Die großen Lieferportale laufen
    direkt ins System. Bestellungen müssen nicht abgetippt werden. Das
    ist gemessene, tägliche Zeitersparnis.
 3. **Modul-Bindung.** Wer Kasse, Warenwirtschaft und Personal in einem
@@ -62,7 +60,7 @@ vorhandenen Kasse.
 
 ---
 
-## 2 · Menury — der direkte Gegner
+## 2 · Anbieter B (QR-Speisekarte) — der direkte Gegner
 
 **Was sie sind:** Digitale Speisekarte als QR-Code. Nürnberger
 Startup, entstanden in der Corona-Zeit.
@@ -79,15 +77,15 @@ mit sieben bis acht Sprachen kostet 15 € im Monat extra.
 - **Physische Produkte als zweites Standbein.** Eigener Shop mit
   runden QR-Aufklebern, Türaufklebern, gravierten Schiefertafeln und
   Holzscheiben. Genau das Geschäft, das Omoteno mit Untersetzern und
-  Aufstellern auch macht — nur dass es bei Menury der Umsatz ist und
+  Aufstellern auch macht — nur dass es bei Anbieter B der Umsatz ist und
   bei Omoteno das Erlebnis.
 - **Zweistufige Übersetzung:** neuronales Netz, danach Korrektur durch
   Muttersprachler. Das ist ein echtes Qualitätsversprechen.
 
 **Wo sie angreifbar sind — und das ist öffentlich dokumentiert:**
 
-Ein Wettbewerber (Speiso) führt eine eigene Vergleichsseite gegen
-Menury und nennt vier Schwächen:
+Ein Wettbewerber führt eine eigene Vergleichsseite gegen
+Anbieter B und nennt vier Schwächen:
 
 | Vorwurf | Trifft zu? | Omoteno heute |
 |---|---|---|
@@ -100,14 +98,14 @@ Menury und nennt vier Schwächen:
 die drei Angriffspunkte gegen den Marktführer im Segment bereits
 gebaut, ohne es zu wissen. Sie stehen nur nirgends auf der Webseite.
 
-**Ihre eigentliche Schwäche ist aber eine andere:** Menury zeigt eine
+**Ihre eigentliche Schwäche ist aber eine andere:** Anbieter B zeigt eine
 Karte. Der Gast kann nicht bestellen, der Kellner sieht nichts, die
 Küche sieht nichts. Es ist ein PDF-Ersatz, kein Betriebssystem für den
 Tisch.
 
 ---
 
-## 3 · Dinelabs — die Preisvorlage
+## 3 · Anbieter C (QR-Bestellsystem) — die Preisvorlage
 
 **Was sie sind:** Provisionsfreies Bestellsystem, englischsprachig,
 Preise offen auf der Seite.
@@ -198,7 +196,7 @@ Erzeugen.
 
 ### Was Omoteno heute besser kann als alle drei
 
-| | Omoteno | SIDES | Menury | Dinelabs |
+| | Omoteno | Anbieter A | Anbieter B | Anbieter C |
 |---|---|---|---|---|
 | Karten-Import statt Abtippen | ✓ | ? | ✗ | ✗ |
 | 14 LMIV-Allergene als Auswahl | ✓ | ? | ✗ | ✗ |
@@ -221,13 +219,13 @@ Erzeugen.
 
 **Stufe 2 — kostet Abschlüsse**
 
-4. **Bezahlen am Tisch.** Dinelabs und SIDES haben es. Omoteno nicht.
+4. **Bezahlen am Tisch.** Anbieter C und Anbieter A haben es. Omoteno nicht.
    Achtung: Sobald Geld fließt, rückt § 146a AO näher — das ist eine
    Entscheidung mit rechtlichen Folgen, keine reine Funktion.
-5. **Bondrucker-Ausgabe.** Dinelabs wirbt ausdrücklich damit, auf den
+5. **Bondrucker-Ausgabe.** Anbieter C wirbt ausdrücklich damit, auf den
    *vorhandenen* Drucker zu drucken. Viele Küchen wollen Papier.
 6. **Abholung und Lieferung.** Omoteno ist reines Tischgeschäft.
-7. **Modifier und Upsell-Regeln.** Dinelabs hat es im großen Paket.
+7. **Modifier und Upsell-Regeln.** Anbieter C hat es im großen Paket.
    Omoteno hat Optionen, aber keine Aufpreis-Logik mit Regeln.
 
 **Stufe 3 — Marktposition**
@@ -235,9 +233,9 @@ Erzeugen.
 8. **Echte Webseite statt einer Seite.** Alle drei haben Unterseiten
    je Funktion, Blog, Hilfe-Center, FAQ, Erfolgsgeschichten. Das ist
    nicht Eitelkeit, das ist die Google-Sichtbarkeit.
-9. **Testversion ohne Gespräch.** Menury: sofort registrieren.
-   Dinelabs: kostenlose Demo buchen. Omoteno: Formular und warten.
-10. **Belege für Wirksamkeit.** SIDES nennt Kundennamen und Zahlen.
+9. **Testversion ohne Gespräch.** Anbieter B: sofort registrieren.
+   Anbieter C: kostenlose Demo buchen. Omoteno: Formular und warten.
+10. **Belege für Wirksamkeit.** Anbieter A nennt Kundennamen und Zahlen.
     Omoteno hat einen Kunden — daraus lässt sich eine ehrliche
     Fallstudie machen, aber keine Statistik.
 
@@ -245,9 +243,9 @@ Erzeugen.
 
 ## 6 · Die Positionierung, die trägt
 
-Nicht „billiger als SIDES" und nicht „mehr als Menury". Sondern:
+Nicht „billiger als Anbieter A" und nicht „mehr als Anbieter B". Sondern:
 
-> **Menury zeigt eine Karte. SIDES ersetzt die Kasse.
+> **Anbieter B zeigt eine Karte. Anbieter A ersetzt die Kasse.
 > Omoteno macht den Tisch selbst zum Personal — und lässt alles
 > andere, wie es ist.**
 
@@ -256,7 +254,7 @@ Drei Sätze, die daraus folgen und die alle belegbar sind:
 - **„Wir fassen deine Kasse nicht an."** Kein § 146a, kein TSE-Thema,
   kein Austausch. Das nimmt die größte Angst.
 - **„Deine Karte ist in einer Stunde drin, nicht an einem Tag."**
-  Karten-Import. Das ist der Punkt, an dem Menury verliert.
+  Karten-Import. Das ist der Punkt, an dem Anbieter B verliert.
 - **„Dein Gast sieht dein Lokal, nicht unsere Software."**
   Markenblatt. Das kann keiner der drei.
 
@@ -267,7 +265,7 @@ Drei Sätze, die daraus folgen und die alle belegbar sind:
 Das heutige Modell (79 €/Monat + 890 € einmalig) steht neben 27 € und
 37 € ungünstig da. Zwei Wege:
 
-**A · Nach Tischen staffeln, wie Dinelabs**
+**A · Nach Tischen staffeln, wie Anbieter C**
 Grundpreis niedriger ansetzen, Tische zubuchen. Verständlich, wächst
 mit dem Betrieb, wirkt fair. Nachteil: Der Einmalbetrag für
 Untersetzer und Aufsteller lässt sich schlecht verstecken.
@@ -276,7 +274,7 @@ Untersetzer und Aufsteller lässt sich schlecht verstecken.
 Bei 79 € bleiben, aber daneben schreiben, was drin ist und bei den
 anderen extra kostet: Untersetzer und Aufsteller im eigenen Design,
 Einrichtung inklusive Karten-Import, Küchendisplay, elf Sprachen,
-Allergenpflege. Dinelabs' 37 € plus Sprachen plus eigene
+Allergenpflege. die 37 € von Anbieter C plus Sprachen plus eigene
 QR-Untersetzer plus Einrichtung landet nicht weit darunter.
 
 **Meine Einschätzung:** B, aber mit einer sichtbaren Rechnung
@@ -346,7 +344,7 @@ stillen Fehler, die in der Arbeitsweise-Datei stehen.
 | **VI** | Bondrucker, Bezahlen, Abholung | erst wenn I–V stehen |
 
 **Phase V verdient eine eigene Bemerkung.** Keiner der drei hat einen
-Assistenten, der die Speisekarte *im Gespräch* aufnimmt. Speiso wirbt
+Assistenten, der die Speisekarte *im Gespräch* aufnimmt. Ein weiterer Anbieter wirbt
 mit KI-Erkennung aus Foto oder PDF — das ist die Richtung, in die der
 Markt geht, und Omoteno hat den Zerleger dafür schon. Ein Assistent,
 der aus einem abfotografierten Menü in fünf Minuten eine fertige

@@ -249,18 +249,19 @@ async function kueche(br){
   ok(/line-through/.test(d.durchgestrichen), "und ist durchgestrichen",
     d.durchgestrichen);
   ok(/gestrichen|zurückgezogen/i.test(d.text), "mit einem Wort, das es benennt", d.text);
-  /* Der Storno-Ton sind VIER fallende Rechtecktöne (660/440), der für
-     eine neue Bestellung EIN Sinuston auf 880. Gemessen wird genau
-     das — nicht, welche Funktion gelaufen ist. */
+  /* Der Storno-Ton sind VIER fallende, gefilterte Rechtecktöne (587/392,
+     TONWERK „storno“), der für eine neue Bestellung der Klang „moderat“
+     (Sinus 523/659/784). Gemessen wird genau das — nicht, welche
+     Funktion gelaufen ist. */
   const eckig = d.noten.filter(n => n.art === "square");
-  const rund  = d.noten.filter(n => n.art === "sine" && n.hz === 880);
+  const rund  = d.noten.filter(n => n.art === "sine" && [523, 659].includes(n.hz));   /* 784 nicht: das ist auch die Oktave des Storno-G (2 × 392) */
   ok(eckig.length >= 4, "der Storno-Ton läuft — vier fallende Töne",
     JSON.stringify(d.noten.slice(0, 6)));
   ok(eckig.length > 0 && eckig[0].hz > eckig[1].hz,
     "und er fällt, statt zu steigen",
     eckig.length > 1 ? eckig[0].hz + " → " + eckig[1].hz : "zu wenige Töne");
   ok(rund.length === 0, "es ist NICHT der Ton für eine neue Bestellung",
-    rund.length + "× 880 Hz");
+    rund.length + "× Bestellklang");
 
   /* Und der Griff, der den Tagesbogen kaputtmachen könnte: Hakt der
      Koch einen zurückgezogenen Bon ab, darf daraus NICHT „fertig"

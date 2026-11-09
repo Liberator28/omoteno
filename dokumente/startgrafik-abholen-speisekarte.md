@@ -11,7 +11,7 @@ geprüft (Lesefragen vorher, Probe in zurückgedrehter Transaktion nachher).
 | Abholen als dritte Bestellart (Chip, Warenkorb, Bestellpass; Board-Schalter + Vorlauf; Küche zeigt Name/Telefon/Zeit) | Hub, `seiten/admin.html`, `seiten/kueche.html` | `pruef-abholen.js` (18 Gegenbeweise) |
 | Gezeichnete Startgrafiken (Maskottchen, Wunderbox, Teller, Glocke, Sticker, Botschaft, Schokoguss) | Hub-Block `START-GRAFIKEN`; Markenblatt-Feld `startgrafik` (nur mit `startstil: "premium"`) | `pruef-startgrafik.js` |
 | Schweben der gewählten Gerichte in „Ihre Auswahl“ | Hub (`.sz-k-auswahl`) | `pruef-startgrafik.js` §3 |
-| Glas-Knopfzeile (Apple-Art) über dem Kopfbild | Hub (`.kopfwahl`, `body[data-kw]`) | `pruef-startgrafik.js` §4 |
+| Glas-Knopfzeile über dem Kopfbild | Hub (`.kopfwahl`, `body[data-kw]`) | `pruef-startgrafik.js` §4 |
 | Speisekarte: Kopfkarte (Kennzeile, Titel, Text, Herz), „Unsere Highlights“, Pillen mit Zeichen, Abzeichen „Beliebt“, Pfeil, Strich-Symbole in den Chips | Hub (`karteSeite`, `gerichtHTML`) | `pruef-startgrafik.js` §5 |
 | Board: „Kopf der Speisekarte“ (4 Felder in „Ihre Worte“), Schalter „Beliebt“ am Gericht | `seiten/admin.html` | `pruef-startgrafik.js` §6b |
 

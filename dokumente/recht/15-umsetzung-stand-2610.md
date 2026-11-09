@@ -19,7 +19,7 @@
 | **R4** Allergene | „Angaben ohne Gewähr“ ersetzt durch den Hinweis, vor der Bestellung beim Serviceteam nachzufragen; Angaben stammen vom Betrieb; elf Sprachen | `pruef-rechtspflichten.js`, `pruef-uebersetzung.js` |
 | **R5** Landingpage | „DSGVO“-Plakette → „Auftragsverarbeitungsvertrag inklusive“; § 146a-Satz neutral; nur Unternehmer, netto; „Server in Frankfurt“ auf das Wahre eingegrenzt (nur die Datenbank) | `pruef-rechtspflichten.js`, `pruef-web.js` |
 | **R7** Stripe | als Empfänger in der Datenschutzerklärung; Rolle neutral („eigener Verantwortlicher für die Zahlungsabwicklung“) und als offen vermerkt | `pruef-rechtspflichten.js` |
-| **R8** KI-Kennzeichnung | Marke „KI-bearbeitet“ im Detailblatt, **nur** wenn die Spalte `gerichte.bild_ki` existiert und gesetzt ist (`migration-bild-ki-marke.sql`, Entwurf); ohne Migration keine Marke (fail-open) | `pruef-rechtspflichten.js`, `pruef-profifoto.js` |
+| **R8** KI-Kennzeichnung | **Seit 09.11. neu bewertet (`16-ki-kennzeichnung-stand-0911.md`): Pflicht nach Art. 50 Abs. 4 KI-VO.** Marke „KI“ an jedem Profi-Foto überall im Hub, „KI-bearbeitet“ im Detailblatt, Zeile in der Mail — erkannt an `bild_ki` ODER an der Adresse des Profi-Fotos, gilt also auch ohne die Migration. Vorher: nur mit `bild_ki`, live nie | `pruef-ki-marke.js`, `pruef-rechtspflichten.js`, `pruef-profifoto.js` |
 | **R9** Mehrweg | Hinweiszeile im Board bei Lieferung/Abholung (§§ 33/34 VerpackG, Ausnahme kleine Betriebe, LUCID/Systembeteiligung) | `pruef-rechtspflichten.js`, `pruef-liefern.js`, `pruef-abholen.js` |
 | **R11** Entwicklungsnachweis | `dokumente/entwicklungsnachweis.md`, `dokumente/urhebervermerk.txt` (ohne Schutzbehauptung); Impressum nutzt eine neutrale Vorbehaltsformel | `pruef-rechtspflichten.js` |
 

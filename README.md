@@ -138,7 +138,7 @@ Hausfarbe trotzdem will.
 | `markenblaetter/` | ein JSON je Kunde |
 | `erzeuger/` | `erzeuger/erzeuge-hub.js` |
 | `pruefungen/` | die Prüfskripte, siehe `CLAUDE.md` |
-| `dokumente/` | Markenblatt-Schema, Wettbewerbsanalyse |
+| `dokumente/` | Markenblatt-Schema, Wettbewerbsanalyse; Rechte-Akte in `dokumente/eigentum-und-rechte/` (Eigentum, Marken, Lizenzen, KI-Register) |
 | `CLAUDE.md` | **Arbeitsregeln — wird von jeder Claude-Sitzung gelesen** |
 
 ---

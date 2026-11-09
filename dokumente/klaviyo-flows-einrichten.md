@@ -90,11 +90,11 @@ Im Board unter **Einstellungen → Gäste-Newsletter → Aussehen der Mails**
 wählt der Inhaber eine von vier Fassungen. Für jede gibt es beide Mails
 („Willkommen“ und „Wir vermissen Sie“) in einer Vorschau:
 
-| Variante | Aufbau | Vorbild (nur Aufbau und Wirkung, keine Marke, kein Bild) |
+| Variante | Aufbau | Wirkung |
 |---|---|---|
 | **Klassisch** | die bisherige Mail, Zeichen für Zeichen | — (Vorgabe, nichts ändert sich ohne Wahl) |
-| **Kampagne** | Angebot als Kopf auf der Bandfarbe, ein kräftiger Knopf, „Beliebt bei uns“ mit Foto und Preis, Code als Ticket | Angebotsmails großer Burger-Ketten: Angebot und Preis auf dem ersten Bildschirm, große Produktbilder, kurze beschriftete Blöcke |
-| **Persönlich** | Anrede mit Vornamen, Gutschein als Karte mit Bedingungen, drei Schritte „So lösen Sie ihn ein“, Liste „Unsere Favoriten“ | Lieferdienst-Gutscheine: €-Wert, Bedingung, Schritte, Favoritenliste |
+| **Kampagne** | Angebot als Kopf auf der Bandfarbe, ein kräftiger Knopf, „Beliebt bei uns“ mit Foto und Preis, Code als Ticket | Angebot und Preis auf dem ersten Bildschirm, große Produktbilder, kurze beschriftete Blöcke |
+| **Persönlich** | Anrede mit Vornamen, Gutschein als Karte mit Bedingungen, drei Schritte „So lösen Sie ihn ein“, Liste „Unsere Favoriten“ | €-Wert, Bedingung, Schritte, Favoritenliste |
 | **Edel** | Serifenschrift, ein Foto, viel Weißraum, wenig Text | für Häuser, denen die anderen zu laut sind |
 
 Farben kommen aus dem Markenblatt bzw. den im Board gewählten Farben;

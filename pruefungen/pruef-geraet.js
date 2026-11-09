@@ -118,7 +118,7 @@ const gruppe = async (p, titel) => {
     });
     pruef(JSON.stringify(k) === '["stark","normal","normal"]', "Serviceruf → eigener Klang, Bestellung → normaler, „Wie oben“ → normaler", k);
     const masse = await p.evaluate(() => [...document.querySelectorAll("#klangRufWahl .klang")].map(b => Math.round(b.getBoundingClientRect().height)));
-    pruef(masse.length === 4 && masse.every(h => h >= 44), "vier Klang-Knöpfe, je ≥ 44 px", masse);
+    pruef(masse.length === 6 && masse.every(h => h >= 44), "sechs Klang-Knöpfe (Wie oben + fünf Klänge), je ≥ 44 px", masse);
     await ctx.close();
   }
 

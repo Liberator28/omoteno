@@ -4,6 +4,8 @@ Stand 18.10.2026. Alle Befunde sind im Code belegt (Zeilen und Dateien in
 01); die Texte sind Entwürfe für die Prüfung durch eine Fachanwältin oder
 einen Fachanwalt für IT-Recht — **keine Rechtsberatung**.
 
+Eigentum, Marken, Lizenzen und KI-Register stehen in der eigenen Akte `dokumente/eigentum-und-rechte/` (Stand 09.11.2026).
+
 | Datei | Inhalt | für wen |
 |---|---|---|
 | `01-risikoanalyse.md` | 12 Befunde nach Folgen geordnet, und was nicht fehlt | Elias, Anwalt |
@@ -17,6 +19,7 @@ einen Fachanwalt für IT-Recht — **keine Rechtsberatung**.
 | `09-gaeste-hinweise.md` | Widerruf, Preisangaben, Vertragsschluss für Gäste | Hub |
 | `10-ui-texte.md` | Knopf, Häkchen, Hinweise, zwölf Sprachen | Hub, Konto |
 | `11-offene-angaben.md` | Entscheidungen A–D und fehlende Angaben | Elias |
+| `16-ki-kennzeichnung-stand-0911.md` | KI-Kennzeichnung von Bildern (Art. 50 Abs. 4 KI-VO): Bewertung je Anwendungsbereich, Umsetzung „KI“ an jedem Profi-Foto | Elias, Anwalt |
 | `14-ki-software-hessen-stand-2510.md` | Rechtslage für mit KI gebaute Software (Hessen, Stand 25.10.2026) mit Quellen, Abgleich mit dem Projekt (R1–R16) und Änderungsvorschlägen — **noch nichts umgesetzt** | Elias, Anwalt |
 
 ## Die drei dringendsten Punkte

@@ -1,15 +1,15 @@
-# Animationen: Prüfung der KI-MD und Neuaufbau nach Subframe Motion · Stand 31.10.2026
+# Animationen: Prüfung der KI-MD und Neuaufbau nach festen Bewegungsregeln · Stand 31.10.2026
 
 > **Was dieses Dokument ist.** Zwei Runden an einem Tag. Zuerst wurde eine KI-erzeugte Anleitung
 > („High-End Food Web App Vector Animations“, Burger-Loader-Blueprint, nur im Chat, **nicht** im Verzeichnis)
 > gegen das Projekt gehalten und daraus die Szenen Pizza, Sushi und Kurier gebaut. Danach wünschte der Nutzer:
-> „Benutze Subframe Motion … ich finde sie vom Aufbau unlogisch und visuell zu billig … sharper, cleaner,
+> „Benutze [einen Bewegungsdienst] … ich finde sie vom Aufbau unlogisch und visuell zu billig … sharper, cleaner,
 > smoother … Animationen, die einladen, etwas zu essen“. Daraufhin wurden **alle acht** Willkommen-Szenen nach den
-> Regeln des Subframe-Motion-Dienstes neu aufgebaut. Jede Aussage hier ist gemessen, nicht behauptet.
+> Regeln eines Bewegungs-Leitfadens neu aufgebaut. Jede Aussage hier ist gemessen, nicht behauptet.
 
 ## 1 · Ergebnis
 
-| | vorher (Schleife) | jetzt (Subframe-Regeln) |
+| | vorher (Schleife) | jetzt (feste Regeln) |
 |---|---|---|
 | Ablauf | jede Szene lief endlos (Pizza flog alle 3,6 s, Stäbchen legten das Nigiri wieder zurück) | **einmal erzählen, dann ruhen**: ≤ 3,5 s Auftritt, danach steht das appetitlichste Bild |
 | Dauer | unendlich — verstößt gegen WCAG 2.2.2 (über 5 s ohne Pause) | **jede Animation endet vor 5 s** (gemessen 4,2–4,9 s je Szene) |
@@ -42,7 +42,7 @@ Licht an, Paket in den Flur, Hüpfer.
 5. **Namensraum und Prüfprotokoll** — Präfixe `pz-`, `su-`, `ku-`, `wz-pz-` …, vorher per `grep` in Hub, Board und
    Studio gesucht (0 Treffer).
 
-**Subframe-Leitlinien, die den Ausschlag gaben:** Bewegung beantwortet eine Frage, sonst weg; seltene Momente
+**Leitlinien, die den Ausschlag gaben:** Bewegung beantwortet eine Frage, sonst weg; seltene Momente
 (Erstbesuch) dürfen ausdrucksstark sein; Dauer-Bewegung über 5 s braucht eine Pause oder hört nach wenigen Durchläufen
 auf; Staffelung 20–60 ms; Ausgänge schneller als Eingänge; unter reduzierter Bewegung ein ruhiges Standbild. Die
 Bibliothek besteht aus React-Beispielen; übernommen wurden Werte und Mechanik, umgesetzt als CSS/Web Animations

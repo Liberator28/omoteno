@@ -10,13 +10,13 @@
 
    Alle Häuser, Uhr UND Öffnungszeiten fest (§8.1j):
    1 · Bereiche: jede Gruppe ein Kopf (Knopf, ≥ 44 px, aria-expanded,
-       Anzahl stimmt mit den Kacheln überein). Ruhelage: die ersten
-       zwei offen, der Rest zu (zu = hidden, keine Höhe).
-   2 · Ein ECHTER Tipp öffnet und schließt; der Zustand übersteht ein
-       Neuladen in der Sitzung — beides an der gemessenen Höhe, nicht
-       nur am Attribut.
+       Anzahl stimmt mit den Kacheln überein). Ruhelage seit 09.11.:
+       JEDER Bereich offen (vorher die ersten zwei; zu = hidden, keine Höhe).
+   2 · Ein ECHTER Tipp schließt und öffnet; der Zustand übersteht ein
+       Neuzeichnen, nach dem Neuladen ist wieder alles offen und nichts
+       gemerkt — an der gemessenen Höhe, nicht nur am Attribut.
    3 · Liefermodus: „Jetzt am Tisch“ fehlt, die nächste Gruppe rückt
-       als zweite offen nach.
+       nach und ist offen.
    4 · Schnellzeile: ≥ 2 Wege, je ≥ 44 px; die Karte führt dorthin, wo
        die Kachel hinführt (echter Tipp, Adresse gemessen); Serviceruf
        nur am Tisch; „Ihre Auswahl“ erst mit Inhalt, Zahl = Korb;
@@ -29,8 +29,9 @@
        und Abend; kein Überlauf 360–1280 px; Arabisch übersetzt;
        reduzierte Bewegung: Öffnen ohne Animation.
 
-   Gegenbeweis (worktree, §8.1k), je rot: Vorgabe „alles offen“ →
-   Ruhelage; Merken gestrichen → Neuladen; Werbung bleibt vorn →
+   Gegenbeweis (worktree, §8.1k), je rot: Vorgabe „die ersten zwei“
+   → Ruhelage (09.11., vorher umgekehrt); alter Merkschlüssel gelesen →
+   Neuladen (pruef-gast-luft.js G5/G6); Werbung bleibt vorn →
    „rückt hinter den ersten Bereich“; Vorschau-Ausnahme gestrichen →
    Vorschau; Serviceruf-Weg gestrichen → „am Tisch steht der
    Serviceruf“.
@@ -111,42 +112,36 @@ async function tippen(s, sel) {
     pruef(b.length >= 3, haus + ": mindestens drei Bereiche (Voraussetzung)", b.map(x => x.name).join(" | "));
     pruef(b.every(x => x.knopf === "BUTTON" && x.hoch >= 44), haus + ": jeder Kopf ein Knopf ≥ 44 px", b.map(x => x.hoch.toFixed(0)).join(","));
     pruef(b.every(x => x.zahl === x.kacheln && x.kacheln > 0), haus + ": Anzahl im Kopf = Kacheln im Bereich", b.map(x => x.zahl + "/" + x.kacheln).join(","));
-    pruef(b.every((x, i) => i < 2 ? (x.auf && x.gitterHoehe > 40) : (!x.auf && x.hidden && x.gitterHoehe === 0)),
-      haus + ": Ruhelage — die ersten zwei offen, der Rest zu", b.map(x => (x.auf ? "auf" : "zu") + ":" + x.gitterHoehe.toFixed(0)).join(","));
+    /* Seit 09.11. (Foto vom Nutzer: „die untere Karte ist immer zugeklappt, alle Karten und Knöpfe sollen sichtbar
+       sein“) startet JEDER Bereich offen — vorher nur die ersten zwei. Zuklappen per Tipp gilt nur, solange die Seite
+       offen ist: nichts im Gerät, nach dem Neuladen ist wieder alles offen (pruef-gast-luft.js, Abschnitt 4). */
+    pruef(b.every(x => x.auf && !x.hidden && x.gitterHoehe > 40),
+      haus + ": Ruhelage — jeder Bereich offen, auch der letzte", b.map(x => (x.auf ? "auf" : "zu") + ":" + x.gitterHoehe.toFixed(0)).join(","));
 
-    /* 2 · echter Tipp öffnet/schließt, Neuladen behält */
+    /* 2 · echter Tipp schließt/öffnet, Neuzeichnen behält, Neuladen öffnet wieder */
     await tippen(s, ".sbereich:nth-of-type(3) .sb-kopf");
     b = await bereiche(s);
-    pruef(b[2].auf && !b[2].hidden && b[2].gitterHoehe > 40, haus + ": Tipp öffnet den dritten Bereich (Höhe gemessen)", b[2].gitterHoehe.toFixed(0));
+    pruef(!b[2].auf && b[2].gitterHoehe === 0, haus + ": Tipp schließt den dritten Bereich (Höhe gemessen)", b[2].gitterHoehe.toFixed(0));
+    await tippen(s, ".sbereich:nth-of-type(3) .sb-kopf");
+    b = await bereiche(s);
+    pruef(b[2].auf && !b[2].hidden && b[2].gitterHoehe > 40, haus + ": zweiter Tipp öffnet ihn wieder", b[2].gitterHoehe.toFixed(0));
     await tippen(s, ".sbereich:nth-of-type(1) .sb-kopf");
     b = await bereiche(s);
     pruef(!b[0].auf && b[0].gitterHoehe === 0, haus + ": Tipp schließt den ersten Bereich", b[0].gitterHoehe.toFixed(0));
-    /* Voraussetzung selbst prüfen (§8.1g C): Überlebt die SITZUNG das
-       Neuladen? Gemessen, 5 Läufe parallel: Einmal war danach der
-       GANZE sessionStorage leer — auch eine fremde Probe-Marke —, ohne
-       Absturz des Seitenprozesses. Das ist kopfloses Chromium unter
-       Last mit file://, nicht der Hub (der löscht nirgends). Dann wird
-       das benannt und das Neuladen einmal wiederholt, statt die Probe
-       als Hub-Fehler rot zu melden. */
-    if (VORFUEHRHAUS(haus)) console.log("  hinw " + haus + ": Vorführhaus — Sitzung lebt nur im Rahmen, kein Neulade-Probe (pruef-demo.js)");
-    else {
-    const gemerkt = await s.evaluate(() => { sessionStorage.setItem("probe-marke", "1"); return sessionStorage.getItem("omoteno-bereiche"); });
-    const neuLaden = async () => {
-      await s.reload(); await s.waitForSelector(".sb-kopf"); await s.waitForTimeout(600);
-      return s.evaluate(() => sessionStorage.getItem("probe-marke") === "1");
-    };
-    let sitzung = await neuLaden();
-    if (!sitzung) {
-      console.log("  hinw " + haus + ": Umgebung hat die Sitzung beim Neuladen verloren — Stand zurückgelegt, zweiter Versuch");
-      await s.evaluate(g => { sessionStorage.setItem("probe-marke", "1"); sessionStorage.setItem("omoteno-bereiche", g); }, gemerkt);
-      sitzung = await neuLaden();
-    }
-    pruef(sitzung, haus + ": die Sitzung überlebt das Neuladen (Voraussetzung)");
-    await s.evaluate(() => { ZEITEN.length = 0; for (let i = 0; i < 7; i++) ZEITEN.push("10:30 – 00:30"); stunde = new Date().getHours(); zeichne(); });
+    await s.evaluate(() => zeichne());
     b = await bereiche(s);
-    pruef(!b[0].auf && b[2].auf && b[2].gitterHoehe > 40, haus + ": nach Neuladen in der Sitzung bleibt die Wahl", b.map(x => x.auf ? "auf" : "zu").join(",") + " · gemerkt " + gemerkt);
+    pruef(!b[0].auf && b[2].auf, haus + ": das Zuklappen übersteht das Neuzeichnen", b.map(x => x.auf ? "auf" : "zu").join(","));
+    if (VORFUEHRHAUS(haus)) {
+      console.log("  hinw " + haus + ": Vorführhaus — Sitzung lebt nur im Rahmen, keine Neulade-Probe (pruef-demo.js)");
+      await tippen(s, ".sbereich:nth-of-type(1) .sb-kopf");   /* wieder auf: die folgenden Proben gehen von der Ruhelage aus */
+    } else {
+      await s.reload(); await s.waitForSelector(".sb-kopf"); await s.waitForTimeout(600);
+      await s.evaluate(() => { ZEITEN.length = 0; for (let i = 0; i < 7; i++) ZEITEN.push("10:30 – 00:30"); stunde = new Date().getHours(); zeichne(); });
+      b = await bereiche(s);
+      const gespeichert = await s.evaluate(() => Object.keys(sessionStorage).concat(Object.keys(localStorage)).filter(k => /bereich/i.test(k)));
+      pruef(b.every(x => x.auf && x.gitterHoehe > 40) && !gespeichert.length, haus + ": nach dem Neuladen ist wieder alles offen, nichts gemerkt",
+        b.map(x => x.auf ? "auf" : "zu").join(",") + " · " + JSON.stringify(gespeichert));
     }
-    await s.evaluate(() => sessionStorage.removeItem("omoteno-bereiche"));
 
     /* 4 · Schnellzeile am Tisch */
     await s.evaluate(() => zeichne());
@@ -272,7 +267,8 @@ async function tippen(s, sel) {
   }
   {
     const { ctx, s } = await oeffnen(browser, HAEUSER[0], { ruhig: true });
-    await tippen(s, ".sbereich:nth-of-type(3) .sb-kopf");
+    await tippen(s, ".sbereich:nth-of-type(3) .sb-kopf");   /* zu (die Ruhelage ist offen) … */
+    await tippen(s, ".sbereich:nth-of-type(3) .sb-kopf");   /* … und wieder auf: gemessen wird das Öffnen */
     const lauf = await s.evaluate(() => document.querySelector(".sbereich:nth-of-type(3) .gitter").getAnimations().filter(a => a.playState === "running").length);
     const hoch = await s.evaluate(() => document.querySelector(".sbereich:nth-of-type(3) .gitter").getBoundingClientRect().height);
     pruef(lauf === 0 && hoch > 40, "reduzierte Bewegung: der Bereich öffnet sofort, ohne Animation", lauf + " / " + hoch.toFixed(0));

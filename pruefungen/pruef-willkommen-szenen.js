@@ -408,7 +408,7 @@ const LAEUFT = () => {
     }
   }
 
-  console.log("══ 10 · Einmal erzählen, dann ruhen: Ende vor 5 s, Endbild = Ruhebild, Logik der Bewegung (31.10., Subframe-Motion-Regeln) ══");
+  console.log("══ 10 · Einmal erzählen, dann ruhen: Ende vor 5 s, Endbild = Ruhebild, Logik der Bewegung (31.10., Bewegungsregeln) ══");
   {
     /* (a) WCAG 2.2.2: Bewegung, die von selbst startet und länger als 5 s läuft, braucht einen Pausenknopf. Die Szenen
        haben keinen — also ist JEDE Animation in der Szene (Zeichnung, Bühne, Teilchen) endlich und vor 5 s vorbei. */

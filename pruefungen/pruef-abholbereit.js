@@ -176,7 +176,10 @@ async function board(browser, breite) {
   pruef(l.ton === 1, "Abholton genau einmal", l.ton);
   const osc = await s.evaluate(() => ({ n: window.__osc.length, typ: [...new Set(window.__osc.map(o => o.type))].join(","),
     hz: window.__osc.map(o => o.frequency.value).join(","), drei: window.__dreiklang }));
-  pruef(osc.n === 4 && osc.typ === "triangle" && osc.drei === 0, "es erklingen vier Dreieckstöne — nicht der Bestell-Dreiklang", JSON.stringify(osc));
+  /* Seit 09.11. (TONWERK): je Note drei Stimmen — Grundton in der Wellenform des Klangs (Dreieck) plus zwei Sinus. */
+  const drei = await s.evaluate(() => window.__osc.filter(o => o.type === "triangle").map(o => Math.round(o.frequency.value)));
+  const soll = await s.evaluate(() => TOENE.abholen.noten.map(n => Math.round(n[0])));
+  pruef(drei.join(",") === soll.join(",") && osc.drei === 0, "es erklingen die Noten des Abholtons (Dreieck) — nicht der Bestellklang", JSON.stringify({ drei, soll, osc }));
   pruef(l.frisch.includes("o1") && !l.frisch.includes("o2"), "nur die neue Karte fliegt ein (§4.1)", JSON.stringify(l.frisch));
   const meld = await s.evaluate(() => [...document.querySelectorAll("body *")].filter(e => e.children.length === 0 && !/^(SCRIPT|STYLE)$/.test(e.tagName) && /abholbereit/.test(e.textContent)).map(e => e.textContent).join(" | "));
   pruef(/Tisch 4 · abholbereit/.test(meld), "Meldung nennt den Tisch", meld);
@@ -243,7 +246,7 @@ async function board(browser, breite) {
   await s.evaluate(z => { window.__daten = [z]; return nachholen(betriebId); }, o5);
   await s.waitForTimeout(250);
   l = await leiste();
-  pruef(l.ton === vorNetz + 1 && l.wer.includes("Tisch 2") && await s.evaluate(() => window.__osc.length) === 4,
+  pruef(l.ton === vorNetz + 1 && l.wer.includes("Tisch 2") && await s.evaluate(() => window.__osc.filter(o => o.type === "triangle").length) === 4,
     "nachholen() (Leitung war weg): neu fertiger Bon steht da und klingelt", l.ton - vorNetz + " · " + JSON.stringify(l.wer));
   await s.evaluate(() => nachholen(betriebId));
   await s.waitForTimeout(200);
@@ -269,14 +272,16 @@ async function board(browser, breite) {
 function ton() {
   console.log("\n══ 3 · Eigener Ton ══");
   const html = fs.readFileSync(ADMIN, "utf8");
-  const abhol = (html.match(/const ABHOL_NOTEN = (\[[^;]+\]);/) || [])[1];
-  const klang = html.match(/const KLANG_NOTEN = \{([\s\S]*?)\};/);
-  const noten = abhol ? JSON.parse(abhol).map(x => x[0]) : [];
-  const andere = klang ? [...klang[1].matchAll(/\[([\d.]+), [\d.]+\]/g)].map(m => +m[1]) : [];
+  /* TONWERK-Block (09.11.) aus der Datei laden: die Noten stehen dort, nicht mehr in eigenen Listen. */
+  const a = html.indexOf("/* ╔═══ TONWERK · GETEILTER BLOCK · ANFANG"), e = html.indexOf("/* ╚═══ TONWERK · GETEILTER BLOCK · ENDE");
+  const T = a >= 0 && e > a ? new Function(html.slice(a, e) + "; return { TOENE, TON_WAHL };")() : { TOENE: {}, TON_WAHL: [] };
+  const noten = T.TOENE.abholen ? T.TOENE.abholen.noten.map(x => x[0]) : [];
+  const andere = T.TON_WAHL.flatMap(k => (T.TOENE[k] || { noten: [] }).noten.map(x => x[0]));
   pruef(noten.length >= 3 && andere.length >= 5 && noten.every(x => !andere.includes(x)), "Abholnoten kommen in keinem Klang für neue Bestellungen vor",
     noten.join(",") + " / " + [...new Set(andere)].join(","));
-  pruef(/abholTonSpielen[\s\S]{0,400}o\.type = "triangle"/.test(html) && /dreiklangSpielen[\s\S]{0,400}o\.type = "sine"/.test(html),
-    "eigene Wellenform (Dreieck statt Sinus)");
+  pruef(T.TOENE.abholen && T.TOENE.abholen.welle === "triangle" && T.TON_WAHL.every(k => T.TOENE[k].welle !== "triangle" || k === "stark"),
+    "eigene Wellenform (Dreieck), unter den Bestellklängen nur „Stark“ ebenfalls Dreieck — mit anderen Noten");
+  pruef(/function abholTonSpielen\(\)[\s\S]{0,200}tonSpielen\(tonWerk, "abholen"/.test(html), "abholTonSpielen spielt TOENE.abholen");
   pruef(/add column if not exists gebracht_um timestamptz/.test(SQL) && /gebracht_um: b\.gebracht_um/.test(html),
     "Naht: Board schreibt die Spalte, die die Migration anlegt");
 }

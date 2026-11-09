@@ -3,13 +3,12 @@
    als Modul) und das Board (seiten/admin.html, Vorschau und „Übernehmen“). Wortgleich in erzeuger/newsletter-varianten.js und
    seiten/admin.html; pruefungen/pruef-newsletter-varianten.js hält beide Zeichen für Zeichen gleich.
 
-   Wunsch 31.10.: „Skizziere zuerst eine E-Mail anhand von [großen Ketten], [Lieferdiensten] und anderen Diensten … mit geschmackvollem,
-   anziehendem Design. Man soll zwischen Varianten wechseln und es aktiv im Admin-Board steuern können.“ Übernommen wird der
-   AUFBAU, nicht Marke, Bild oder Wortlaut (Recherche: dokumente/newsletter/skizze.html):
+   Wunsch 31.10.: Newsletter „mit geschmackvollem, anziehendem Design. Man soll zwischen Varianten wechseln und es aktiv im
+   Admin-Board steuern können.“ Vier eigene Aufbauten (Skizze: dokumente/newsletter/skizze-*.html):
      klassisch  die bisherige Mail, Zeichen für Zeichen (Vorgabe — ohne Wahl ändert sich nichts).
-     kampagne   Muster großer Ketten: das Angebot IST der Kopf (erster Bildschirm), ein großes Foto, EIN kräftiger Knopf,
+     kampagne   das Angebot IST der Kopf (erster Bildschirm), ein großes Foto, EIN kräftiger Knopf,
                 Gerichte als Kacheln mit Preis, Text in kurzen beschrifteten Blöcken, der Code als Ticket.
-     liefer     Muster großer Lieferdienste: persönliche Anrede, der Gutschein als Karte mit Bedingungen, drei Schritte
+     liefer     persönliche Anrede, der Gutschein als Karte mit Bedingungen, drei Schritte
                 „So lösen Sie ihn ein“, eine Favoritenliste (Foto links, Preis rechts), Knopf zur Karte.
      edel       ruhig: Serifenschrift, viel Weißraum, ein Foto, wenig Text.
    Schrift auf Farbe wird GERECHNET (§5.1): jede Farbe aus lesbar(grund, kandidaten) mit ≥ 4,5:1. Fotos nur über https, ohne
@@ -20,7 +19,7 @@ const NEWSLETTER = (function(){
   "use strict";
   const VARIANTEN = [
     { id:"klassisch", name:"Klassisch", satz:"Ruhig und bewährt: Kopf in Ihrer Farbe, Gutschein-Kasten." },
-    { id:"kampagne",  name:"Kampagne",  satz:"Das Angebot ganz groß, ein Foto, ein Knopf — wie bei den großen Ketten." },
+    { id:"kampagne",  name:"Kampagne",  satz:"Das Angebot ganz groß, ein Foto, ein Knopf, die Gerichte als Kacheln." },
     { id:"liefer",    name:"Persönlich", satz:"Mit Anrede, Gutschein-Karte, drei Schritten und Ihren Favoriten." },
     { id:"edel",      name:"Edel",      satz:"Viel Weißraum, Serifenschrift, ein Bild — für die feine Küche." }
   ];
@@ -191,6 +190,12 @@ function esc(s){
     return p;
   }
   const BILD_OK = /^https:\/\/[^\s"'<>()\\]{1,480}$/;
+  /* KI-Kennzeichnung (09.11., Art. 50 Abs. 4 KI-VO, dokumente/recht/16-…): Ein Profi-Foto (gericht-bild legt es als
+     <Betrieb>/<Zeit>-profi.jpg ab) oder ein Foto mit bild_ki ist ein KI-Produktbild — unter dem Bild steht dann eine kleine Zeile.
+     Dieselbe Regel wie im Hub (KI_PROFI). „klassisch“ zeigt keine Gerichtfotos und bleibt Zeichen für Zeichen gleich. */
+  const KI_FOTO = /\/storage\/v1\/object\/public\/gerichte\/[0-9a-f-]{36}\/\d+-profi\.(jpe?g|webp)(\?|$)/i;
+  const kiZeile = (x, farbe, rand) => x && x.ki
+    ? `<div style="margin:${rand || "6px 0 0"};font-size:11px;font-weight:600;letter-spacing:.02em;color:${farbe}">Foto mit KI bearbeitet</div>` : "";
   const preisText = x => { const n = typeof x === "number" ? x : parseFloat(String(x == null ? "" : x).replace(",", "."));
     return isFinite(n) && n > 0 ? n.toFixed(2).replace(".", ",") + " €" : ""; };
   /* Höchstens drei Gerichte: zuerst die als „Beliebt“ markierten, dann die mit Foto; ohne Namen keins. */
@@ -199,7 +204,8 @@ function esc(s){
     const rang = x => (x.beliebt === true ? 0 : 2) + (typeof x.bild === "string" && BILD_OK.test(x.bild) ? 0 : 1);
     return g.map((x, i) => [x, i]).sort((a, b) => rang(a[0]) - rang(b[0]) || a[1] - b[1]).slice(0, 3)
       .map(([x]) => ({ name: x.name.trim().slice(0, 60), preis: preisText(x.preis),
-        bild: (typeof x.bild === "string" && BILD_OK.test(x.bild)) ? x.bild : "" }));
+        bild: (typeof x.bild === "string" && BILD_OK.test(x.bild)) ? x.bild : "",
+        ki: typeof x.bild === "string" && BILD_OK.test(x.bild) && (x.bild_ki === true || KI_FOTO.test(x.bild)) }));
   }
   const hubUrl = slug => "https://omoteno.de/h/" + encodeURIComponent(String(slug || "").replace(/[^a-z0-9-]/g, "")) + "/";
   const SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif";
@@ -241,7 +247,7 @@ Sie bekommen diese E-Mail, weil Sie sich bei uns eingetragen haben.<br>
 </td></tr></table>`;
   const code = (p, slug, groesse) => `<span style="font-family:'Courier New',monospace;font-size:${groesse || 24}px;font-weight:700;letter-spacing:.12em;word-break:break-all;color:${p.ticketText}">{% coupon_code '${slug}_newsletter' %}</span>`;
 
-  /* ── kampagne: Muster großer Ketten ──────────────────────────────── */
+  /* ── kampagne: das Angebot als Kopf ─────────────────────────────── */
   function kampagne(m, slug, art, liste){
     const p = palette(m), b = m.betrieb || {}, g = gerichteWaehlen(liste);
     const zurueck = art === "rueckholung";
@@ -249,12 +255,12 @@ Sie bekommen diese E-Mail, weil Sie sich bei uns eingetragen haben.<br>
     const unter = zurueck ? `Ihr letzter Besuch bei ${esc(b.name || "uns")} ist eine Weile her. Kommen Sie wieder — mit einem Gutschein von uns.`
                           : "Danke, dass Sie dabei sind. Ihr Gutschein wartet unten — einfach beim nächsten Besuch einlösen.";
     const held = g.find(x => x.bild);
-    const fotoKopf = held ? `<tr><td style="padding:0 20px"><img src="${esc(held.bild)}" alt="${esc(held.name)}" width="520" style="display:block;width:100%;max-width:520px;height:auto;border-radius:${Math.max(p.rund - 4, 6)}px"></td></tr>` : "";
+    const fotoKopf = held ? `<tr><td style="padding:0 20px"><img src="${esc(held.bild)}" alt="${esc(held.name)}" width="520" style="display:block;width:100%;max-width:520px;height:auto;border-radius:${Math.max(p.rund - 4, 6)}px">${kiZeile(held, p.tinte)}</td></tr>` : "";
     const kachel = x => `<td width="50%" valign="top" style="padding:6px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${p.ticket};border-radius:${Math.max(p.rund - 6, 6)}px;overflow:hidden">
 ${x.bild ? `<tr><td><img src="${esc(x.bild)}" alt="" width="250" style="display:block;width:100%;height:auto"></td></tr>` : ""}
 <tr><td style="padding:12px 14px">
-<div style="font-size:15px;font-weight:700;line-height:1.3;color:${lesbar(p.ticket, [p.tinte])}">${esc(x.name)}</div>
+<div style="font-size:15px;font-weight:700;line-height:1.3;color:${lesbar(p.ticket, [p.tinte])}">${esc(x.name)}</div>${kiZeile(x, lesbar(p.ticket, [p.tinte]), "2px 0 0")}
 ${x.preis ? `<div style="margin-top:4px;font-size:15px;font-weight:800;color:${p.ticketText}">${esc(x.preis)}</div>` : ""}
 </td></tr></table></td>`;
     const paare = []; for(let i = 0; i < Math.min(g.length, 2); i++) paare.push(g[i]);
@@ -285,7 +291,7 @@ ${kacheln}
     return huelle(m, p, SANS, kopfzeile + " " + (b.name || ""), innen);
   }
 
-  /* ── liefer: Muster großer Lieferdienste ────────────────────────── */
+  /* ── liefer: persönlich, mit Gutschein-Karte ─────────────────────── */
   function liefer(m, slug, art, liste){
     const p = palette(m), b = m.betrieb || {}, g = gerichteWaehlen(liste);
     const zurueck = art === "rueckholung";
@@ -298,7 +304,7 @@ ${kacheln}
     const zeile = x => `<tr><td style="padding:8px 0;border-top:1px solid ${p.ticket}">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
 ${x.bild ? `<td width="64" valign="middle"><img src="${esc(x.bild)}" alt="" width="64" height="64" style="display:block;width:64px;height:64px;object-fit:cover;border-radius:12px"></td>` : ""}
-<td valign="middle" style="padding:0 0 0 ${x.bild ? 12 : 0}px;font-size:15px;font-weight:700;line-height:1.3;color:${p.tinte}">${esc(x.name)}</td>
+<td valign="middle" style="padding:0 0 0 ${x.bild ? 12 : 0}px;font-size:15px;font-weight:700;line-height:1.3;color:${p.tinte}">${esc(x.name)}${kiZeile(x, p.tinte, "2px 0 0")}</td>
 <td valign="middle" align="right" style="font-size:15px;font-weight:800;white-space:nowrap;color:${p.akzentAufFlaeche}">${esc(x.preis)}</td>
 </tr></table></td></tr>`;
     const favoriten = g.length ? `<tr><td style="padding:24px 28px 4px">
@@ -346,7 +352,7 @@ ${favoriten}
 <div style="font-family:${SERIF};font-size:15px;letter-spacing:.32em;text-transform:uppercase;color:${p.tinte}">${esc(b.name || "")}</div>
 <div style="width:40px;height:1px;margin:18px auto 0;background:${p.tinte};opacity:.35;line-height:1px;font-size:0">&nbsp;</div>
 </td></tr>
-${held ? `<tr><td style="padding:22px 32px 0"><img src="${esc(held.bild)}" alt="${esc(held.name)}" width="496" style="display:block;width:100%;height:auto;border-radius:${Math.min(p.rund, 10)}px"></td></tr>` : ""}
+${held ? `<tr><td style="padding:22px 32px 0"><img src="${esc(held.bild)}" alt="${esc(held.name)}" width="496" style="display:block;width:100%;height:auto;border-radius:${Math.min(p.rund, 10)}px">${kiZeile(held, p.tinte)}</td></tr>` : ""}
 <tr><td align="center" style="padding:30px 36px 6px">
 <h1 style="margin:0 0 14px;font-family:${SERIF};font-size:28px;line-height:1.25;font-weight:400;color:${p.tinte}">${titel}</h1>
 <p style="margin:0;font-family:${SERIF};font-size:16px;line-height:1.7;color:${p.leise}">${satz}</p>

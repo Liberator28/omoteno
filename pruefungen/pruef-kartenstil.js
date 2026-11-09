@@ -291,13 +291,17 @@ const LESBAR = () => {
       const antwort = z => {
         if(z.op !== "select"){ window.__schreib.push({ tab:z.tab, op:z.op, daten:JSON.parse(JSON.stringify(z.daten || null)) });
           if(z.tab === "betriebe" && z.op === "update" && z.daten && z.daten.hub_stil) bb.hub_stil = z.daten.hub_stil;
-          return { data:null, error:null }; }
+          /* Wie PostgREST: update … select("id") liefert die geschriebenen Zeilen (seit C5a zählt das Board sie, §2.3b). */
+          return { data: z.tab === "betriebe" && z.op === "update" && z.mitAuswahl ? [{ id:bb.id }] : null, error:null }; }
         if(z.tab === "betrieb_mitglieder") return { data:[{ rolle:bb.rolle, betriebe:Object.assign({}, bb) }], error:null };
+        /* Frisches Lesen vor dem Schreiben (hubStilTeilSichern): der gespeicherte Stand dieses Betriebs. */
+        if(z.tab === "betriebe" && z.einzeln) return { data:{ hub_stil: JSON.parse(JSON.stringify(bb.hub_stil || {})) }, error:null };
         return { data: z.einzeln ? null : [], error:null };
       };
       const kette = tab => { const z = { tab, op:"select", daten:null, einzeln:false };
         const p = new Proxy(function(){}, { get(_, k){ if(k === "then") return res => res(antwort(z));
           return (...a) => { if(["update", "insert", "upsert", "delete"].includes(k)){ z.op = k; z.daten = a[0]; }
+            if(k === "select" && z.op !== "select") z.mitAuswahl = true;
             if(k === "maybeSingle" || k === "single") z.einzeln = true; return p; }; }, apply(){ return p; } }); return p; };
       db = { from:kette, rpc:() => kette("rpc"), channel:() => kette("kanal"), removeChannel:async () => {},
         storage:{ from:() => kette("speicher") }, functions:{ invoke:async () => ({ data:null, error:null }) },

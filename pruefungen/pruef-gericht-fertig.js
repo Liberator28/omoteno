@@ -338,8 +338,8 @@ async function board(browser, breite){
   l = await leiste();
   pruef(l.ton === 1, "zweites Gericht gemeldet → Abholton genau einmal", l.ton);
   pruef(/2 von 3 fertig/.test(l.spur[0] || "") && /Suppe/.test(l.was[0]) && /Steak/.test(l.was[0]) && !/Salat/.test(l.was[0]), "… Karte zeigt „2 von 3 fertig“ mit Suppe und Steak", l.spur[0] + " / " + l.was[0]);
-  const osc = await p.evaluate(() => window.__osc.length);
-  pruef(osc === 4, "es erklingen die vier Abholtöne", osc);
+  const osc = await p.evaluate(() => window.__osc.filter(o => o.type === "triangle").length + "/" + TOENE.abholen.noten.length);
+  pruef(osc === "4/4", "es erklingen die vier Abholtöne (Grundtöne in Dreieck)", osc);
   await update(g1); await p.waitForTimeout(200);
   pruef((await leiste()).ton === 1, "dieselbe Nachricht noch einmal: kein zweiter Ton");
   /* Zurücknehmen klingelt nicht */

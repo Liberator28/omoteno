@@ -1,11 +1,11 @@
 ---
 name: bewegung
-description: Handwerk für Animationen und Übergänge nach Emil Kowalskis Regeln — Kurven, Dauern, was überhaupt animiert werden darf, und wie man es misst. Greift, sobald an einer Animation, einem Übergang, einer Einblendung, einem 3D-Modell oder einer Geste gearbeitet wird, und immer dann, wenn etwas „smoother", „hochwertiger" oder „wie bei Apple" aussehen soll.
+description: Handwerk für Animationen und Übergänge — Kurven, Dauern, was überhaupt animiert werden darf, und wie man es misst. Greift, sobald an einer Animation, einem Übergang, einer Einblendung, einem 3D-Modell oder einer Geste gearbeitet wird, und immer dann, wenn etwas „smoother", „hochwertiger" oder „edler" aussehen soll.
 ---
 
 # Bewegung
 
-Emil Kowalski (animations.dev, Sonner, Vaul) bringt es auf einen Satz:
+Alles Handwerk hier passt in einen Satz:
 **Gute Bewegung merkt man nicht, schlechte schon.** Alles hier folgt
 daraus.
 
