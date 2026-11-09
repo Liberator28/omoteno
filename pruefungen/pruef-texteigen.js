@@ -249,7 +249,10 @@ const lesen = p => p.evaluate(() => {
             for(let a = e.parentElement; a && a !== document.body; a = a.parentElement){ const o = getComputedStyle(a); if(o.overflowX !== "visible" || o.clipPath !== "none") return false; } return true; })
             .slice(0, 3).map(e => e.tagName + "." + String(e.className && e.className.baseVal === undefined ? e.className : "").slice(0, 30) + "#" + (e.id || "") + ":" + Math.round(e.getBoundingClientRect().right)),
           leisteSticky: stil(document.getElementById("txLeiste")).position, leisteUnten: Math.round(innerHeight - leiste.bottom),
-          leisteFrei: (() => { const b = document.getElementById("txSichern").getBoundingClientRect(); const e = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return !!e && document.getElementById("txLeiste").contains(e); })() };
+          /* Seit 09.11. steht „Speichern“ oben in der Kopfzeile (Wunsch: Speichern immer oben, pruef-leiste-oben) — die Leiste
+             unten zählt weiter und trägt „Verwerfen“. Gemessen: der Knopf liegt oben und wird von nichts verdeckt. */
+          leisteFrei: (() => { const k = document.getElementById("txSichern"), b = k.getBoundingClientRect(); const e = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+            return !!e && k.contains(e) && document.getElementById("ruekLeiste").contains(k) && b.top >= 0 && b.bottom <= 120; })() };
       });
       pruef(ui.chips.length >= 3 && /^Alle/.test(ui.chips[0]) && ui.pressed === 1, "Filter-Chips: Alle, Geändert und je Seite, genau einer gewählt", ui.chips.slice(0, 4).join(" | "));
       const n0 = await p.evaluate(() => ({ alle: TX_LISTE.length, chip: +document.querySelector('.txchip[data-tx-filter="alle"] b').textContent }));
@@ -263,7 +266,7 @@ const lesen = p => p.evaluate(() => {
       pruef(/^1 Änderung$/.test(ui.zahl), "Leiste zählt die Änderungen", ui.zahl);
       pruef(!ui.klein.length, "jede Tapfläche ≥ 44 px (Chips, Zeilen, Muster, Knöpfe)", ui.klein.slice(0, 2).map(x => x.t + " " + Math.round(x.h) + "×" + Math.round(x.w)).join(", ") || "alle");
       pruef(ui.ueberlauf <= 1, "kein seitlicher Überlauf des Boards", ui.ueberlauf + " " + ui.breit.join(" "));
-      pruef(ui.leisteSticky === "sticky" && ui.leisteUnten >= 0 && ui.leisteUnten <= 120 && ui.leisteFrei, "Leiste klebt unten im Bild und „Übernehmen“ liegt nicht unter der Reiterleiste", ui.leisteSticky + ", Abstand " + ui.leisteUnten + ", frei " + ui.leisteFrei);
+      pruef(ui.leisteSticky === "sticky" && ui.leisteUnten >= 0 && ui.leisteUnten <= 120 && ui.leisteFrei, "Leiste klebt unten im Bild (Zähler, Verwerfen), „Speichern“ steht oben in der Kopfzeile und ist frei", ui.leisteSticky + ", Abstand " + ui.leisteUnten + ", frei " + ui.leisteFrei);
       if(process.env.SHOT){ await p.evaluate(() => { const k = document.querySelector(".txkarte.offen"); if(k) scrollTo(0, scrollY + k.getBoundingClientRect().top - 330); }); await p.waitForTimeout(300); await p.screenshot({ path: process.env.SHOT + "-hell.png" }); await p.evaluate(() => { EINST.licht = "dunkel"; lichtAnwenden(); }); await p.waitForTimeout(300); await p.screenshot({ path: process.env.SHOT + "-dunkel.png" }); }
       /* Filter nach Seite: nur deren Texte, aus der Liste gerechnet */
       const f = await p.evaluate(async () => {

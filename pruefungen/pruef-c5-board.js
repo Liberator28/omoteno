@@ -244,7 +244,7 @@ const zeilen = z => z.map(x => x.id === "g2" ? Object.assign({}, x, { preis: 8 }
     pruef(r && r.stil === "raster" && r.gruss === "Hallo Sommer" && r.kurz === true && r.beschr === "", "„In der Vorschau ansehen“: der Rahmen zeigt das Projekt (auch ohne die Beschreibung des Stands)", r);
     pruef(await p.evaluate(() => window.__updates.length) === 0 && await p.evaluate(() => /gespeichert ist nichts/.test(document.getElementById("pjSatz").textContent)),
       "nichts geschrieben, der Satz sagt es");
-    await p.click("[data-pj-zurueck]"); await p.waitForTimeout(1500);
+    await p.click("[data-pj-stand]"); await p.waitForTimeout(1500);
     const r2 = await rahmen(p);
     pruef(r2 && r2.stil === "buehne" && r2.gruss !== "Hallo Sommer" && r2.beschr === "kurz" && r2.kurz === false, "„Zurück zum Stand“: der Rahmen zeigt wieder den Stand (ohne die Preise des Projekts)", r2);
     const [dl] = await Promise.all([p.waitForEvent("download"), p.click('[data-pj-datei="p1"]')]);

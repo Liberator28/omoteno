@@ -3484,6 +3484,31 @@ a.eu-kachel{text-decoration:none}
 @media (prefers-reduced-transparency:reduce){
   .eu-kachel,.eu-zurueck{background:var(--flaeche);-webkit-backdrop-filter:none;backdrop-filter:none}
 }
+/* ── Leiste oben in jeder Unterseite (09.11., Wunsch mit Foto: „Speichern immer oben als kleiner Knopf mit
+   Speicher-Symbol rechts, daneben ein kleiner Knopf, der die letzte Änderung aufhebt“). Sie steht in der
+   Kopfzeile des Boards — die klebt immer, auch über der klebenden Vorschau der Gästeseite. Der Speichern-Knopf
+   ist der ECHTE Knopf der Gruppe (id, Sperre, Handler bleiben), er wandert nur hierher, solange seine Gruppe offen
+   ist. Die Schrift bleibt im Knopf (Vorleser, Prüfungen), sichtbar ist das Symbol. Negative Ränder: 44 px hohe
+   Knöpfe ohne die Kopfzeile höher zu machen (sie liegen im Polster darüber und darunter). */
+.ruek-leiste{display:flex;align-items:center;gap:8px;flex:none;margin:-12px 0}
+.ruek-knopf,.ruek-leiste .ruek-speichern{position:relative;flex:none;width:44px;height:44px;min-height:44px;padding:0;
+  border-radius:50%;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;
+  -webkit-tap-highlight-color:transparent}
+.ruek-knopf{background:var(--tresen);color:var(--kreide);border:1px solid var(--linie);font:inherit}
+.ruek-knopf svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+.ruek-knopf:active{transform:scale(.94)}
+.ruek-knopf:disabled,.ruek-leiste .ruek-speichern:disabled{opacity:.4;cursor:default}
+.ruek-knopf:focus-visible,.ruek-leiste .ruek-speichern:focus-visible{outline:2px solid var(--messing);outline-offset:2px}
+.ruek-leiste .ruek-speichern{overflow:hidden;white-space:nowrap;text-indent:200%;font-size:15px;border:0}
+.ruek-leiste .ruek-speichern::before{content:"";position:absolute;inset:0;margin:auto;width:20px;height:20px;background:currentColor;
+  -webkit-mask:var(--ruek-speichern-zeichen) center/contain no-repeat;mask:var(--ruek-speichern-zeichen) center/contain no-repeat}
+:root{--ruek-speichern-zeichen:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 3h11l3 3v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z'/%3E%3Cpath d='M8 3v5h7V3'/%3E%3Cpath d='M8 21v-7h8v7'/%3E%3C/svg%3E")}
+.ruek-satz{position:absolute;right:16px;top:calc(100% + 6px);max-width:min(84vw,420px);padding:9px 13px;border-radius:12px;
+  background:var(--flaeche);border:1px solid var(--linie);color:var(--kreide);font-size:13.5px;line-height:1.35;
+  box-shadow:0 8px 24px rgba(0,0,0,.25);pointer-events:none;z-index:41}
+.ezeile.ruek-ohne > span:first-child{display:none}
+.ezeile.ruek-weg{display:none}
+@media (max-width:600px){ header.ruek-an #statusText{display:none} }
 .eu-kopf{display:grid;grid-template-columns:40px minmax(0,1fr) 56px;align-items:center;gap:12px;margin:14px 0 8px}
 .eu-kopf.ohne-bild{grid-template-columns:40px minmax(0,1fr)}
 .eu-kopf .eu-symbol{width:40px;height:40px;border-radius:12px}
@@ -4290,7 +4315,20 @@ function lichtKlassen(licht){
         <path d="M4 9V5a1 1 0 0 1 1-1h4M20 9V5a1 1 0 0 0-1-1h-4M4 15v4a1 1 0 0 0 1 1h4M20 15v4a1 1 0 0 1-1 1h-4"/>
       </svg>
     </button>
+    <!-- Rückgängig und Speichern der offenen Einstellung (09.11.). Erscheint nur in einer Unterseite. -->
+    <div class="ruek-leiste" id="ruekLeiste" role="toolbar" aria-label="Diese Einstellung" hidden>
+      <button type="button" class="ruek-knopf" id="ruekZurueck" disabled
+              aria-label="Rückgängig – die letzte Änderung aufheben" title="Rückgängig – die letzte Änderung aufheben">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+      </button>
+      <span class="ruek-ort" id="ruekOrt"></span>
+      <button type="button" class="ruek-knopf" id="ruekSofort" disabled hidden
+              aria-label="Speichern – hier gilt jede Änderung sofort" title="Hier gilt jede Änderung sofort">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M8 3v5h7V3"/><path d="M8 21v-7h8v7"/></svg>
+      </button>
+    </div>
   </div>
+  <p class="ruek-satz" id="ruekSatz" role="status" aria-live="polite" hidden></p>
   <div class="offline" id="offline" hidden>Keine Internetverbindung — Änderungen werden nicht gespeichert</div>
   <div class="tonleiste" id="tonHinweis">
     <span id="scharfText">Ton und Hinweise sind noch aus.</span>
@@ -11502,7 +11540,9 @@ $("#pjSichern").onclick = async () => {
 document.addEventListener("click", async e => {
   const b = e.target.closest && e.target.closest("#pjListe button, #pjSatz button");
   if(!b) return;
-  if(b.hasAttribute("data-pj-zurueck")){ pjVorschauZurueck(); pjSatz(""); pjZeichnen(); return; }
+  /* „Zurück zum Stand“ heißt data-pj-stand: data-pj-zurueck ist seit jeher „Rückgängig“ nach dem Entfernen (§1.1 —
+     beide unter demselben Namen fing der erste Zweig das Rückgängig ab, gefunden von pruef-hub-projekte). */
+  if(b.hasAttribute("data-pj-stand")){ pjVorschauZurueck(); pjSatz(""); pjZeichnen(); return; }
   if(b.dataset.pjDiff){
     const id = b.dataset.pjDiff;
     if(pjOffen === id){ pjOffen = null; pjZeichnen(); return; }
@@ -11517,7 +11557,7 @@ document.addEventListener("click", async e => {
     pjZeichnen();
     const satz = $("#pjSatz");
     satz.textContent = "Die Vorschau zeigt „" + z.name + "“ — gespeichert ist nichts. ";
-    const zb = document.createElement("button"); zb.type = "button"; zb.className = "knopf zweit"; zb.dataset.pjZurueck = "";
+    const zb = document.createElement("button"); zb.type = "button"; zb.className = "knopf zweit"; zb.dataset.pjStand = "";
     zb.textContent = "Zurück zum Stand"; satz.appendChild(zb); satz.hidden = false;
     return;
   }
@@ -28761,6 +28801,278 @@ $("#druckKnopf").onclick = () => {
     setTimeout(function(){ const r = document.getElementById("druckRahmen"); if(r) r.remove(); }, 60000);
   }, 350);
 };
+
+/* ══ Rückgängig und Speichern oben in jeder Unterseite (09.11.) ═══════════════════════════════════════════
+   Wunsch (Foto vom Board, „Kacheln“): Speichern als kleiner Knopf mit Symbol oben rechts, daneben ein Knopf, der die
+   letzte Änderung aufhebt — in JEDER Einstellung.
+   · Speichern: Der echte Knopf der Gruppe (Text genau „Speichern“) wandert in die Kopfzeile, solange seine Gruppe
+     offen ist, und zurück an seinen Platz, wenn sie zugeht. id, Sperre und Handler bleiben dieselben. Gruppen ohne
+     eigenen Knopf (Änderung gilt sofort) zeigen ein gesperrtes Symbol mit diesem Satz.
+   · Rückgängig: je Gruppe ein Stapel von Ständen. Ein Stand = der Entwurf der Gruppe (RUEK_JS, wo er in Variablen
+     lebt: Listen, Räder, Karten) plus jedes Feld mit id, jeder Schalter mit aria-pressed und jede Segmentwahl
+     ([data-wahl]) in der Gruppe. Gezählt wird nur, was nach einer Geste des Wirts anders ist — Laden und Abgleich
+     ändern den Stand, ohne einen Schritt anzulegen. Tippen in ein Feld ist EIN Schritt, nicht einer je Buchstabe.
+     Zurückgesetzt wird über dieselben Wege wie von Hand (Zeichnen + Vorschau, Feld-Ereignisse, Klick auf die alte
+     Wahl) — eine Einstellung, die sofort gilt, wird also beim Zurücknehmen auch sofort wieder geschrieben.
+   · Nicht zurückzunehmen sind Handlungen (Projekte, Zugriffsrechte, Protokoll, Anleitung): dort bleibt der Knopf zu. */
+const RUEK_MAX = 50;
+const RUEK_OHNE = ["Projekte", "Zugriffsrechte", "Wer hat was geändert", "Anleitung"];
+const RUEK_KLON = x => JSON.parse(JSON.stringify(x));
+/* Entwürfe in Variablen. lesen() gibt null, solange der Stand nicht gelesen ist. */
+const RUEK_JS = [
+  { sel:"#ksGruppe", lesen:() => KSZ ? { w: ksWahl, z: KSZ } : null,
+    setzen:o => { ksWahl = o.w; KSZ = RUEK_KLON(o.z); ksZeichnen(); ksVorschau(); } },
+  { sel:"#eoGruppe", lesen:() => eoGelesen === undefined ? null : { e: eoEntwurf, w: [...eoWeg] },
+    setzen:o => { eoEntwurf = RUEK_KLON(o.e); eoWeg = new Set(o.w); eoZeichnen(); try{ fOptZeichnen(); }catch(e){} } },
+  { sel:"#wzGruppe", lesen:() => wzStandGespeichert === undefined ? null : { w: wzWahlB, z: wzZufallB, m: wzMixB, a: wzAbendB },
+    setzen:o => { wzWahlB = o.w; wzZufallB = o.z; wzMixB = o.m.slice(); wzAbendB = o.a; wzWahlenZeichnen(); wzVorschauZeigen(wzAbendB || wzWahlB); } },
+  { sel:"#kfGruppe", lesen:() => KF ? KF : null,
+    setzen:o => { KF = RUEK_KLON(o); kfGeaendert("kopf"); } },
+  { sel:"#txGruppe", lesen:() => TX ? { t: TX, n: [...TX_NEU] } : null,
+    setzen:o => { TX = RUEK_KLON(o.t); TX_NEU = new Set(o.n); txGeruehrt = true; txZeichnen();
+      hvSenden("worte", { hub_texte:{ eigen: txFuerHub() } }, "kopf"); } },
+  { sel:"#swGruppe", lesen:() => { const o = {}; Object.keys(SW).forEach(k => { if(k !== "neu") o[k] = SW[k]; }); return o; },
+    setzen:o => { Object.keys(o).forEach(k => { SW[k] = o[k]; }); swZeichnen(); } },
+  { sel:"#fbGruppe", lesen:() => FB ? FB : null,
+    setzen:o => { FB = RUEK_KLON(o); FB_BERUEHRT = true; fbZeichnen(); } },
+  { sel:"#gh-aufbau", lesen:() => AFBGESPEICHERT === undefined ? null : AFBSTAND,
+    setzen:o => { AFBSTAND = RUEK_KLON(o); afbZeichnen(); afbGeaendert(); } },
+  { sel:"#gh-kacheln", lesen:() => KACHELSTAND,
+    setzen:o => { KACHELSTAND = RUEK_KLON(o); kbZeichnen(); } },
+  { sel:"#gh-banner", lesen:() => bnGeladen ? { b: BANNERSTAND, t: BNTAKT } : null,
+    setzen:o => { BANNERSTAND = RUEK_KLON(o.b); BNTAKT = o.t; bnGeaendert = true; wahlZeigen("bnTakt", BNTAKT ? String(BNTAKT) : ""); bnZeichnen(); } },
+  { sel:"#gh-figur", lesen:() => AVATARSTAND,
+    setzen:o => { AVATARSTAND = RUEK_KLON(o); avZeichnen(); try{ avRaederAusrichten(); }catch(e){} } },
+  { sel:"#gh-roulette", lesen:() => FRW ? { f: FRW, an: frZeigen } : null,
+    setzen:o => { FRW = RUEK_KLON(o.f); frWahlZeichnen(); frWahlVorschau(); if(o.an !== frZeigen) frUmschalten(); } },
+  { sel:"#gh-emojis", lesen:() => EM ? { e: EM, an: stilEmoji } : null,
+    setzen:o => { EM = RUEK_KLON(o.e); if(o.an !== stilEmoji) stilUmschalten(); emGeaendert(); } },
+  { sel:"#lfTage", lesen:() => ({ t: LFTAGE, z: LFZU }),
+    setzen:o => { LFTAGE = o.t.slice(); LFZU = o.z.slice(); lfTageZeichnen(); lfZuZeichnen(); } }
+];
+/* Schalter, die keine Einstellung sind (ein Modus, eine Ansicht): nie zurückgeklickt. */
+const RUEK_NIE = ["loAn"];
+const RUEK = { gruppe:null, gesperrt:false, knopf:null, heim:null, stapel:new Map(), stand:new Map(), betrieb:undefined,
+  letzteGeste:0, gesteArt:"", gesteZiel:null, letzterSchub:0, schubZiel:null, ruhe:0, uhr:null, satzUhr:null, beob:null };
+
+function ruekAdapter(g){ return RUEK_JS.find(a => { const el = document.querySelector(a.sel); return el && (el === g || g.contains(el)); }) || null; }
+function ruekTitel(g){ const h = g && g.querySelector("h2.etitel"); return h ? h.textContent.trim() : ""; }
+function ruekOhne(g){ return RUEK_OHNE.indexOf(ruekTitel(g)) >= 0; }
+function ruekInBlatt(el){ return !!(el.closest && el.closest(".blatt, #ruekLeiste")); }
+
+/* Felder, Schalter und Segmente der Gruppe — nur mit id, damit ein Stand nach dem Neuzeichnen dieselbe Stelle trifft. */
+const RUEK_FELD = 'input[id]:not([type=search]):not([type=file]):not([type=hidden]):not([type=button]):not([type=submit]), textarea[id], select[id]';
+function ruekDomLesen(g){
+  const o = {};
+  g.querySelectorAll(RUEK_FELD).forEach(el => {
+    if(ruekInBlatt(el)) return;
+    o["#" + el.id] = (el.type === "checkbox" || el.type === "radio") ? (el.checked ? "1" : "0") : el.value;
+  });
+  g.querySelectorAll("button[id][aria-pressed]").forEach(el => {
+    if(ruekInBlatt(el) || RUEK_NIE.indexOf(el.id) >= 0) return;
+    o["^" + el.id] = el.getAttribute("aria-pressed");
+  });
+  g.querySelectorAll("[id]").forEach(h => {
+    if(ruekInBlatt(h)) return;
+    const wahl = [...h.children].filter(b => b.hasAttribute && b.hasAttribute("data-wahl") && b.hasAttribute("aria-checked"));
+    if(wahl.length < 2) return;
+    const an = wahl.find(b => b.getAttribute("aria-checked") === "true");
+    o["~" + h.id] = an ? an.dataset.wahl : "";
+  });
+  return o;
+}
+function ruekDomSetzen(g, d){
+  Object.keys(d || {}).forEach(k => {
+    const el = document.getElementById(k.slice(1)), v = d[k];
+    if(!el || !g.contains(el)) return;
+    if(k[0] === "#"){
+      if(el.type === "checkbox" || el.type === "radio"){ if((el.checked ? "1" : "0") !== v) el.click(); return; }
+      if(el.value === v || el.disabled) return;
+      el.value = v;
+      el.dispatchEvent(new Event("input", { bubbles:true }));
+      el.dispatchEvent(new Event("change", { bubbles:true }));
+    } else if(k[0] === "^"){
+      if(el.getAttribute("aria-pressed") !== v && !el.disabled) el.click();
+    } else if(k[0] === "~"){
+      const wahl = [...el.children].filter(b => b.hasAttribute && b.hasAttribute("data-wahl"));
+      const an = wahl.find(b => b.getAttribute("aria-checked") === "true");
+      if((an ? an.dataset.wahl : "") === v) return;
+      const ziel = wahl.find(b => b.dataset.wahl === v);
+      if(ziel && !ziel.disabled) ziel.click();
+    }
+  });
+}
+/* Ein Stand als Text (zum Vergleichen und Ablegen) — oder null, solange die Gruppe nichts Gelesenes hat. */
+function ruekLesen(g){
+  const a = ruekAdapter(g);
+  let j = null;
+  if(a){
+    try{ j = a.lesen(); }catch(e){ return null; }
+    if(j === null || j === undefined) return null;
+  }
+  try{ return JSON.stringify({ j, d: ruekDomLesen(g) }); }catch(e){ return null; }
+}
+function ruekSetzen(g, text){
+  const s = JSON.parse(text), a = ruekAdapter(g);
+  if(a && s.j !== null){ try{ a.setzen(s.j); }catch(e){} }
+  ruekDomSetzen(g, s.d);
+}
+
+/* Ein anderer Betrieb: alle Stapel gelten nicht mehr. Gibt true, wenn gewechselt wurde. */
+function ruekBetriebPruefen(){
+  const jetzt = typeof betriebId === "undefined" ? null : betriebId;
+  if(RUEK.betrieb === jetzt) return false;
+  RUEK.betrieb = jetzt; RUEK.stapel.clear(); RUEK.stand.clear();
+  return true;
+}
+function ruekKnoepfeZeichnen(){
+  const z = $("#ruekZurueck"), g = RUEK.gruppe; if(!z) return;
+  const st = g ? RUEK.stapel.get(g.id) : null;
+  const ohne = !g || ruekOhne(g) || RUEK.gesperrt;
+  z.disabled = ohne || !st || !st.length;
+  const satz = RUEK.gesperrt ? NUR_INHABER_SATZ : ohne ? "Hier gibt es nichts zurückzunehmen" : "Rückgängig – die letzte Änderung aufheben";
+  if(z.title !== satz){ z.title = satz; z.setAttribute("aria-label", satz); }
+}
+
+/* Den Stand der offenen Gruppe mit dem gemerkten vergleichen; nach einer Geste des Wirts wird der alte ein Schritt. */
+function ruekPruefen(){
+  const g = RUEK.gruppe; if(!g) return;
+  if(ruekBetriebPruefen()) RUEK.stand.set(g.id, ruekLesen(g));
+  ruekRahmenBinden();
+  const neu = ruekLesen(g), alt = RUEK.stand.get(g.id);
+  const jetzt = Date.now();
+  if(neu === null || alt == null || neu === alt || ruekOhne(g) || jetzt < RUEK.ruhe || jetzt - RUEK.letzteGeste > 2500){
+    RUEK.stand.set(g.id, neu); ruekKnoepfeZeichnen(); return;
+  }
+  const st = RUEK.stapel.get(g.id) || [];
+  /* Weitertippen im selben Feld gehört zum selben Schritt. */
+  const weiter = RUEK.gesteArt === "taste" && RUEK.gesteZiel && RUEK.gesteZiel === RUEK.schubZiel && jetzt - RUEK.letzterSchub < 1500;
+  if(!weiter){ st.push(alt); if(st.length > RUEK_MAX) st.shift(); RUEK.stapel.set(g.id, st); }
+  RUEK.letzterSchub = jetzt; RUEK.schubZiel = RUEK.gesteZiel;
+  RUEK.stand.set(g.id, neu);
+  ruekKnoepfeZeichnen();
+}
+function ruekBald(){ if(!RUEK.gruppe) return; setTimeout(ruekPruefen, 40); setTimeout(ruekPruefen, 360); }
+
+function ruekZuruecknehmen(){
+  const g = RUEK.gruppe; if(!g || ruekOhne(g) || RUEK.gesperrt) return;
+  const st = RUEK.stapel.get(g.id); if(!st || !st.length) return;
+  const vorher = st.pop();
+  RUEK.letzteGeste = 0; RUEK.schubZiel = null;
+  RUEK.ruhe = Date.now() + 600;
+  try{ ruekSetzen(g, vorher); }catch(e){}
+  RUEK.stand.set(g.id, vorher);
+  ruekKnoepfeZeichnen();
+  /* Nach dem Nachzeichnen den wirklichen Stand übernehmen (ohne neuen Schritt — die Ruhe läuft noch). */
+  setTimeout(() => { if(RUEK.gruppe === g){ const s = ruekLesen(g); if(s !== null) RUEK.stand.set(g.id, s); } }, 450);
+  melde("Letzte Änderung aufgehoben");
+}
+
+/* Gesten: nur in der offenen Gruppe, in einem Blatt, in der Vorschau oder im Rahmen der Vorschau zählen sie. */
+function ruekGeste(e){
+  if(!RUEK.gruppe) return;
+  const t = e.target;
+  if(t && t.closest){
+    if(t.closest("#ruekLeiste")) return;
+    if(!(RUEK.gruppe.contains(t) || t.closest(".blatt, [role=dialog], .gh-vorschau"))) return;
+  }
+  RUEK.letzteGeste = Date.now();
+  RUEK.gesteArt = e.type === "keydown" ? "taste" : "zeiger";
+  RUEK.gesteZiel = e.type === "keydown" ? t : null;
+}
+["pointerdown", "keydown", "wheel", "touchstart"].forEach(art => document.addEventListener(art, ruekGeste, { capture:true, passive:true }));
+["input", "change", "click", "pointerup"].forEach(art => document.addEventListener(art, ruekBald, true));
+const RUEK_RAHMEN = new WeakSet();
+function ruekRahmenBinden(){
+  $$(".hvrahmen iframe").forEach(f => {
+    let d = null; try{ d = f.contentDocument; }catch(e){}
+    if(!d || RUEK_RAHMEN.has(d)) return;
+    RUEK_RAHMEN.add(d);
+    const geste = () => { if(RUEK.gruppe){ RUEK.letzteGeste = Date.now(); RUEK.gesteArt = "zeiger"; RUEK.gesteZiel = null; } };
+    ["pointerdown", "touchstart"].forEach(art => d.addEventListener(art, geste, { capture:true, passive:true }));
+    ["pointerup", "click"].forEach(art => d.addEventListener(art, ruekBald, true));
+  });
+}
+
+/* Was eine Gruppe nach dem Speichern sagt, steht unten in ihrer Prüfzeile — oben sichtbar machen. */
+function ruekSatzZeigen(text){
+  const s = $("#ruekSatz"); if(!s) return;
+  clearTimeout(RUEK.satzUhr);
+  s.textContent = text; s.hidden = !text;
+  if(text) RUEK.satzUhr = setTimeout(() => { s.hidden = true; }, 6000);
+}
+function ruekNachSpeichern(){
+  const g = RUEK.gruppe; if(!g) return;
+  const orte = [...g.querySelectorAll(".epruefung, [aria-live]")].filter(el => !ruekInBlatt(el));
+  const vorher = orte.map(el => el.textContent);
+  if(RUEK.beob) RUEK.beob.disconnect();
+  const beob = new MutationObserver(() => {
+    orte.forEach((el, i) => { const t = el.textContent.trim(); if(t && t !== vorher[i]){ vorher[i] = t; ruekSatzZeigen(t); } });
+  });
+  orte.forEach(el => beob.observe(el, { childList:true, characterData:true, subtree:true }));
+  RUEK.beob = beob;
+  setTimeout(() => { if(RUEK.beob === beob){ beob.disconnect(); RUEK.beob = null; } }, 12000);
+}
+
+/* Den Speichern-Knopf der Gruppe holen bzw. zurückbringen. */
+function ruekKnopfVon(g){
+  return [...g.querySelectorAll("button.knopf")].find(b => b.textContent.trim() === "Speichern" && !ruekInBlatt(b)) || null;
+}
+function ruekKnopfHeim(){
+  const k = RUEK.knopf, h = RUEK.heim;
+  if(k && h && h.parentNode){ h.parentNode.insertBefore(k, h); h.remove(); }
+  if(k) k.classList.remove("ruek-speichern");
+  $$(".ezeile.ruek-ohne, .ezeile.ruek-weg").forEach(z => z.classList.remove("ruek-ohne", "ruek-weg"));
+  RUEK.knopf = null; RUEK.heim = null;
+}
+function ruekAnpassen(){
+  const tafel = document.querySelector(".tafel[data-eu-kacheln]:not([hidden])");
+  const id = tafel && tafel.dataset.euOffen;
+  const g = id ? document.getElementById(id) : null;
+  const leiste = $("#ruekLeiste"); if(!leiste) return;
+  /* rolleAnwenden() sperrt die KINDER einer Besitzer-Gruppe (inert), nicht die Gruppe selbst. */
+  const gesperrt = !!(g && (g.closest("[inert]") || [...g.children].some(c => c.inert)));
+  if(g === RUEK.gruppe && gesperrt === RUEK.gesperrt && (!g || RUEK.knopf || gesperrt || !ruekKnopfVon(g))){ if(g) ruekKnoepfeZeichnen(); return; }
+  ruekKnopfHeim();
+  RUEK.gruppe = g; RUEK.gesperrt = gesperrt;
+  clearInterval(RUEK.uhr); RUEK.uhr = null;
+  leiste.hidden = !g;
+  document.querySelector("header").classList.toggle("ruek-an", !!g);
+  if(!g){ ruekSatzZeigen(""); return; }
+  /* Gesperrte Gruppe (Team, nicht Besitzer): Der Knopf bleibt in der Sperre — oben stünde er außerhalb von inert und
+     wäre antippbar (gefunden von pruef-farben „Team: Übernehmen nicht erreichbar“). Oben steht dann nur das Symbol, zu. */
+  const k = gesperrt ? null : ruekKnopfVon(g);
+  if(k){
+    const heim = document.createElement("span"); heim.className = "ruek-heim"; heim.hidden = true;
+    k.parentNode.insertBefore(heim, k);
+    const zeile = heim.closest(".ezeile");
+    $("#ruekOrt").appendChild(k);
+    k.classList.add("ruek-speichern");
+    RUEK.knopf = k; RUEK.heim = heim;
+    if(zeile){
+      const rest = [...zeile.querySelectorAll("button")];
+      const kopf = zeile.querySelector(":scope > span:first-child");
+      if(!rest.length) zeile.classList.add("ruek-weg");
+      else if(kopf && !kopf.querySelector("[id]") && /^Speichern$/.test((kopf.querySelector("b") || {}).textContent || "")) zeile.classList.add("ruek-ohne");
+    }
+  }
+  const sofort = $("#ruekSofort");
+  sofort.hidden = !!k;
+  const ss = gesperrt ? NUR_INHABER_SATZ : "Speichern – hier gilt jede Änderung sofort";
+  sofort.setAttribute("aria-label", ss); sofort.title = gesperrt ? NUR_INHABER_SATZ : "Hier gilt jede Änderung sofort";
+  ruekBetriebPruefen();
+  if(!RUEK.stand.has(g.id)) RUEK.stand.set(g.id, ruekLesen(g));
+  ruekKnoepfeZeichnen();
+  RUEK.uhr = setInterval(ruekPruefen, 500);
+}
+$("#ruekZurueck").addEventListener("click", ruekZuruecknehmen);
+/* In der Fangphase am Dokument: Der Handler des Knopfs ist früher angemeldet und kann (gestellte oder schnelle
+   Antwort) schon fertig sein, bevor ein eigener Horcher am Knopf liefe — dann wäre der Satz „vorher“ schon der neue. */
+document.addEventListener("click", e => { if(RUEK.knopf && !RUEK.knopf.disabled && RUEK.knopf.contains(e.target)) ruekNachSpeichern(); }, true);
+/* Auf- und Zugehen der Unterseiten, Reiterwechsel: ein Beobachter, keine Stelle wird vergessen (§4.5). */
+new MutationObserver(() => ruekAnpassen())
+  .observe(document.querySelector("main") || document.body, { subtree:true, attributes:true, attributeFilter:["data-eu-offen", "hidden", "inert"] });
+ruekAnpassen();
 
 start();
 </script>
