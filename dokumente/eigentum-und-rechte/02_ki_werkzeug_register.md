@@ -15,7 +15,7 @@ lässt sich das später nicht belegen.
 | Codex | OpenAI | **kein Beleg** | — | [Betreiber] | — | — | Angabe, ob genutzt |
 | Gemini | Google | **kein Beleg** | — | [Betreiber] | — | — | Angabe, ob genutzt |
 | fal.ai (Bild-KI im Produkt) | fal | [belegt] `supabase/functions/gericht-bild` | laufend | [Betreiber] | [Betreiber] | — | Nutzungsrechte generierter Bilder, Kennzeichnung (KI-Marke vorbereitet, Migration nicht live) |
-| Figma (Bildgenerierung über MCP) | Figma | [belegt] Prototyp `dokumente/prototypen/pizza-willkommen/` (09.11.2026, siehe dort) | 11/2026 | [Betreiber] | [Betreiber] | — | Nutzungsrechte generierter Bilder; bisher NICHT im ausgelieferten Hub |
+| Figma (Bildgenerierung über MCP) | Figma | [belegt] drei Bilder `gouache.webp`, `oel.webp`, `papier.webp` in `dokumente/prototypen/pizza-willkommen/` — erzeugt am 09.11.2026 mit `generate_image` (Modellangabe des Werkzeugs: gpt-image-2.5-flare), danach per Chroma-Key freigestellt und auf 480 px verkleinert | 11/2026 | [Betreiber] | [Betreiber] | — | Nutzungsrechte generierter Bilder (Figma-Bedingungen und die des Bildmodells), Kennzeichnungspflicht prüfen; bisher NICHT im ausgelieferten Hub, `bauen.js` kopiert `dokumente/` nicht |
 
 ## Ablage
 - Bedingungen als PDF mit Abrufdatum unter `dokumente/eigentum-und-rechte/anlagen/` (Ordner bei Bedarf anlegen),
