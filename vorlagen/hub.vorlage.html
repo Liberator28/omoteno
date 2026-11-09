@@ -2893,6 +2893,11 @@ body.fest{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 .wki{position:absolute;inset-inline-start:10px;bottom:10px;z-index:2;padding:3px 9px;border-radius:999px;pointer-events:none;
   background:rgba(20,12,9,.7);color:#FBF6F2;font-size:11px;font-weight:700;letter-spacing:.04em;line-height:1.4}
 .wbild.fuellt img{object-fit:cover;object-position:50% 50%}
+/* „KI“ an jedem Profi-Foto (kiMarken, Art. 50 Abs. 4 KI-VO): klein, oben in der Ecke, fängt keinen Tipp. Grund wie .wki. */
+.kichip{position:absolute;top:5px;inset-inline-end:5px;z-index:2;padding:1px 5px;border-radius:6px;pointer-events:none;
+  background:rgba(20,12,9,.72);color:#FBF6F2;font:700 9.5px/1.35 system-ui,-apple-system,sans-serif;letter-spacing:.06em}
+/* In der Kopfkarte der Speisekarte steht oben rechts das Zierherz — dort unten rechts. */
+.kk-bild > .kichip{top:auto;bottom:8px}
 
 /* Beim Öffnen kommt das Gericht dem Gast leicht entgegen. Das ist der
    Moment, in dem er entscheidet – die Bewegung führt den Blick genau
@@ -11854,6 +11859,8 @@ const TEXTE = {
 "Ich bin {n} oder älter":{en:"I am {n} or older",tr:"{n} yaşında veya daha büyüğüm",ru:"Мне {n} или больше",fr:"J’ai {n} ans ou plus",es:"Tengo {n} años o más",it:"Ho {n} anni o più",pl:"Mam {n} lat lub więcej",ar:"عمري {n} عامًا أو أكثر",uk:"Мені {n} або більше",nl:"Ik ben {n} of ouder",ro:"Am {n} ani sau mai mult"},
 "Wieder herausnehmen":{en:"Remove again",tr:"Geri çıkar",ru:"Убрать",fr:"Retirer",es:"Quitar de nuevo",it:"Togli di nuovo",pl:"Usuń z powrotem",ar:"إزالة مرة أخرى",uk:"Прибрати",nl:"Weer verwijderen",ro:"Scoate din nou"},
 "Aktion":{en:"Offer",tr:"Kampanya",ru:"Акция",fr:"Offre",es:"Oferta",it:"Offerta",pl:"Promocja",ar:"عرض",uk:"Акція",nl:"Actie",ro:"Ofertă"},
+"KI":{en:"AI",tr:"YZ",ru:"ИИ",fr:"IA",es:"IA",it:"IA",pl:"AI",ar:"AI",uk:"ШІ",nl:"AI",ro:"IA"},
+"Mit KI bearbeitet":{en:"Edited with AI",tr:"Yapay zekâ ile düzenlendi",ru:"Обработано с помощью ИИ",fr:"Retouché avec l'IA",es:"Editado con IA",it:"Elaborato con l'IA",pl:"Edytowane z pomocą AI",ar:"معدّل بالذكاء الاصطناعي",uk:"Оброблено за допомогою ШІ",nl:"Bewerkt met AI",ro:"Prelucrat cu IA"},
 "KI-bearbeitet":{en:"AI-edited",tr:"Yapay zekâ ile düzenlendi",ru:"Обработано ИИ",fr:"Retouché par IA",es:"Editado con IA",it:"Elaborato con IA",pl:"Edytowane przez AI",ar:"معالَج بالذكاء الاصطناعي",uk:"Оброблено ШІ",nl:"Bewerkt met AI",ro:"Prelucrat cu IA"},
 "Aktionspreis":{en:"Offer price",tr:"Kampanya fiyatı",ru:"Цена по акции",fr:"Prix de l'offre",es:"Precio de oferta",it:"Prezzo in offerta",pl:"Cena promocyjna",ar:"سعر العرض",uk:"Ціна за акцією",nl:"Actieprijs",ro:"Preț ofertă"},
 "noch {zeit}":{en:"{zeit} left",tr:"{zeit} kaldı",ru:"осталось {zeit}",fr:"encore {zeit}",es:"quedan {zeit}",it:"ancora {zeit}",pl:"jeszcze {zeit}",ar:"بقي {zeit}",uk:"ще {zeit}",nl:"nog {zeit}",ro:"încă {zeit}"},
@@ -19521,6 +19528,50 @@ function schwebt(g){ return !!g.frei && !istAdresse(g.bild); }
 function vorschauBild(g, klein){ return g.bf || bildFuer(g, klein); }
 function vorschauSchwebt(g){ return !!g.bf || schwebt(g); }
 function hatVorschau(g){ return !!(g.bf || g.bild); }
+
+/* KI-KENNZEICHNUNG (09.11., Art. 50 Abs. 4 KI-VO, Rechtsnotiz dokumente/recht/16-…): Ein Profi-Foto setzt das echte Gericht in
+   eine von der KI erzeugte Studioszene — ein realistisches Produktbild, das echt wirken kann. Die Kommission nennt genau das
+   als Beispiel für einen Deepfake; der Betrieb muss es offenlegen. Darum steht an JEDEM solchen Foto, wo immer es im Hub
+   erscheint (Karte in jedem Stil, Teller, Highlights, Empfehlung, Foodroulette, Auswahl), oben in der Ecke eine kleine Marke
+   „KI“; im Detailblatt steht „KI-bearbeitet“. Nicht abschaltbar. Erkannt wird ein Gericht mit bild_ki ODER mit der Adresse
+   eines Profi-Fotos. Ein Freisteller (nur der Hintergrund entfernt) und eigene Fotos bekommen keine Marke.
+   EINE Stelle (§4.5): ein Beobachter sieht jedes neue <img>, statt dass zwölf Vorlagen daran denken müssen. */
+const KI_PROFI = /\/storage\/v1\/object\/public\/gerichte\/[0-9a-f-]{36}\/\d+-profi\.(jpe?g|webp)(\?|$)/i;
+let kiAdressen = null;
+function kiAdressenBilden(){
+  const m = new Set();
+  try{
+    for(const [, quelle] of alleKarten()) for(const gr of quelle) for(const e of gr.eintraege){
+      if(!e || e.ki !== 1) continue;
+      [e.bild ? bildFuer(e, true) : "", e.bild ? bildFuer(e, false) : "", e.bf || ""].forEach(u => { if(u) m.add(u); });
+    }
+  }catch(err){}
+  kiAdressen = m;
+}
+function kiBild(src){
+  if(!src) return false;
+  if(KI_PROFI.test(src)) return true;
+  if(!kiAdressen) kiAdressenBilden();
+  return kiAdressen.has(src);
+}
+function kiMarken(){
+  document.querySelectorAll("img:not([data-ki])").forEach(img => {
+    const ki = kiBild(img.getAttribute("src") || "");
+    img.setAttribute("data-ki", ki ? "1" : "0");
+    const h = img.parentElement;
+    if(!ki || !h || h.querySelector(":scope > .kichip, :scope > .wki")) return;
+    if(getComputedStyle(h).position === "static") h.style.position = "relative";
+    h.insertAdjacentHTML("beforeend", '<span class="kichip" role="img" aria-label="' + hs(t("Mit KI bearbeitet")) + '" title="' +
+      hs(t("Mit KI bearbeitet")) + '">' + hs(t("KI")) + '</span>');
+  });
+}
+if("MutationObserver" in window){
+  let kiPlan = false;
+  new MutationObserver(() => {
+    if(kiPlan) return; kiPlan = true;
+    requestAnimationFrame(() => { kiPlan = false; kiMarken(); });
+  }).observe(document.documentElement, { childList:true, subtree:true });
+}
 function ersatzAttr(g, klein){
   return g.bf && g.bild ? ' data-ersatz="' + hs(bildFuer(g, klein)) + '"' : "";
 }
@@ -19535,6 +19586,7 @@ function zeichenStattBild(img){
   z.setAttribute("aria-hidden", "true");
   z.innerHTML = '<span class="bz-ruhig">' + hs(bzZeichen(img.dataset.cp || "1f37d")) + '</span>';
   if(img.dataset.zp && img.parentElement) img.parentElement.classList.add(img.dataset.zp);
+  const kc = img.parentElement && img.parentElement.querySelector(":scope > .kichip"); if(kc) kc.remove();
   img.replaceWith(z);
 }
 function vorschauFehler(img, huelle, rahmen, klasse){
@@ -23000,6 +23052,9 @@ async function karteHolen(erstesMal){
         if(typeof z.bild_frei === "string" && /^https:\/\//.test(z.bild_frei) && eigenesFoto(z.bild_frei)) e.bf = z.bild_frei;
         /* „KI-bearbeitet“: die Spalte gibt es erst nach migration-bild-ki-marke.sql; ohne sie keine Marke. Nur ein echtes true. */
         if(z.bild_ki === true) e.ki = 1;
+        /* … und das Profi-Foto selbst an seiner Adresse (gericht-bild legt es als <Betrieb>/<Zeit>-profi.jpg ab) — so trägt es die
+           Marke auch ohne die Spalte. Die Pflicht (Art. 50 Abs. 4 KI-VO) hängt am Bild, nicht an einer Migration. */
+        if(e.bild && KI_PROFI.test(e.bild)) e.ki = 1;
         /* Toppings kommen als Text „suess,sauce" aus der Datenbank */
         if(z.opt) e.opt = String(z.opt).split(",").map(x => x.trim()).filter(Boolean);
         /* Allergene und Zusatzstoffe aus der Datenbank übernehmen.
@@ -23046,6 +23101,7 @@ async function karteHolen(erstesMal){
     if(neu.getraenke.length)   GETRAENKE   = neu.getraenke;
     if(neu.cocktails.length)   COCKTAILS   = neu.cocktails;
     KARTEN_EXTRA = extra;
+    kiAdressen = null;
     foodrouletteNachKarte();
     /* Jede eigene Karte ist eine Seite unter ihrem Schlüssel („#/k-mittag“).
        Titel und Unterzeile: die Kachel, die dorthin zeigt (karteKopf),

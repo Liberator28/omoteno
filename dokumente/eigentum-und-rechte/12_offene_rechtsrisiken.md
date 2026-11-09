@@ -19,6 +19,7 @@
 | R10 | P1 | Entwicklungsnachweis unvollständig | `dokumente/entwicklungsnachweis.md` | zentrale Frage bei Verkauf/Beteiligung | Betreiber-Abschnitte mit Datum füllen → [03](03_codeherkunft.md) | Betreiber | offen |
 | R11 | P2 | CC BY 4.0 Namensnennung Noto-Emoji | `auslieferung/emoji/LIZENZEN.txt`; Hub-Impressum | Nennung muss angemessen sein | Nennung im Hub besteht (Prüfung `pruef-lizenzen.py`); fachlich bestätigen | Techniker | teilweise erledigt |
 | R12 | P2 | „QR Code“ ist Marke von DENSO WAVE | `auslieferung/lib/LIZENZEN.txt` | nur als Produktname relevant | beschreibend verwenden | Betreiber | Hinweis |
+| R14 | P1 | KI-Kennzeichnung von Bildern (Art. 50 Abs. 4 KI-VO) | Hub, Newsletter, Prototyp | Profi-Foto = KI-Produktbild | „KI“ an jedem Profi-Foto, Zeile in der Mail, Prototyp gekennzeichnet → [`recht/16`](../recht/16-ki-kennzeichnung-stand-0911.md); Leitlinien am Originaltext prüfen; `migration-bild-ki-marke.sql` einspielen | Anwalt + Betreiber | umgesetzt 09.11., Bewertung offen |
 | R13 | P2 | Plan „Einkauf“ aus einem ChatGPT-Entwurf | `dokumente/plan-einkauf.md` Z. 3 | einziger Beleg für ChatGPT | Plan/Bedingungen zum Zeitpunkt klären → [02](02_ki_werkzeug_register.md) | Betreiber | offen |
 
 ## Offene Fragen an den Betreiber (aus dem Audit, Abschnitt I)

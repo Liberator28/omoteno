@@ -11,6 +11,7 @@
      · Endbild nach finish() = Bild bei reduzierter Bewegung (Lage und Deckkraft jedes Teils)
      · Rollen ohne Rutschen: Weg = Winkel × Radius
      · reduzierte Bewegung: keine Animation
+     · KI-Kennzeichnung: Gouache und Öl (fotorealistisch) tragen „KI“, der Papierschnitt nicht
      · Name, Gruß und Knopfschrift ≥ 4,5:1 auf ihrem Grund, Knöpfe ≥ 44 px, kein Überlauf bei 360 px
    ═══════════════════════════════════════════════════════════════════ */
 const { chromium } = require("playwright");
@@ -54,6 +55,8 @@ const LAGE = () => [...document.querySelectorAll("#telefon .szene *")].map(e => 
     pruef(st.bild === r + ".webp" && st.breit > 0, `${r}: Bild geladen`, JSON.stringify(st));
     pruef(st.gewaehlt.length === 1 && st.gewaehlt[0] === r, `${r}: genau dieser Knopf gewählt`, st.gewaehlt.join(","));
     pruef(st.notiz.length > 0, `${r}: Beschreibung steht daneben`);
+    const ki = await p.evaluate(() => !!document.querySelector("#telefon .teller .kichip"));
+    pruef(ki === (r !== "papier"), `${r}: Marke „KI“ ${r !== "papier" ? "steht am fotorealistischen Bild" : "fehlt beim erkennbar illustrierten Papierschnitt"}`, ki);
   }
   const vorher = await p.evaluateHandle(() => document.querySelector("#telefon .szene"));
   await p.click("#nochmal");
