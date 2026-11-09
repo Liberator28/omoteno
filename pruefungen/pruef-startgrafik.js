@@ -199,11 +199,14 @@ const ZEILEN = rows => rows.map(r => {
     pruef(breite + " px: alle Namen stehen im title (auch die nicht sichtbaren)", waffel && waffel.pillen[1].titel.split(", ").length === 3, waffel && waffel.pillen[1].titel);
     pruef(breite + " px: Banane (veg, G): Vegetarisch + Milch, keine „+n“", banane && banane.pillen.length === 2 && !/^\+/.test(banane.pillen[1].text), banane);
     pruef(breite + " px: Cola (ohne Angabe): KEINE Allergen-Pille — unbekannt ist nicht frei (§0)", cola && cola.pillen.length === 0, cola);
-    /* Kategorie-Chips mit Strich-Symbol, Chevron, Preis/Plus in der Karte, kein Überlauf, ≥ 44 px */
-    const m = await p.evaluate(() => ({ ico: [...document.querySelectorAll(".chip.mitico .chip-ico svg")].length, chips: document.querySelectorAll(".chips .chip:not(.chip-zurueck)").length, pfeil: document.querySelectorAll(".gpfeil svg").length, gerichte: document.querySelectorAll(".gericht").length,
+    /* Kategorie-Chips mit Zeichen, Chevron, Preis/Plus in der Karte, kein Überlauf, ≥ 44 px */
+    /* Seit 09.11.: bei bewegten Emojis trägt jeder Chip sein Emoji (.bz), das Strich-Symbol nur bei „Emojis aus“
+       (Foto vom Nutzer: „nicht mehr animiert, lässt sich nach der Umstellung nicht ändern“). Beide Fälle: pruef-gast-luft.js. */
+    const m = await p.evaluate(() => ({ film: bewegteZeichenAn(), bz: document.querySelectorAll(".chips .chip:not(.chip-zurueck) .bz").length, ico: [...document.querySelectorAll(".chip.mitico .chip-ico svg")].length, chips: document.querySelectorAll(".chips .chip:not(.chip-zurueck)").length, pfeil: document.querySelectorAll(".gpfeil svg").length, gerichte: document.querySelectorAll(".gericht").length,
       sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth,
       karten: [...document.querySelectorAll(".gericht")].map(g => { const a = g.getBoundingClientRect(), pz = g.querySelector(".gpz").getBoundingClientRect(), pl = (g.querySelector(".gplus, .gmenge") || g).getBoundingClientRect(), tx = g.querySelector(".gtext").getBoundingClientRect(); return { inPz: pz.left >= a.left - 1 && pz.right <= a.right + 1, plus: pl.height, ueberPlus: pz.bottom <= pl.top + 2, textRechts: tx.right <= pz.left + 2 || tx.right <= a.right }; }) }));
-    pruef(breite + " px: jeder Chip trägt ein Strich-Symbol, jede Karte einen Pfeil", m.ico === m.chips && m.chips >= 3 && m.pfeil === m.gerichte, m);
+    pruef(breite + " px: jeder Chip trägt ein Zeichen (Emoji bei bewegten Emojis, sonst Strich-Symbol), jede Karte einen Pfeil",
+      (m.film ? m.bz === m.chips && m.ico === 0 : m.ico === m.chips) && m.chips >= 3 && m.pfeil === m.gerichte, m);
     pruef(breite + " px: Preis in der Karte, über dem Plus, Plus ≥ 44 px", m.karten.every(x => x.inPz && x.ueberPlus && x.plus >= 44), m.karten);
     pruef(breite + " px: kein horizontales Scrollen", m.sw <= m.cw, m);
     /* Kopfkarte: Schrift liegt auf der Bandfarbe — am gemalten Bild, Foto hell und dunkel nicht gemessen (Karte trägt Schleier) */

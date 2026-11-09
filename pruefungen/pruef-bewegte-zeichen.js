@@ -252,8 +252,11 @@ async function oeffnen(browser, slug, hash, opt = {}) {
   }
   {
     const { ctx, s } = await oeffnen(browser, "chocolamour", "#/service");
+    /* Zahl der Rufgründe aus der Seite selbst (zweite Quelle: die Knöpfe) — seit C6 sind es fünf (Wasser, Besteck);
+       fest „drei“ war eine Zahl, die die nächste Erweiterung rot machte (§8.2, 09.11.). */
+    const knoepfe = await s.evaluate(() => document.querySelectorAll(".rufknopf").length);
     const r = await s.evaluate(() => [...document.querySelectorAll(".rufknopf .bz")].map(b => b.dataset.bz + (b.classList.contains("bz-bereit") ? "✓" : "✗")));
-    pruef(r.length === 3 && r.every(x => x.endsWith("✓")), "Servicerufe: drei bewegte Zeichen, alle bereit", r.join(" "));
+    pruef(knoepfe >= 3 && r.length === knoepfe && r.every(x => x.endsWith("✓")), "Servicerufe: jeder Rufknopf ein bewegtes Zeichen, alle bereit", knoepfe + ": " + r.join(" "));
     await ctx.close();
   }
 
@@ -379,8 +382,8 @@ async function oeffnen(browser, slug, hash, opt = {}) {
     await s.evaluate(() => { document.getElementById("inhalt").innerHTML = SEITEN.service(); });
     await s.waitForTimeout(1400);
     const ruf = await s.evaluate(() => { const l = [...document.querySelectorAll(".rufknopf .bz")];
-      return { n: l.length, bereit: l.filter(el => el.classList.contains("bz-bereit")).length }; });
-    pruef(ruf.n === 3 && ruf.bereit === 3, "Servicerufe neu gezeichnet: alle drei Filme wieder da", ruf.bereit + "/" + ruf.n);
+      return { k: document.querySelectorAll(".rufknopf").length, n: l.length, bereit: l.filter(el => el.classList.contains("bz-bereit")).length }; });
+    pruef(ruf.k >= 3 && ruf.n === ruf.k && ruf.bereit === ruf.n, "Servicerufe neu gezeichnet: jeder Film wieder da", ruf.bereit + "/" + ruf.n + " bei " + ruf.k + " Knöpfen");
     pruef(!fehler.length, "keine Ausnahme", fehler.join("|") || "still");
     await ctx.close();
   }
