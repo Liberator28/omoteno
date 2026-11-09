@@ -140,23 +140,11 @@ async function oeffnen(browser, slug, hash, opt = {}) {
 
   console.log("\n══ Keine fremden Marken im Quelltext ══");
   {
-    /* Eine NAMENTLICHE Liste (§8.1g D) — ein Muster würde verstecken,
-       was es durchlässt. Durchsucht wird alles, was ausgeliefert oder
-       erzeugt wird, und die Prüfungen. Die Liste steht nur hier. */
-    const MARKEN = ["lieferando", "uber eats", "ubereats", "wolt", "deliveroo", "doordash", "just eat", "justeat", "tinder"];
-    const ORDNER = ["seiten", "vorlagen", "erzeuger", "pruefungen", "auslieferung", "markenblaetter", "datenbank", "supabase"];
-    const treffer = [];
-    const gehe = d => {
-      for (const e of fs.readdirSync(d, { withFileTypes:true })) {
-        const pfad = path.join(d, e.name);
-        if (e.isDirectory()) { if (e.name !== "emoji" && e.name !== "node_modules") gehe(pfad); continue; }
-        if (!/\.(html|js|json|sql|ts|css|md|txt|toml)$|^_/.test(e.name) || pfad === __filename) continue;
-        const txt = fs.readFileSync(pfad, "utf8").toLowerCase();
-        for (const m of MARKEN) if (txt.includes(m)) treffer.push(path.relative(OBEN, pfad) + ": " + m);
-      }
-    };
-    for (const o of ORDNER) if (fs.existsSync(path.join(OBEN, o))) gehe(path.join(OBEN, o));
-    pruef(!treffer.length, "kein fremder Markenname in Code, Vorlagen und Prüfungen", treffer.join("; ") || "keiner");
+    /* Die Namensliste steht seit 09.11. an EINER Stelle: pruefungen/pruef-fremdnamen.js (alle Dateien, die git kennt). */
+    let aus = "", ok = true;
+    try { aus = require("child_process").execFileSync(process.execPath, [path.join(__dirname, "pruef-fremdnamen.js")]).toString(); }
+    catch (e) { ok = false; aus = String(e.stdout || e.message); }
+    pruef(ok, "kein fremder Markenname im Verzeichnis (pruef-fremdnamen.js)", aus.split("\n").filter(z => /FEHLER/.test(z)).join(" | "));
   }
 
   console.log("\n══ Ruhebild: nachgezählt, nicht geglaubt ══");
@@ -407,8 +395,11 @@ async function oeffnen(browser, slug, hash, opt = {}) {
     for (let i = 0; i < 3; i++) { await s.click('[data-kschritt="-1"]'); await s.waitForTimeout(200); }
     const leer = await s.evaluate(() => ({ korb:Object.keys(merk).length, plus: !!document.querySelector(".gericht .gplus") }));
     pruef(leer.korb === 0 && leer.plus, "Minus bei 1 nimmt heraus, das „+“ kehrt zurück");
+    /* Gemessen wird die LAGE (offsetHeight), nicht das Rechteck mitten in der Transition von :active scale(.88) —
+       dort kam unter Last 43 statt 46 px heraus (09.11., §3.16 Endlage). */
+    await s.mouse.move(2, 2); await s.waitForTimeout(250);
     const hoehe = await s.evaluate(() => { const b = document.querySelector(".gplus"); const a = getComputedStyle(b, "::after");
-      return Math.round(b.getBoundingClientRect().height - 2 * parseFloat(a.top)); });
+      return Math.round(b.offsetHeight - 2 * parseFloat(a.top)); });
     pruef(hoehe >= 44, "Tapfläche des „+“ ≥ 44px", hoehe + "px");
     const ueber = await s.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     pruef(ueber <= 1, "kein seitliches Schieben", ueber + "px");

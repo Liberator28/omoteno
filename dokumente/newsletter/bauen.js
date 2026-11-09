@@ -1,5 +1,5 @@
 // Skizze der Newsletter-Varianten: node dokumente/newsletter/bauen.js
-// Baut skizze.html (vier Varianten nebeneinander, Telefonbreite, mit Notizen zur Herkunft des Musters) und skizze.png.
+// Baut skizze.html (vier Varianten nebeneinander, Telefonbreite, mit einer Notiz zum Aufbau je Variante) und skizze.png.
 // Die Fotos in den Mails sind https-Adressen (wie in echt); beim Rendern beantwortet die Probe sie mit den Testbildern der
 // Prüfungen — die Skizze braucht kein Netz.
 const path = require("path"), fs = require("fs");
@@ -16,8 +16,8 @@ const gerichte = [
 ];
 const NOTIZ = {
   klassisch: "Bisher. Kopf in der Bandfarbe, Gutschein-Kasten, Abmeldelink.",
-  kampagne: "Muster McDonald's: das Angebot ist der Kopf (erster Bildschirm), großes Foto, EIN Knopf, Gerichte als Kacheln mit Preis, Code als Ticket.",
-  liefer: "Muster Lieferando/Uber Eats: persönliche Anrede, Gutschein als Karte mit Bedingungen, drei Schritte zum Einlösen, Favoriten mit Foto und Preis.",
+  kampagne: "Das Angebot ist der Kopf (erster Bildschirm), großes Foto, EIN Knopf, Gerichte als Kacheln mit Preis, Code als Ticket.",
+  liefer: "Anrede mit Vornamen, Gutschein als Karte mit Bedingungen, drei Schritte zum Einlösen, Favoriten mit Foto und Preis.",
   edel: "Ruhig: Serifenschrift, viel Weißraum, ein Bild, Code im feinen Rahmen."
 };
 const esc = s => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
@@ -31,7 +31,7 @@ h1{margin:0 0 4px;font-size:22px}p.l{margin:0 0 18px;color:#555}main{display:fle
 figure{margin:0;width:390px}figcaption{display:flex;flex-direction:column;gap:2px;min-height:78px;margin-bottom:8px}figcaption span{color:#555;font-size:12.5px}
 iframe{border:0;border-radius:18px;background:#fff;box-shadow:0 10px 30px rgba(0,0,0,.15)}</style></head><body>
 <h1>Gäste-Newsletter · ${art === "gutschein" ? "Willkommen mit Gutschein" : "„Wir vermissen Sie“"} · ${esc((m.betrieb || {}).name || slug)}</h1>
-<p class="l">Vier Vorlagen in der Telefonbreite (390 px). Abgeschaut ist der Aufbau, nicht Marke oder Bild. Code, Vorname und Lieblingsgericht sind hier Beispielwerte — echt setzt sie Klaviyo beim Versand ein.</p>
+<p class="l">Vier Vorlagen in der Telefonbreite (390 px). Code, Vorname und Lieblingsgericht sind hier Beispielwerte — echt setzt sie Klaviyo beim Versand ein.</p>
 <main>${spalten}</main></body></html>`;
     const datei = path.join(__dirname, "skizze-" + art + ".html");
     fs.writeFileSync(datei, html);

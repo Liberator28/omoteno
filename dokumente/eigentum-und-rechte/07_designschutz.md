@@ -14,7 +14,7 @@
 | Eigene Emojis Crêpe, Soda u. a. | `auslieferung/emoji/*.json`, `erzeuger/erzeuge-*-zeichen.py` | KI-geschriebene Erzeuger | [ungeprüft] |
 | Kopfband-Varianten (Balken, Laternen, Trikolore; Guss nur Choco) | `vorlagen/hub.vorlage.html`, Markenblätter | KI-gezeichnet; Guss für Kunden | Eigentum Guss offen (R3) |
 | Karten-Stile (Bühne, Raster, Flink, Teller) | `vorlagen/hub.vorlage.html` | nach Referenzfotos fremder Apps (`CLAUDE.md`) | **Nähe prüfen** (R6) |
-| Newsletter-Varianten | `erzeuger/newsletter-varianten.js` | „Anlehnungen an große Lieferdienste“ | **Nähe prüfen** (R6) |
+| Newsletter-Varianten | `erzeuger/newsletter-varianten.js` | eigene Aufbauten; bis 09.11. als „Anlehnung“ an den Aufbau großer Anbieter beschrieben (Namen seither entfernt) | **Nähe prüfen** (R6) |
 | Pizza-Prototyp (gemalt, Figma) | `dokumente/prototypen/pizza-willkommen/` | KI-Bild (Figma) | Nutzungsrechte **[ungeprüft]**, nicht ausgeliefert |
 
 ## Schutzwege

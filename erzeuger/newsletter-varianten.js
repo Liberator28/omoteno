@@ -3,13 +3,12 @@
    als Modul) und das Board (seiten/admin.html, Vorschau und „Übernehmen“). Wortgleich in erzeuger/newsletter-varianten.js und
    seiten/admin.html; pruefungen/pruef-newsletter-varianten.js hält beide Zeichen für Zeichen gleich.
 
-   Wunsch 31.10.: „Skizziere zuerst eine E-Mail anhand von [großen Ketten], [Lieferdiensten] und anderen Diensten … mit geschmackvollem,
-   anziehendem Design. Man soll zwischen Varianten wechseln und es aktiv im Admin-Board steuern können.“ Übernommen wird der
-   AUFBAU, nicht Marke, Bild oder Wortlaut (Recherche: dokumente/newsletter/skizze.html):
+   Wunsch 31.10.: Newsletter „mit geschmackvollem, anziehendem Design. Man soll zwischen Varianten wechseln und es aktiv im
+   Admin-Board steuern können.“ Vier eigene Aufbauten (Skizze: dokumente/newsletter/skizze-*.html):
      klassisch  die bisherige Mail, Zeichen für Zeichen (Vorgabe — ohne Wahl ändert sich nichts).
-     kampagne   Muster großer Ketten: das Angebot IST der Kopf (erster Bildschirm), ein großes Foto, EIN kräftiger Knopf,
+     kampagne   das Angebot IST der Kopf (erster Bildschirm), ein großes Foto, EIN kräftiger Knopf,
                 Gerichte als Kacheln mit Preis, Text in kurzen beschrifteten Blöcken, der Code als Ticket.
-     liefer     Muster großer Lieferdienste: persönliche Anrede, der Gutschein als Karte mit Bedingungen, drei Schritte
+     liefer     persönliche Anrede, der Gutschein als Karte mit Bedingungen, drei Schritte
                 „So lösen Sie ihn ein“, eine Favoritenliste (Foto links, Preis rechts), Knopf zur Karte.
      edel       ruhig: Serifenschrift, viel Weißraum, ein Foto, wenig Text.
    Schrift auf Farbe wird GERECHNET (§5.1): jede Farbe aus lesbar(grund, kandidaten) mit ≥ 4,5:1. Fotos nur über https, ohne
@@ -20,7 +19,7 @@ const NEWSLETTER = (function(){
   "use strict";
   const VARIANTEN = [
     { id:"klassisch", name:"Klassisch", satz:"Ruhig und bewährt: Kopf in Ihrer Farbe, Gutschein-Kasten." },
-    { id:"kampagne",  name:"Kampagne",  satz:"Das Angebot ganz groß, ein Foto, ein Knopf — wie bei den großen Ketten." },
+    { id:"kampagne",  name:"Kampagne",  satz:"Das Angebot ganz groß, ein Foto, ein Knopf, die Gerichte als Kacheln." },
     { id:"liefer",    name:"Persönlich", satz:"Mit Anrede, Gutschein-Karte, drei Schritten und Ihren Favoriten." },
     { id:"edel",      name:"Edel",      satz:"Viel Weißraum, Serifenschrift, ein Bild — für die feine Küche." }
   ];
@@ -248,7 +247,7 @@ Sie bekommen diese E-Mail, weil Sie sich bei uns eingetragen haben.<br>
 </td></tr></table>`;
   const code = (p, slug, groesse) => `<span style="font-family:'Courier New',monospace;font-size:${groesse || 24}px;font-weight:700;letter-spacing:.12em;word-break:break-all;color:${p.ticketText}">{% coupon_code '${slug}_newsletter' %}</span>`;
 
-  /* ── kampagne: Muster großer Ketten ──────────────────────────────── */
+  /* ── kampagne: das Angebot als Kopf ─────────────────────────────── */
   function kampagne(m, slug, art, liste){
     const p = palette(m), b = m.betrieb || {}, g = gerichteWaehlen(liste);
     const zurueck = art === "rueckholung";
@@ -292,7 +291,7 @@ ${kacheln}
     return huelle(m, p, SANS, kopfzeile + " " + (b.name || ""), innen);
   }
 
-  /* ── liefer: Muster großer Lieferdienste ────────────────────────── */
+  /* ── liefer: persönlich, mit Gutschein-Karte ─────────────────────── */
   function liefer(m, slug, art, liste){
     const p = palette(m), b = m.betrieb || {}, g = gerichteWaehlen(liste);
     const zurueck = art === "rueckholung";
