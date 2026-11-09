@@ -138,6 +138,46 @@ function pruef(b, t, d) {
   pruef(kons2.length === 0, "keine Ausnahme in der Konsole", kons2.join(" | ") || "still");
   await browser2.close();
 
+  /* ── Tiefer Link #/entdecken (09.11.) ─────────────────────────────
+     Der Stapel wurde aus der EINGEBAUTEN Karte gemischt, bevor die Live-Zeilen da waren; Namen, die es live
+     nicht gibt, fielen als leere Karten weg (gemessen: zwei Karten statt 30), die echten Gerichte fehlten. */
+  console.log("\n══ Tiefer Link: Stapel aus den Live-Gerichten ══");
+  {
+    const { oeffneHub, EIMER, BETRIEB } = require("./werkzeug/start-hub");
+    const zeile = (id, name, kat, preis) => ({ id, betrieb_id: "b1", name, kategorie: kat, karte: "speisekarte", karten: ["speisekarte"],
+      preis, beschreibung: "Frisch.", allergene: "", verfuegbar: true, veg: false, vegan: false, reihenfolge: 0, kat_sort: 1, kat_emoji: null, bild: "", bild_frei: null });
+    const v1 = ["Probe Pasta Eins", "Probe Pasta Zwei", "Probe Salat Drei", "Probe Salat Vier", "Probe Suppe Fünf", "Probe Suppe Sechs"]
+      .map((n, i) => zeile("p" + i, n, i < 2 ? "Pasta" : i < 4 ? "Salate" : "Suppen", 9 + i));
+    let zeilen = v1;
+    const routen = async p => p.route(/\/rest\/v1\/gerichte\?/, r => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(zeilen) }));
+    const browser3 = await chromium.launch();
+    const a = await oeffneHub(browser3, { haus: "chocolamour", hash: "#/entdecken", hubstil: { frStart: "karten" }, routen });
+    await a.p.waitForTimeout(900);
+    const st = await a.p.evaluate(live => ({ hash: location.hash, stapel: edStapel.slice(), unbekannt: edStapel.filter(n => !findeGericht(n)),
+      live: live.filter(n => edStapel.includes(n)).length, voll: edStapel.length === Math.min(30, edStapelKandidaten().length),
+      karten: document.querySelectorAll(".ed-karte").length }), v1.map(z => z.name));
+    pruef(st.hash === "#/entdecken", "Voraussetzung: der tiefe Link steht auf der Foodroulette", st.hash);
+    pruef(!st.unbekannt.length, "jeder Name im Stapel ist ein Gericht der geladenen Karte", JSON.stringify(st.unbekannt.slice(0, 5)));
+    /* Höchstens 30 und zufällig: ein einzelnes Live-Gericht darf fehlen — aber der Stapel ist voll und trägt Live-Gerichte
+       (vorher: 0, gemischt aus der eingebauten Karte). */
+    pruef(st.voll && st.live >= 1, "Stapel voll gemischt und mit Live-Gerichten", JSON.stringify({ voll: st.voll, live: st.live, n: st.stapel.length }));
+    pruef(st.karten >= 2, "Karten im Bild (vorher: zwei statt 30)", st.karten);
+    /* Zweiter Fall: ein laufendes Spiel springt nicht um. */
+    const vorne = await a.p.evaluate(() => { edPos = 2; edJa = 1; edNeuZeichnen(); return { name: edStapel[2], vorher: edStapel.slice(0, 3), rest: edStapel.slice(3) }; });
+    /* Wegfallen soll ein Live-Gericht, das HINTER der vordersten Karte liegt — sonst prüft „fällt heraus“ nichts (§8.1g). */
+    const weg = v1.map(z => z.name).find(nm => vorne.rest.includes(nm));
+    pruef(!!weg, "Voraussetzung: ein Live-Gericht liegt im Rest des Stapels", weg);
+    zeilen = v1.filter(z => z.name !== weg).concat([zeile("p9", "Probe Neu Neun", "Pasta", 12)]);
+    await a.p.evaluate(() => karteHolen(false));
+    await a.p.waitForTimeout(900);
+    const nach = await a.p.evaluate(w => ({ name: edStapel[edPos], pos: edPos, vorher: edStapel.slice(0, 3), unbekannt: edStapel.filter(n => !findeGericht(n)), wegDa: edStapel.includes(w) }), weg);
+    pruef(nach.pos === 2 && nach.name === vorne.name && JSON.stringify(nach.vorher) === JSON.stringify(vorne.vorher),
+      "neue Karte mitten im Spiel: die vorderste Karte und das Gewischte bleiben", JSON.stringify([vorne, nach]));
+    pruef(!nach.unbekannt.length && !nach.wegDa, "… und das entfernte Gericht fällt aus dem Rest", JSON.stringify({ weg, unbekannt: nach.unbekannt }));
+    pruef(!a.fehler.length, "keine Ausnahme", a.fehler.join(" | ") || "still");
+    await browser3.close();
+  }
+
   console.log(`\n${n - f} von ${n} ok`);
   if (f) { console.log(f + " Fehler"); process.exit(1); }
   console.log("Alles sauber.");

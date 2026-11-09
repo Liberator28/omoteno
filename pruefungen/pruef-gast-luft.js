@@ -133,11 +133,10 @@ const gerichtBildWeg = async p => p.route(u => u.href.indexOf(EIMER) === 0 && !/
     const fl = k.querySelector(".ed-bildflaeche"), emo = k.querySelector(".ed-emo");
     return { foto: fl.classList.contains("mitfoto") || fl.classList.contains("mitpop"), emo: !!emo && getComputedStyle(emo).display !== "none" }; }));
   {
-    /* Erst die Startseite (die nachgestellten Zeilen sind dann geladen), dann ins Foodroulette:
-       ein tiefer Link mischte den Stapel aus der eingebauten Karte, bevor die Zeilen da waren. */
-    const a = await oeffneHub(browser, { haus: "chocolamour", hubstil: { emoji: true, frStart: "karten" }, routen: jedesFoto,
+    /* Direkt über den tiefen Link: seit 09.11. mischt der Hub nach dem Laden der Live-Zeilen neu
+       (foodrouletteNachKarte, Probe in pruef-foodroulette.js). */
+    const a = await oeffneHub(browser, { haus: "chocolamour", hash: "#/entdecken", hubstil: { emoji: true, frStart: "karten" }, routen: jedesFoto,
       zeilen: z => z.map(x => Object.assign({}, x, { bild: x.bild || EIMER + BETRIEB + "/gericht.jpg" })) });
-    await a.p.evaluate(() => { location.hash = "#/entdecken"; });
     await a.p.waitForTimeout(1500);
     const e = await edKarten(a.p);
     pruef(e.some(x => x.foto), "Voraussetzung: Karten mit geladenem Foto", e);
@@ -145,9 +144,8 @@ const gerichtBildWeg = async p => p.route(u => u.href.indexOf(EIMER) === 0 && !/
     const m = await ueberBild(a.p);
     pruef(m.bilder >= 1 && !m.treffer.length, "… auch am gemalten Bild gemessen", m);
     await a.ctx.close();
-    const b = await oeffneHub(browser, { haus: "chocolamour", hubstil: { emoji: true, frStart: "karten" },
+    const b = await oeffneHub(browser, { haus: "chocolamour", hash: "#/entdecken", hubstil: { emoji: true, frStart: "karten" },
       zeilen: z => z.map(x => Object.assign({}, x, { bild: "" })) });
-    await b.p.evaluate(() => { location.hash = "#/entdecken"; });
     await b.p.waitForTimeout(1500);
     const e2 = await edKarten(b.p);
     pruef(e2.length >= 1 && e2.every(x => !x.foto && x.emo), "Gegenfall: Karten ohne Foto zeigen ihr Zeichen", e2);

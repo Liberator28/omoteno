@@ -14791,6 +14791,16 @@ let edStapel = [], edPos = 0, edJa = 0, edZug = null;
 /* Was schon in der Auswahl liegt, kommt im Stapel nicht noch einmal. */
 function edStapelKandidaten(){ return edKandidaten().filter(e => !merk[e.n]); }
 
+/* Neue Karte aus der Datenbank (09.11.): Ein tiefer Link auf #/entdecken mischte Stapel und Rad aus der
+   eingebauten Karte, bevor die Live-Gerichte da waren — Namen, die es live nicht gibt, fielen als leere Karten
+   weg (gemessen: zwei Karten statt 30). Hat der Gast noch nichts getan, wird neu gemischt; ein laufendes Spiel
+   behält seine vorderste Karte, nur Verschwundenes fällt aus dem Rest. */
+function foodrouletteNachKarte(){
+  if(!edZug && edPos === 0 && edJa === 0) edStapel = [];
+  else edStapel = edStapel.slice(0, edPos).concat(edStapel.slice(edPos).filter(n => findeGericht(n)));
+  if(!frDreht && !frErgebnis) frFelder = [];
+}
+
 function entdeckenMischen(){
   const probiert = probiertLaden();
   /* Neues zuerst (nur, wenn der Gast schon etwas bestellt hat), dann
@@ -23011,6 +23021,7 @@ async function karteHolen(erstesMal){
     if(neu.getraenke.length)   GETRAENKE   = neu.getraenke;
     if(neu.cocktails.length)   COCKTAILS   = neu.cocktails;
     KARTEN_EXTRA = extra;
+    foodrouletteNachKarte();
     /* Jede eigene Karte ist eine Seite unter ihrem Schlüssel („#/k-mittag“).
        Titel und Unterzeile: die Kachel, die dorthin zeigt (karteKopf),
        sonst der Name aus dem Verzeichnis. */
@@ -23038,7 +23049,9 @@ async function karteHolen(erstesMal){
       /* Neu zeichnen nur, wenn der Gast gerade eine Kartenseite ansieht.
          Steht er im Warenkorb oder auf der Bestätigung, lassen wir ihn in
          Ruhe – die neuen Daten greifen dann beim nächsten Seitenwechsel. */
-      const aufKarte = seiteJetzt === "start" || KARTEN_FEST.includes(seiteJetzt) || seiteJetzt in KARTEN_EXTRA;
+      /* Foodroulette dazu: foodrouletteNachKarte() hat Stapel/Rad eben neu aufgesetzt — ohne Neuzeichnen stünden die alten
+         Karten im Bild, während der Stapel dahinter schon leer ist. */
+      const aufKarte = seiteJetzt === "start" || seiteJetzt === "entdecken" || KARTEN_FEST.includes(seiteJetzt) || seiteJetzt in KARTEN_EXTRA;
       if(erstesMal || aufKarte){
         const inh = $("inhalt");
         if(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches){

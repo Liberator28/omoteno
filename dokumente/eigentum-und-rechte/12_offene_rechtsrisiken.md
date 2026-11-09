@@ -1,0 +1,38 @@
+# 12 · Offene Rechtsrisiken
+
+**Stand:** 09.11.2026 · Quelle: Audit 08.11.2026, Abschnitt B · **Keine Rechtsberatung.** Prioritäten:
+- **P0** = vor dem nächsten Kunden bzw. vor jeder Investition klären
+- **P1** = in den nächsten Wochen
+- **P2** = Hinweis
+
+| # | Prio | Risiko | Fundstelle | Begründung | Maßnahme | Prüfer | Status |
+|---|---|---|---|---|---|---|---|
+| R1 | **P0** | Wort „Omoteno“ ungeschützt, Kollision unbekannt | gesamt | keine Markenrecherche | Recherche DPMA/EUIPO/WIPO (Kl. 9, 35, 42, ggf. 43), Domain-/Firmencheck → [05](05_markenrecherche.md) | Markenanwalt | offen |
+| R2 | **P0** | Eigentum der Konten nicht nachweisbar | [08](08_infrastruktur_eigentum.md) | Repo zeigt Nutzung, nicht Inhaber | Inhaber, Rechnungsadresse, 2FA je Konto dokumentieren | Betreiber | offen |
+| R3 | **P0** | Kundenmarken im Repo ohne schriftliche Nutzungserlaubnis; Choco-Siegel/Guss: wem gehört es? | `markenblaetter/*.json` | fremde Kennzeichen | Klausel im Kundenvertrag (Einräumung, Rückgabe); Eigentum Siegel klären | Anwalt + Betreiber | offen |
+| R4 | **P0** | KI-Bedingungen nicht in der Akte | `dokumente/entwicklungsnachweis.md` | Output-Eigentum, Training, Freistellung je Plan verschieden | Bedingungen mit Datum archivieren → [02](02_ki_werkzeug_register.md) | Betreiber | offen |
+| R5 | P1 | Kein Lizenz-/Ähnlichkeitsscan des erzeugten Codes | gesamt | KI kann lizenzgebundenen Code wiedergeben | ScanCode-/FOSSA-Lauf, Ergebnis ablegen | Techniker | offen |
+| R6 | P1 | Design-„Nachzeichnungen“ und „Anlehnungen“ | `CLAUDE.md` (Startgrafik, Karten-Stile, Newsletter) | Herkunft des Entwurfs unbekannt | Quelle klären, Fachvergleich, ggf. neu gestalten → [07](07_designschutz.md) | Anwalt Design/UWG | offen |
+| R7 | P1 | Edge Functions laden ungepinnte Pakete | `supabase/functions/*` | Lizenz/Version beim Ausrollen nicht fix | Versionen pinnen, Lizenz je Version → [04](04_open_source_lizenzen.md) | Techniker | offen |
+| R8 | P1 | `web-push@3.6.7` Lizenz ungeprüft (vermutlich MPL-2.0) | Edge „melden“ | Datei-Copyleft bei Änderung | Lizenz bestätigen, unverändert nutzen | Techniker | offen |
+| R9 | P1 | Altname „tapto“ | `vorlagen/hub.vorlage.html` (3 Speicherschlüssel), Dokumente | Rechte Dritter/Verwechslung | Bedeutung klären; Umstellung nur mit Rückfall | Betreiber | offen |
+| R10 | P1 | Entwicklungsnachweis unvollständig | `dokumente/entwicklungsnachweis.md` | zentrale Frage bei Verkauf/Beteiligung | Betreiber-Abschnitte mit Datum füllen → [03](03_codeherkunft.md) | Betreiber | offen |
+| R11 | P2 | CC BY 4.0 Namensnennung Noto-Emoji | `auslieferung/emoji/LIZENZEN.txt`; Hub-Impressum | Nennung muss angemessen sein | Nennung im Hub besteht (Prüfung `pruef-lizenzen.py`); fachlich bestätigen | Techniker | teilweise erledigt |
+| R12 | P2 | „QR Code“ ist Marke von DENSO WAVE | `auslieferung/lib/LIZENZEN.txt` | nur als Produktname relevant | beschreibend verwenden | Betreiber | Hinweis |
+| R13 | P2 | Plan „Einkauf“ aus einem ChatGPT-Entwurf | `dokumente/plan-einkauf.md` Z. 3 | einziger Beleg für ChatGPT | Plan/Bedingungen zum Zeitpunkt klären → [02](02_ki_werkzeug_register.md) | Betreiber | offen |
+
+## Offene Fragen an den Betreiber (aus dem Audit, Abschnitt I)
+1. Welche KI-Pläne genau, seit wann, Training abgeschaltet?
+2. Wie entstanden die Dateien vom 26./27.08.?
+3. Woher stammen der Entwurf der Startgrafik und die Referenzfotos der Karten-Stile?
+4. Inhaber der Konten (GitHub, Supabase, Netlify, Domain, Postfach, API-Konten)? Rechnungsadresse? 2FA?
+5. Rechtsform, Gewerbe; Gründung einer Gesellschaft geplant?
+6. Verträge mit den Kunden (Markennutzung, Siegel-Eigentum)?
+7. Haben andere Menschen mitgewirkt?
+8. Bedeutung und Rechte am Altnamen „tapto“?
+9. Bleibt das Repository privat?
+10. Markenstrategie: DPMA oder EUIPO, Budget?
+
+## Pflege
+Jede Zeile bekommt bei Änderung Datum und Kürzel in der Spalte „Status“ (z. B. „erledigt 12.11. EF“). Erledigte
+Zeilen bleiben stehen.

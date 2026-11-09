@@ -4,6 +4,8 @@ Stand 18.10.2026. Alle Befunde sind im Code belegt (Zeilen und Dateien in
 01); die Texte sind Entwürfe für die Prüfung durch eine Fachanwältin oder
 einen Fachanwalt für IT-Recht — **keine Rechtsberatung**.
 
+Eigentum, Marken, Lizenzen und KI-Register stehen in der eigenen Akte `dokumente/eigentum-und-rechte/` (Stand 09.11.2026).
+
 | Datei | Inhalt | für wen |
 |---|---|---|
 | `01-risikoanalyse.md` | 12 Befunde nach Folgen geordnet, und was nicht fehlt | Elias, Anwalt |
