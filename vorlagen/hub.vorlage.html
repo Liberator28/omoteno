@@ -14946,6 +14946,9 @@ const BILD_BEREIT = new Set();
 const BILD_HALT = new Map();
 const edBereit = BILD_BEREIT;
 function edFotoUrl(g){ return g ? (g.bf ? g.bf : g.bild ? bildFuer(g, false) : "") : ""; }
+/* Die bewegten Zeichen, die Stufe 1 auf Start und Karten gefunden hat (bzVorladen). Hier oben statt bei bilderStufe1,
+   damit nichts davon in der Totzone liegt, wenn zeichne() beim Laden läuft (§8.1l). */
+let stufe1Zeichen = [];
 let nurProbebau = false;   /* bilderStufe1() baut Seiten nur als Text: dabei nichts nebenher laden (die großen Fotos kommen in Stufe 2) */
 function edVorladen(von, bis){
   if(nurProbebau) return;
@@ -21754,9 +21757,17 @@ function bilderStufe1(){
   if(ks === undefined) delete b.kartenstil; else b.kartenstil = ks;
   if(bs === undefined) delete b.beschreibung; else b.beschreibung = bs;
   const urls = bildAdressen(html.join(""));
+  stufe1Zeichen = Array.from(new Set(Array.from(html.join("").matchAll(/\sdata-bz="([^"]+)"/g), m => m[1])));
   if(KOPF.bild) urls.push(KOPF.bild);
   if(KOPF.logo) urls.push(KOPF.logo);
   return Array.from(new Set(urls));
+}
+/* Die bewegten Zeichen derselben Seiten (10.11.): Datei und Abspieler gleich im Ladeschirm holen — gemessen kamen sie erst
+   beim Öffnen der Speisekarte (+0,5 s), die Kategorie-Chips standen so lange still. Geholt wird nur (Netz); eingelesen und
+   gestartet wird weiter erst im Bild, einer nach dem anderen (bzPumpen). Scheitert etwas, bleibt das ruhige Zeichen. */
+function bzVorladen(){
+  if(!bewegteZeichenAn() || !stufe1Zeichen.length) return Promise.resolve();
+  return Promise.all([bzAbspielerLaden().catch(() => {})].concat(stufe1Zeichen.map(cp => bzText(cp).catch(() => {})))).then(() => {});
 }
 /* Stufe 2: die großen Fassungen (Detailblatt, Foodroulette). */
 function bilderStufe2(){
@@ -21815,8 +21826,12 @@ function ladeschirm(ersteKarte){
     teil.daten = 1; melde();
     /* Beim Neuladen im selben Besuch liegen die Bilder schon im Speicher des Browsers — der Schleier wartet nur auf die Daten. */
     if(LADE.schleier) return;
-    return vorladen(bilderStufe1(), 6, (n, alle) => { teil.bilder = n / alle; melde(); });
-  }).then(() => { teil.bilder = 1; melde(); return schrift; })
+    const bilder = vorladen(bilderStufe1(), 6, (n, alle) => { teil.bilder = n / alle; melde(); });
+    return Promise.all([bilder, frist(bzVorladen(), 4000)]);
+  }).then(() => {
+    teil.bilder = 1; melde();
+    return schrift;
+  })
     .then(() => LADE.fertig());
 }
 
