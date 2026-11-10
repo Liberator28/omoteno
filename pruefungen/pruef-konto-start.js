@@ -9,6 +9,9 @@
    in die Seite hinein, und der Gastronom muss danach wieder
    herauszoomen, um den Rest des Formulars zu sehen (CLAUDE.md §3.5).
 
+   Seit 10.11. bietet keine Seite mehr eine Registrierung an (Abschnitt
+   „nur Anmelden“) — Zugänge legt Omoteno an.
+
    Gefahren wird OHNE Netz nach außen. Für konto.html ist das der
    entscheidende Fall: Die Seite lädt supabase-js aus /lib/ (selbst ausgeliefert), und
    wenn das ausbleibt, darf sie NICHT weiß werden, sondern muss
@@ -63,7 +66,7 @@ window.supabase = {
   createClient: function(adresse, schluessel){
     return {
       auth: {
-        getSession:        async () => ({ data:{ session:null }, error:null }),
+        getSession:        async () => ({ data:{ session: window.__sitzung || null }, error:null }),
         onAuthStateChange: () => ({ data:{ subscription:{ unsubscribe(){} } } }),
         signInWithOAuth:   async (o) => {
           window.__oauth = JSON.parse(JSON.stringify(o));
@@ -77,12 +80,12 @@ window.supabase = {
           if(!(o.options || {}).skipBrowserRedirect) location.assign(ziel);
           return { data:{ provider:o.provider, url:ziel }, error:null };
         },
-        signInWithPassword:    async () => ({ error:null }),
-        signUp:                async () => ({ data:null, error:null }),
+        signInWithPassword:    async (a) => { (window.__aufrufe = window.__aufrufe || []).push("signInWithPassword"); window.__sitzung = { user:{ id:"u-1", email:a.email } }; return { error:null }; },
+        signUp:                async () => { (window.__aufrufe = window.__aufrufe || []).push("signUp"); return { data:null, error:null }; },
         resetPasswordForEmail: async () => ({ error:null }),
         signOut:               async () => ({})
       },
-      rpc:  async () => ({ data:null, error:null }),
+      rpc:  async (fn) => { (window.__aufrufe = window.__aufrufe || []).push("rpc:" + fn); return { data:null, error:null }; },
       from: () => ({ select: () => ({ limit: async () => ({ data:[], error:null }) }) }),
       storage: { from: () => ({}) }
     };
@@ -192,99 +195,65 @@ async function seite(b, datei, w, h){
     await ctx.close();
   }
 
-  /* ══ DER GOOGLE-KNOPF ═══════════════════════════════════════
-     > Vorfall. Der Knopf führte in eine Sackgasse: Er schickte den
-     > Browser zu Supabase, wo rohes JSON stand
-     > („provider is not enabled"). Die Übersetzung in konto.html
-     > hat das NIE gefangen — signInWithOAuth() fragt niemanden, es
-     > springt sofort. Und diese Prüfung hier erwähnte Google mit
-     > keiner Zeile; sie konnte es also gar nicht sehen.
-
-     Vier Proben. Die dritte ist die, die einem Kunden den Weg nicht
-     nehmen darf (CLAUDE.md §7). */
+  /* ══ KEIN WEG ZUR REGISTRIERUNG (10.11.) ═════════════════════
+     Wunsch: „Ich möchte sie vorher anmelden ohne Konto, mach das Registrieren komplett raus, ich gebe die
+     Zugangsdaten über Supabase Auth frei.“ Weg sind „Neu hier“, der Google-Knopf (er legte beim ersten Mal ein
+     Konto an), „Betrieb anlegen“ nach der Anmeldung und „Konto anlegen“ auf Startseite und Landingpage.
+     Die eigentliche Sperre ist „Allow new users to sign up = AUS“ in Supabase — die steht nicht im Verzeichnis
+     und ist hier NICHT geprüft. Geprüft ist, dass keine Seite den Weg mehr anbietet und Anmelden weiter geht. */
   {
-    console.log("\n══ konto.html · Google");
-
-    /* 1 · Anbieter AUS → Knopf und Trenner sind wirklich weg.
-           Gemessen wird display, nicht das Attribut (§8.1c). */
-    {
-      const { ctx, p, kons } = await googleSeite(b, false);
-      const m = await p.evaluate(() => {
-        const k = document.getElementById("googleKnopf");
-        const t = document.getElementById("oderMail");
-        return {
-          knopf:   k ? getComputedStyle(k).display : "fehlt",
-          trenner: t ? getComputedStyle(t).display : "fehlt",
-          tor:     !document.getElementById("tor").hidden,
-          mail:    !!document.getElementById("fMail")
-        };
-      });
-      ok(m.knopf === "none", "Anbieter aus: der Google-Knopf ist weg", m.knopf);
-      ok(m.trenner === "none", "und der Trenner „oder mit E-Mail\" mit ihm", m.trenner);
-      ok(m.tor && m.mail, "der Weg über E-Mail steht weiter offen",
-        m.tor ? "Tor sichtbar, Feld da" : "Tor zu");
-      ok(echt(kons).length === 0, "kein Fehler in der Konsole", echt(kons)[0] || "still");
-      await ctx.close();
-    }
-
-    /* 2 · Anbieter AN → Knopf da und groß genug zum Antippen.
-           44px ist die Fingerkuppe, nicht der Geschmack. */
-    {
-      const { ctx, p, kons } = await googleSeite(b, true);
-      const m = await p.evaluate(() => {
-        const k = document.getElementById("googleKnopf");
-        const t = document.getElementById("oderMail");
-        if(!k) return { fehlt:true };
-        const r = k.getBoundingClientRect();
-        return { anzeige:getComputedStyle(k).display, hoch:Math.round(r.height),
-                 breit:Math.round(r.width),
-                 trenner: t ? getComputedStyle(t).display : "fehlt" };
-      });
-      ok(!m.fehlt && m.anzeige !== "none", "Anbieter an: der Knopf ist da", m.anzeige);
-      ok(m.trenner !== "none", "und der Trenner auch", m.trenner);
-      ok(m.hoch >= 44, "der Knopf ist mindestens 44px hoch", m.hoch + "×" + m.breit + "px");
-      ok(echt(kons).length === 0, "kein Fehler in der Konsole", echt(kons)[0] || "still");
-      await ctx.close();
-    }
-
-    /* 3 · Die Frage kommt nicht durch → der Knopf BLEIBT.
-           Fail-open. Ein Kunde, der sich nicht anmelden kann,
-           kostet mehr als eine seltene Sackgasse (§7). */
-    {
-      const { ctx, p, kons } = await googleSeite(b, "fehler");
-      const anzeige = await p.evaluate(() => {
-        const k = document.getElementById("googleKnopf");
-        return k ? getComputedStyle(k).display : "fehlt";
-      });
-      ok(anzeige !== "none" && anzeige !== "fehlt",
-        "Frage scheitert: der Knopf bleibt trotzdem stehen", anzeige);
-      ok(echt(kons).length === 0, "kein Fehler in der Konsole", echt(kons)[0] || "still");
-      await ctx.close();
-    }
-
-    /* 4 · Der Klick. Der Sprung muss UNS gehören — sonst ist alles
-           unter signInWithOAuth wieder toter Code. Gemessen wird,
-           was die Bibliothek übergeben bekommt, und wohin die Seite
-           danach zu gehen versucht. */
-    {
-      const { ctx, p, kons, gerufen } = await googleSeite(b, true);
-      const vorher = gerufen.length;
-      await p.click("#googleKnopf");
-      await p.waitForTimeout(700);
-      const o = await p.evaluate(() => window.__oauth || null);
-      ok(!!o, "signInWithOAuth wurde aufgerufen", o ? o.provider : "gar nicht");
-      ok(!!o && o.options && o.options.skipBrowserRedirect === true,
-        "die Seite behält den Sprung bei sich (skipBrowserRedirect)",
-        o && o.options ? String(o.options.skipBrowserRedirect) : "—");
-      ok(!!o && o.options && /konto\.html$/.test(String(o.options.redirectTo || "")),
-        "und schickt auf die Kontoseite zurück",
-        (o && o.options && o.options.redirectTo || "—").slice(-40));
-      const ziel = gerufen.slice(vorher).find(u => /\/auth\/v1\/authorize/.test(u)) || "";
-      ok(/provider=google/.test(ziel), "der Sprung geht zu authorize?provider=google",
-        ziel ? ziel.replace(/^https?:\/\/[^/]+/, "…").slice(0,70) : "kein Sprung");
-      ok(echt(kons).length === 0, "kein Fehler in der Konsole", echt(kons)[0] || "still");
-      await ctx.close();
-    }
+    console.log("\n══ konto.html · nur Anmelden");
+    const { ctx, p, kons } = await googleSeite(b, true);
+    const m = await p.evaluate(() => ({
+      tor: !document.getElementById("tor").hidden,
+      google: !!document.getElementById("googleKnopf"),
+      modus: document.querySelectorAll("[data-modus]").length,
+      felder: ["fBetrieb", "fOrt", "obName", "obOrt", "obKnopf"].filter(id => document.getElementById(id)),
+      text: document.body.innerText.replace(/\s+/g, " "),   /* sichtbarer Text — textContent läse auch Skript und Kommentare */
+      zugang: (a => a ? a.getAttribute("href") : null)(document.querySelector("#keinZugang a"))
+    }));
+    ok(m.tor, "Voraussetzung: die Anmeldung steht da");
+    ok(!m.google, "kein Google-Knopf (er legte beim ersten Mal ein Konto an)");
+    ok(m.modus === 0, "kein Umschalter „Anmelden / Neu hier“", m.modus + " Knöpfe");
+    ok(m.felder.length === 0, "keine Felder zum Anlegen eines Betriebs", m.felder.join(", "));
+    const verboten = ["Neu hier", "Konto anlegen", "Mit Google", "Betrieb anlegen", "Zwei Wochen, ohne Haken"].filter(w => m.text.includes(w));
+    ok(verboten.length === 0, "kein Satz, der zum Registrieren einlädt", verboten.join(", "));
+    ok(m.zugang === "start.html" && SEITEN_DA.includes("start.html"), "„Noch keinen Zugang?“ führt zum Anfrageformular", m.zugang);
+    /* Anmelden geht weiter — und ruft nie signUp */
+    await p.fill("#fMail", "besitzer@example.com"); await p.fill("#fPass", "geheim123");
+    await p.click("#torKnopf"); await p.waitForTimeout(600);
+    const nach = await p.evaluate(() => ({ aufrufe: window.__aufrufe || [], ohne: !document.getElementById("ohneBetrieb").hidden,
+      ohneText: document.getElementById("ohneBetrieb").textContent.replace(/\s+/g, " ").trim(),
+      formular: document.querySelectorAll("#ohneBetrieb input, #ohneBetrieb button").length }));
+    ok(nach.aufrufe.includes("signInWithPassword"), "„Anmelden“ meldet mit E-Mail und Passwort an", nach.aufrufe.join(", "));
+    ok(!nach.aufrufe.includes("signUp") && !nach.aufrufe.includes("rpc:betrieb_anlegen"), "nie signUp, nie betrieb_anlegen", nach.aufrufe.join(", "));
+    ok(nach.ohne && /Omoteno richtet das/.test(nach.ohneText) && nach.formular === 0,
+      "Zugang ohne Betrieb: ein Satz, kein Formular", nach.ohneText.slice(0, 70));
+    ok(echt(kons).length === 0, "kein Fehler in der Konsole", echt(kons)[0] || "still");
+    await ctx.close();
+  }
+  {
+    /* Ein alter Link aus einer Anfrage (?anfrage=…) öffnet nur die Anmeldung, ohne Fehler und ohne Vorbelegung zum Registrieren */
+    const ctx = await b.newContext({ viewport:{ width:390, height:844 } });
+    const p = await ctx.newPage(); const kons = [];
+    p.on("pageerror", e => kons.push("JS: " + String(e).slice(0,150)));
+    await p.addInitScript(BIBLIOTHEK);
+    await p.addInitScript(() => { try{ sessionStorage.setItem("omoteno-anfrage", JSON.stringify({ kennung:"OMO-TEST1", betrieb:"Bellasia", ort:"Niederklein", email:"besitzer@example.com" })); }catch(e){} });
+    await p.route("**/*", r => r.request().url().startsWith("file://") && !/supabase-js/.test(r.request().url()) ? r.continue() : r.abort());
+    await p.goto("file://" + path.join(SEITEN, "konto.html") + "?anfrage=OMO-TEST1");
+    await p.waitForTimeout(800);
+    const a = await p.evaluate(() => ({ tor: !document.getElementById("tor").hidden, betrieb: document.body.textContent.includes("Niederklein") }));
+    ok(a.tor && !a.betrieb, "alter Anfrage-Link: nur die Anmeldung, nichts zum Registrieren vorbelegt", JSON.stringify(a));
+    ok(echt(kons).length === 0, "kein Fehler in der Konsole", echt(kons)[0] || "still");
+    await ctx.close();
+  }
+  {
+    /* Startseite und Landingpage bieten kein „Konto anlegen“ mehr an */
+    const start = fs.readFileSync(path.join(SEITEN, "start.html"), "utf8"), web = fs.readFileSync(path.join(SEITEN, "omoteno-web.html"), "utf8");
+    ok(!/id="kontoWeiter"|>Konto anlegen und weitermachen</.test(start), "Anfrageformular: kein Knopf „Konto anlegen und weitermachen“");
+    const testen = [...web.matchAll(/<a [^>]*href="([^"]+)"[^>]*>(?:<span[^>]*>)?Zwei Wochen/g)].map(x => x[1]);
+    ok(testen.length >= 1 && testen.every(h => h === "/start.html"), "Landingpage: jedes „Zwei Wochen testen“ führt zum Anfrageformular", testen.join(", "));
+    ok(!/Konto anlegen, Karte einlesen/.test(web), "Landingpage: kein „Konto anlegen, Karte einlesen“");
   }
 
   /* ══ ANFRAGEFORMULAR ════════════════════════════════════════ */
