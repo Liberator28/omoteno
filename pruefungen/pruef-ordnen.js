@@ -210,7 +210,11 @@ async function ziehMaus(p, von, nach, schritte = 14){
     pruef(tisch1.indexOf(k1) > 0 && tisch1.indexOf(k1) >= tisch.kachel.indexOf(k3) - 1 && tisch1.length === tisch.kachel.length,
           "die Kachel steht im Hub an der neuen Stelle derselben Rubrik", tisch.kachel.join(",") + " → " + tisch1.join(","));
     const tischBoard = bk1.filter(x => /\|Jetzt am Tisch$/.test(x)).map(x => x.split("|")[0]);
-    pruef(tischBoard.join() === tisch1.join(), "Reihenfolge im Board (KACHELSTAND) = Reihenfolge im Hub", tischBoard.join(","));
+    /* Das Board führt auch Kacheln, die der Hub gerade nicht zeigt (z. B. „musikwunsch“ ohne Inhalt) — sie behalten ihren Platz
+       (§7). Verglichen wird deshalb die Reihenfolge der GEZEIGTEN Kacheln; die unsichtbaren müssen erhalten bleiben. */
+    const tischGezeigt = tischBoard.filter(x => tisch1.indexOf(x) >= 0);
+    pruef(tischGezeigt.join() === tisch1.join(), "Reihenfolge im Board (KACHELSTAND) = Reihenfolge im Hub (der gezeigten Kacheln)", tischBoard.join(","));
+    pruef(tischBoard.length >= tisch1.length && tisch1.every(x => tischBoard.indexOf(x) >= 0), "unsichtbare Kacheln der Rubrik bleiben im Board erhalten", tischBoard.join(","));
     pruef(bk1.length === 13 || bk1.length >= 10, "keine Kachel geht verloren", String(bk1.length));
     pruef((await zustand(p)).geaendert, "Board merkt die Änderung");
 

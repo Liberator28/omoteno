@@ -3063,6 +3063,8 @@ body.afb-zieht,body.afb-zieht *{-webkit-user-select:none!important;user-select:n
 #txTippen{min-height:44px;margin:0 0 10px}
 #txTippen[aria-pressed="true"]{border-color:var(--messing);color:var(--messing)}
 .gh-vorschau.tippen .hvfenster iframe,.gh-vorschau.ordnen .hvfenster iframe{pointer-events:auto}
+/* Aktion (10.11.): Der %-Knopf in der Vorschau ist antippbar; alles andere fängt der Hub ab (vorschauAktionTippen). */
+.hvrahmen[data-hv="aktion"] .hvfenster iframe{pointer-events:auto}
 .gh-vorschau.ordnen .hvfenster{outline:2px solid #FF3D81;outline-offset:2px}
 .lo-karte{margin:0 0 12px;padding:14px;border-radius:16px;border:1px solid var(--linie);background:var(--flaeche);display:flex;flex-direction:column;gap:10px}
 .lo-kopf{display:flex;gap:12px;align-items:flex-start}
@@ -19547,7 +19549,11 @@ function hvStart(schl){
         '<script>window.OMOTENO_VORSCHAU=true<\/script>';
       h.frame.addEventListener("load", () => {
         h.bereit = true;
-        hvStand(h, "Vorschau — ändert sich beim Tippen. Für Gäste gespeichert ist es erst nach „Speichern“.");
+        hvStand(h, echt === "aktion"
+          ? "Vorschau — ein Tipp auf den %-Knopf öffnet die Aktion wie beim Gast. Gäste sehen sie erst nach „Aktion anlegen“."
+          : "Vorschau — ändert sich beim Tippen. Für Gäste gespeichert ist es erst nach „Speichern“.");
+        /* Aktion (10.11.): In dieser Vorschau ist der %-Knopf antippbar — er öffnet das Blatt wie beim Gast (nur er). */
+        if(echt === "aktion"){ try{ h.frame.contentWindow.vorschauAktionTippen(true); }catch(e){} }
         hvAnwenden(schl);
         /* Farben: Ohne gespeicherten Stand gilt das Markenblatt des
            HUBS — erst die geladene Vorschau kennt es genau. */
