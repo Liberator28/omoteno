@@ -82,7 +82,7 @@ async function oeffne(br, opt){
     /* Erstes Bild: steht der Schirm schon? Und je Bild der Fortschritt. */
     window.__bilder = [];
     window.__zu = null;
-    addEventListener("omoteno-lade-zu", () => { window.__zu = performance.now(); });
+    addEventListener("ladeschirm-zu", () => { window.__zu = performance.now(); });
     (function f(){
       const s = document.getElementById("willkommen");
       if(document.body) window.__bilder.push({ t: performance.now(), da: !!(s && !s.hidden && getComputedStyle(s).display !== "none"),
@@ -190,7 +190,7 @@ const rgb = s => { const m = String(s).match(/[\d.]+/g); if(!m) return null; if(
     {
       const { ctx, p, fehler, bilder } = await oeffne(br, { haus: "chocolamour", bildVerzug: 900 });
       await p.exposeFunction("__jetzt", () => Date.now());
-      await p.evaluate(() => addEventListener("omoteno-lade-zu", () => window.__jetzt().then(t => { window.__zuNode = t; })));
+      await p.evaluate(() => addEventListener("ladeschirm-zu", () => window.__jetzt().then(t => { window.__zuNode = t; })));
       const zu = await bisZu(p, 15000);
       await p.waitForTimeout(150);
       const zuNode = await p.evaluate(() => window.__zuNode);

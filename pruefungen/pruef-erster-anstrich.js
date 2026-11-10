@@ -61,7 +61,10 @@ async function laden(br, url, opt){
     const lib = /\/lib\/([a-z0-9.\-]+\.js)$/.exec(u);
     if(lib && fs.existsSync(path.join(LIB, lib[1]))) return r.fulfill({ status: 200, contentType: "application/javascript", body: fs.readFileSync(path.join(LIB, lib[1])) });
     if(/halt\.probe/.test(u)) return;   /* nie beantwortet: hält „load“ auf */
-    if(/supabase\.co/.test(u)) return r.fulfill({ status: 200, contentType: "application/json", body: "[]" });
+    if(/supabase\.co/.test(u)){
+      if(opt.halten) return;   /* nie beantwortet: der Ladeschirm steht bis zur Frist (10.11.) */
+      return r.fulfill({ status: 200, contentType: "application/json", body: "[]" });
+    }
     if(u.startsWith("file://")) return r.continue();
     return r.abort();
   });
@@ -128,7 +131,9 @@ const nah = (a, b) => a.length === 3 && b.length === 3 && a.every((v, i) => Math
   console.log("\n1 · Hub, erster Besuch: Ladeschirm ab dem ersten Bild");
   for(const haus of HAEUSER){
     const url = "file://" + path.join(DIST, haus, "index.html");
-    const r = await laden(br, url, { bilder: true });
+    /* Seit 10.11. geht der Ladeschirm von selbst, sobald alles geladen ist — damit die 3,5 s Beobachtung den Schirm
+       messen und nicht den Hub danach, antwortet die Datenbank hier nicht (halten). */
+    const r = await laden(br, url, { bilder: true, halten: true, warten: 2000 });   /* 2 s liegen sicher in der Mindestdauer (1,8 s Schreiben + Ausblenden, CPU 6-fach länger) — auch im Vorführhaus ohne Datenbank */
     const mitKoerper = r.log.filter(z => z.kopf || z.wk !== "fehlt");
     const ohneSchirm = mitKoerper.filter(z => z.kopf && z.wk !== "da");
     pruef(mitKoerper.length > 3 && ohneSchirm.length === 0, haus + ": in jedem Bild mit Hub steht der Schirm davor",
@@ -148,7 +153,7 @@ const nah = (a, b) => a.length === 3 && b.length === 3 && a.every((v, i) => Math
       danach.length + " Bilder, abweichend " + falsch.length + (falsch[0] ? " z. B. " + JSON.stringify(falsch[0]) : ""));
     /* Der Ladeschirm geht von selbst, wenn alles geladen ist (kein Tipp nötig). */
     let weg = false;
-    for(let k = 0; k < 60 && !weg; k++){ await r.p.waitForTimeout(150); weg = await r.p.evaluate(() => !document.getElementById("willkommen")); }
+    for(let k = 0; k < 80 && !weg; k++){ await r.p.waitForTimeout(150); weg = await r.p.evaluate(() => !document.getElementById("willkommen")); }
     pruef(weg, haus + ": der Schirm geht von selbst und ist danach entfernt");
     pruef(r.fehler.length === 0, haus + ": keine Seitenfehler", r.fehler.join(" | "));
     await r.ctx.close();
