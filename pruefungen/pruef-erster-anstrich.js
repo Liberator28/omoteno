@@ -24,10 +24,11 @@
        keine Knopfzeile), die Bühne füllt sich danach.
    2 · Hub, zweiter Besuch, jede Licht-Wahl × zwei Häuser: <html> und
        body tragen in jedem Bild schon die Endfarbe.
-   3 · Kein Schirm bei tiefem Link, in der Vorschau, im Demo ohne Gruß,
-       im zweiten Besuch (Voraussetzung: der Hub steht da).
-   4 · Rückweg: Hauptskript wirft → der frühe Schirm geht durch einen
-       Tipp und nach „load“ von selbst.
+   3 · Seit 10.11. (Ladeschirm): Ein tiefer Link bekommt den Schirm auch,
+       der zweite Besuch nur einen Schleier; Vorschau und Demo ohne Gruß
+       keinen (Voraussetzung: der Hub steht da).
+   4 · Rückweg: Hauptskript wirft → der Schirm geht nach der Frist
+       (LADE_MAX) von selbst.
    5 · Board und Küche: jede Wahl × Gerät hell/dunkel — jedes Bild hat
        schon die Endfarbe und das Ende-color-scheme.
 
@@ -60,7 +61,10 @@ async function laden(br, url, opt){
     const lib = /\/lib\/([a-z0-9.\-]+\.js)$/.exec(u);
     if(lib && fs.existsSync(path.join(LIB, lib[1]))) return r.fulfill({ status: 200, contentType: "application/javascript", body: fs.readFileSync(path.join(LIB, lib[1])) });
     if(/halt\.probe/.test(u)) return;   /* nie beantwortet: hält „load“ auf */
-    if(/supabase\.co/.test(u)) return r.fulfill({ status: 200, contentType: "application/json", body: "[]" });
+    if(/supabase\.co/.test(u)){
+      if(opt.halten) return;   /* nie beantwortet: der Ladeschirm steht bis zur Frist (10.11.) */
+      return r.fulfill({ status: 200, contentType: "application/json", body: "[]" });
+    }
     if(u.startsWith("file://")) return r.continue();
     return r.abort();
   });
@@ -79,8 +83,9 @@ async function laden(br, url, opt){
           html: bg(document.documentElement), body: bg(b),
           schema: document.documentElement.style.colorScheme || "",
           wk: w ? (getComputedStyle(w).display !== "none" ? "da" : "weg") : "fehlt",
+          schleier: !!(w && w.classList.contains("schleier")),
           kopf: !!document.querySelector("header"),
-          buehne: !!(w && getComputedStyle(w.querySelector(".wk-buehne") || w).display !== "none" && document.getElementById("wkHaus") && document.getElementById("wkHaus").textContent)
+          buehne: !!(w && getComputedStyle(w.querySelector(".lade-buehne") || w).display !== "none" && w.querySelector("[data-lade-name]") && w.querySelector("[data-lade-name]").textContent)
         });
       }catch(e){}
       requestAnimationFrame(f);
@@ -123,16 +128,18 @@ const nah = (a, b) => a.length === 3 && b.length === 3 && a.every((v, i) => Math
   pruef(HAEUSER.length >= 2, "Voraussetzung: erzeugte Hubs gefunden", HAEUSER.join(", "));
 
   /* ── 1 · Hub, erster Besuch ─────────────────────────────────────── */
-  console.log("\n1 · Hub, erster Besuch: Willkommen ab dem ersten Bild");
+  console.log("\n1 · Hub, erster Besuch: Ladeschirm ab dem ersten Bild");
   for(const haus of HAEUSER){
     const url = "file://" + path.join(DIST, haus, "index.html");
-    const r = await laden(br, url, { bilder: true });
+    /* Seit 10.11. geht der Ladeschirm von selbst, sobald alles geladen ist — damit die 3,5 s Beobachtung den Schirm
+       messen und nicht den Hub danach, antwortet die Datenbank hier nicht (halten). */
+    const r = await laden(br, url, { bilder: true, halten: true, warten: 2000 });   /* 2 s liegen sicher in der Mindestdauer (1,8 s Schreiben + Ausblenden, CPU 6-fach länger) — auch im Vorführhaus ohne Datenbank */
     const mitKoerper = r.log.filter(z => z.kopf || z.wk !== "fehlt");
     const ohneSchirm = mitKoerper.filter(z => z.kopf && z.wk !== "da");
     pruef(mitKoerper.length > 3 && ohneSchirm.length === 0, haus + ": in jedem Bild mit Hub steht der Schirm davor",
       mitKoerper.length + " Bilder, ohne Schirm " + ohneSchirm.length);
     const gefuellt = r.log.some(z => z.buehne);
-    pruef(gefuellt, haus + ": Voraussetzung — die Bühne füllt sich danach (Name steht da)");
+    pruef(gefuellt, haus + ": Voraussetzung — der Name steht im Schirm");
     /* Am gemalten Bild: die Ränder (Kopfband oben, Knopfzeile oben rechts,
        Leiste unten) sind in jedem Bild Hausfarbe. */
     const grund = rgb(await r.p.evaluate(() => { const w = document.getElementById("willkommen"); return w ? getComputedStyle(w).backgroundColor : ""; }));
@@ -144,10 +151,10 @@ const nah = (a, b) => a.length === 3 && b.length === 3 && a.every((v, i) => Math
     const falsch = danach.filter(b => !b.every(q => nah(q, grund)));
     pruef(danach.length >= 3 && falsch.length === 0, haus + ": gemalt — jedes Bild an den Rändern in Hausfarbe " + grund.join(","),
       danach.length + " Bilder, abweichend " + falsch.length + (falsch[0] ? " z. B. " + JSON.stringify(falsch[0]) : ""));
-    /* Der Schirm geht wie bisher: Tipp daneben → weg. */
-    await r.p.mouse.click(195, 820);
-    await r.p.waitForTimeout(900);
-    pruef(await r.p.evaluate(() => { const w = document.getElementById("willkommen"); return !w || w.hidden; }), haus + ": Tipp daneben schließt den Schirm");
+    /* Der Ladeschirm geht von selbst, wenn alles geladen ist (kein Tipp nötig). */
+    let weg = false;
+    for(let k = 0; k < 80 && !weg; k++){ await r.p.waitForTimeout(150); weg = await r.p.evaluate(() => !document.getElementById("willkommen")); }
+    pruef(weg, haus + ": der Schirm geht von selbst und ist danach entfernt");
     pruef(r.fehler.length === 0, haus + ": keine Seitenfehler", r.fehler.join(" | "));
     await r.ctx.close();
   }
@@ -173,9 +180,22 @@ const nah = (a, b) => a.length === 3 && b.length === 3 && a.every((v, i) => Math
   /* ── 3 · Kein früher Schirm, wo keiner hingehört ─────────────────── */
   console.log("\n3 · Kein früher Schirm, wo keiner hingehört");
   const choco = "file://" + path.join(DIST, "chocolamour", "index.html");
+  {
+    const r = await laden(br, choco, { hash: "#/speisekarte" });
+    const ende = r.log.findIndex(z => z.wk === "fehlt" && z.kopf);
+    const vorZu = r.log.slice(0, ende < 0 ? r.log.length : ende);
+    pruef(vorZu.some(z => z.wk === "da"), "tiefer Link #/speisekarte: der Ladeschirm kommt auch hier (10.11.)", vorZu.length + " Bilder");
+    pruef(vorZu.filter(z => z.kopf && z.wk !== "da").length === 0, "tiefer Link: bis er geht, liegt er in jedem Bild mit Hub davor");
+    await r.ctx.close();
+  }
+  {
+    const r = await laden(br, choco, { sitzung: { "omoteno-willkommen": "1" } });
+    const da = r.log.filter(z => z.wk === "da");
+    pruef(r.log.some(z => z.kopf), "zweiter Besuch: Voraussetzung — der Hub steht da");
+    pruef(da.every(z => z.schleier), "zweiter Besuch: höchstens ein Schleier, nie der schreibende Schirm", da.length + " Bilder mit Schleier");
+    await r.ctx.close();
+  }
   const faelle = [
-    ["tiefer Link #/speisekarte", { hash: "#/speisekarte" }],
-    ["zweiter Besuch", { sitzung: { "omoteno-willkommen": "1" } }],
     ["Vorschau im Board", { fenster: { OMOTENO_VORSCHAU: true } }],
     ["Demo ohne Gruß", { fenster: { OMOTENO_DEMO: true, OMOTENO_DEMO_OHNE_GRUSS: true } }]
   ];
@@ -183,7 +203,7 @@ const nah = (a, b) => a.length === 3 && b.length === 3 && a.every((v, i) => Math
     const r = await laden(br, choco, opt);
     const da = r.log.filter(z => z.wk === "da");
     pruef(r.log.some(z => z.kopf), name + ": Voraussetzung — der Hub steht da");
-    pruef(da.length === 0, name + ": in keinem Bild ein Willkommensschirm", da.length + " Bilder mit Schirm");
+    pruef(da.length === 0, name + ": in keinem Bild ein Ladeschirm", da.length + " Bilder mit Schirm");
     await r.ctx.close();
   }
 
@@ -191,7 +211,7 @@ const nah = (a, b) => a.length === 3 && b.length === 3 && a.every((v, i) => Math
   console.log("\n4 · Rückweg: Hauptskript wirft");
   {
     const quelle = fs.readFileSync(path.join(DIST, "chocolamour", "index.html"), "utf8");
-    const i = quelle.indexOf("(function willkommen(){");
+    const i = quelle.indexOf("function ladeschirm(ersteKarte){");
     const start = quelle.lastIndexOf("<script>", i);
     pruef(i > 0 && start > 0, "Voraussetzung: Hauptskript gefunden");
     const kaputt = quelle.slice(0, start + 8) + "\nthrow new Error('Probe: Hauptskript fällt aus');\n" + quelle.slice(start + 8);
@@ -202,22 +222,15 @@ const nah = (a, b) => a.length === 3 && b.length === 3 && a.every((v, i) => Math
     const orte = { tipp: path.join(require("os").tmpdir(), "erster-anstrich-t-" + process.pid + ".html"),
                    load: path.join(require("os").tmpdir(), "erster-anstrich-l-" + process.pid + ".html") };
     fs.writeFileSync(orte.tipp, mitHalt); fs.writeFileSync(orte.load, kaputt);
+    /* Seit 10.11.: kein Tipp mehr nötig — der Antrieb im Gerüst schließt nach LADE_MAX von selbst, auch wenn das
+       Hauptskript nie meldet und „load“ nie kommt (ein nie beantwortetes Bild hält es auf). */
     for(const art of ["tipp", "load"]){
       const ort = orte[art];
-      const r = await laden(br, "file://" + ort, { warten: art === "tipp" ? 1500 : 4000 });
-      if(art === "tipp"){
-        pruef(r.log.some(z => z.wk === "da"), "Hauptskript tot: der frühe Schirm steht (Voraussetzung)");
-        pruef(await r.p.evaluate(() => document.readyState !== "complete"), "Voraussetzung: „load“ ist noch nicht gekommen");
-        const vorher = await r.p.evaluate(() => { const w = document.getElementById("willkommen"); return !!w && !w.hidden; });
-        await r.p.mouse.click(195, 420);
-        const nachher = await r.p.evaluate(() => { const w = document.getElementById("willkommen"); return !w || w.hidden; });
-        pruef(vorher && nachher, "Hauptskript tot: ein Tipp schließt den frühen Schirm", { vorher, nachher });
-      } else {
-        await r.p.waitForLoadState("load");
-        await r.p.waitForTimeout(300);
-        pruef(await r.p.evaluate(() => { const w = document.getElementById("willkommen"); return !w || w.hidden; }), "Hauptskript tot: nach „load“ ist der Schirm von selbst weg");
-        pruef(r.fehler.some(e => /Probe: Hauptskript/.test(e)), "Voraussetzung: die Sabotage kam an", r.fehler.join(" | "));
-      }
+      const r = await laden(br, "file://" + ort, { warten: 1500 });
+      pruef(r.log.some(z => z.wk === "da"), "Hauptskript tot (" + art + "): der Schirm steht (Voraussetzung)");
+      pruef(r.fehler.some(e => /Probe: Hauptskript/.test(e)), "Voraussetzung (" + art + "): die Sabotage kam an", r.fehler.join(" | "));
+      await r.p.waitForTimeout(8000);
+      pruef(await r.p.evaluate(() => !document.getElementById("willkommen")), "Hauptskript tot (" + art + "): nach der Frist ist der Schirm von selbst weg");
       await r.ctx.close();
     }
     fs.unlinkSync(orte.tipp); fs.unlinkSync(orte.load);

@@ -7,7 +7,7 @@ geprüft (Lesefragen vorher, Probe in zurückgedrehter Transaktion nachher).
 
 | Teil | Wo | Geprüft von |
 |---|---|---|
-| Willkommen-Knöpfe: „Zur Startseite“ + Symbol an beiden | `vorlagen/hub.vorlage.html` (`wkKnoepfe()`) | `pruef-willkommen-knoepfe.js` |
+| Willkommen-Knöpfe: „Zur Startseite“ + Symbol an beiden — **seit 10.11. entfallen** (Ladeschirm ohne Knöpfe, öffnet von selbst) | — | `pruef-ladeschirm.js` |
 | Abholen als dritte Bestellart (Chip, Warenkorb, Bestellpass; Board-Schalter + Vorlauf; Küche zeigt Name/Telefon/Zeit) | Hub, `seiten/admin.html`, `seiten/kueche.html` | `pruef-abholen.js` (18 Gegenbeweise) |
 | Gezeichnete Startgrafiken (Maskottchen, Wunderbox, Teller, Glocke, Sticker, Botschaft, Schokoguss) | Hub-Block `START-GRAFIKEN`; Markenblatt-Feld `startgrafik` (nur mit `startstil: "premium"`) | `pruef-startgrafik.js` |
 | Schweben der gewählten Gerichte in „Ihre Auswahl“ | Hub (`.sz-k-auswahl`) | `pruef-startgrafik.js` §3 |

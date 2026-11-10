@@ -1,5 +1,10 @@
 # Animationen: Prüfung der KI-MD und Neuaufbau nach festen Bewegungsregeln · Stand 31.10.2026
 
+> **Abgelöst am 10.11.2026.** Die Willkommen-Szenen sind entfernt (Wunsch des Nutzers: „die Animationen gefallen mir
+> nicht … einfach einen Ladebildschirm“). An ihrer Stelle steht der Ladeschirm, der den Namen des Hauses schreibt und
+> dabei die Seite vorlädt (`vorlagen/hub.vorlage.html`, Abschnitt „LADESCHIRM“; Prüfung `pruefungen/pruef-ladeschirm.js`).
+> `pruef-willkommen-szenen.js` gibt es nicht mehr. Dieses Dokument bleibt als Bericht über den damaligen Stand.
+
 > **Was dieses Dokument ist.** Zwei Runden an einem Tag. Zuerst wurde eine KI-erzeugte Anleitung
 > („High-End Food Web App Vector Animations“, Burger-Loader-Blueprint, nur im Chat, **nicht** im Verzeichnis)
 > gegen das Projekt gehalten und daraus die Szenen Pizza, Sushi und Kurier gebaut. Danach wünschte der Nutzer:

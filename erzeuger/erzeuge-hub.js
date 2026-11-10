@@ -820,6 +820,14 @@ function erzeuge(slug, nurPruefen){
     ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[z]));
   const titel = mb.betrieb.name + (mb.betrieb.ort ? " · " + mb.betrieb.ort : "");
   aus = aus.replace(/<title>[\s\S]*?<\/title>/, "<title>" + h(titel) + "</title>");
+  /* Der Name im Ladeschirm (10.11.): steht so schon im ersten Bild, bevor ein Skript läuft. Zwei Stellen (blasse Bahn und
+     Fenster) und die Beschriftung für Vorleser. Laut, wenn die Vorlage sie nicht trägt — sonst stünde Chocos Name im
+     Schirm eines anderen Hauses (§8.1a). */
+  const ladeVorher = (aus.match(/data-lade-name>/g) || []).length;
+  if(ladeVorher !== 2 || !/<div class="willkommen" id="willkommen"[^>]* aria-label="[^"]*"/.test(aus))
+    throw new Error("Vorlage: Ladeschirm ohne zwei Namensstellen (data-lade-name) oder ohne aria-label");
+  aus = aus.replace(/(<span class="lade-name" data-lade-name>)[^<]*(<\/span>)/g, (_, a, b) => a + h(mb.betrieb.name) + b);
+  aus = aus.replace(/(<div class="willkommen" id="willkommen"[^>]* aria-label=")[^"]*(")/, (_, a, b) => a + h(mb.betrieb.name) + b);
   aus = aus.replace(/(<meta name="description" content=")[^"]*(")/,
     "$1" + h(mb.betrieb.claim || mb.betrieb.name) + "$2");
   aus = aus.replace(/(<meta name="theme-color" content=")[^"]*(")/,

@@ -234,7 +234,11 @@ const lesen = p => p.evaluate(() => {
       const ui = await p.evaluate(() => {
         const r = s => [...document.querySelectorAll(s)];
         const klein = r(".txchip, .txzeile, .txschrift, #txVerwerfen, #txSichern").filter(e => e.getClientRects().length)
-          .map(e => { const b = e.getBoundingClientRect(); return { h:b.height, w:b.width, t:(e.className || e.id) }; }).filter(x => x.h < 43.5 || x.w < 43.5);
+          /* Seit 10.11. steht „Speichern“ oben in der Kopfzeile als 36-px-Kreis; seine Tippfläche ist ::after (inset −5,5 px,
+             pruef-leiste-oben misst sie an allen vier Rändern). Gezählt wird die Tippfläche, nicht der gemalte Kreis. */
+          .map(e => { const b = e.getBoundingClientRect(), a = getComputedStyle(e, "::after");
+            const rand = (e.classList.contains("ruek-speichern") && a.content !== "none" && a.pointerEvents !== "none") ? Math.max(0, -parseFloat(a.top) || 0) : 0;
+            return { h:b.height + 2 * rand, w:b.width + 2 * rand, t:(e.className || e.id) }; }).filter(x => x.h < 43.5 || x.w < 43.5);
         const stil = e => getComputedStyle(e);
         const probe = document.querySelector("[data-tx-probe]"), kopf = document.querySelector(".txkarte.offen .txwort");
         const leiste = document.getElementById("txLeiste").getBoundingClientRect();

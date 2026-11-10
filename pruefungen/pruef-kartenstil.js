@@ -164,7 +164,8 @@ const LESBAR = () => {
         const namen = [...new Set([...document.querySelectorAll("#inhalt .ginfo[data-detail]")].map(b => decodeURIComponent(b.dataset.detail)))];
         let anders = 0, n = 0;
         namen.forEach(nm => { const g = findeGericht(nm); if(!g) return; n++;
-          if(gerichtHTMLalt(g) !== gerichtHTML(g, "Probe", "speisekarte")) anders++; });
+          /* 10.11.: einzige gewollte Abweichung ist der Schlüssel für die Live-Angleichung (data-live) — sonst Zeichen für Zeichen. */
+          if(gerichtHTMLalt(g) !== gerichtHTML(g, "Probe", "speisekarte").replace(/ data-live="g:[^"]*"/, "")) anders++; });
         return { n, anders };
       }, alt);
       pruef(gleich.n > 5 && gleich.anders === 0, haus + ": „liste“ bytegleich zum Stand vorher", JSON.stringify(gleich));

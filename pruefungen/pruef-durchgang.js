@@ -78,20 +78,21 @@ function hubDatei(){
   console.log("\n── Ankommen ──");
   await seite.goto(datei);
   await seite.waitForTimeout(500);
-  pruef(await seite.isVisible(".willkommen"), "Willkommensschirm beim ersten Öffnen");
-  pruef((await seite.$$(".willkommen .figur")).length === 1, "die Figur des Hauses grüßt");
-  await seite.click(".willkommen");
-  await seite.waitForTimeout(700);
-  pruef(!(await seite.isVisible(".willkommen")), "Antippen überspringt ihn");
+  pruef(await seite.isVisible(".willkommen"), "Ladeschirm beim ersten Öffnen");
+  /* Seit 10.11. keine Szene und keine Knöpfe mehr: Der Name des Hauses wird geschrieben, der Schirm geht von selbst. */
+  pruef(await seite.evaluate(() => [...document.querySelectorAll(".willkommen [data-lade-name]")].every(e => e.textContent === BETRIEB.name)),
+    "der Name des Hauses steht im Schirm");
+  await seite.waitForFunction(() => !document.getElementById("willkommen"), null, { timeout:9500 }).catch(() => {});
+  pruef(!(await seite.isVisible(".willkommen")), "er geht von selbst, wenn alles geladen ist");
   /* Seit 18.10. meldet der Hub keinen Besuch, bevor der Gast „Mein
      Tisch" eingeschaltet hat (§ 25 TDDDG) — Abschnitt 6 schaltet ein. */
   pruef(gesendet.gast.length === 0, "ohne Einschalten kein Besuch gemeldet", "n=" + gesendet.gast.length);
 
   /* Zweites Öffnen: der Schirm darf NICHT wiederkommen. */
   await seite.reload();
-  await seite.waitForTimeout(600);
+  await seite.waitForTimeout(1700);
   pruef(!(await seite.isVisible(".willkommen")),
-    "beim zweiten Öffnen bleibt er weg (einmal je Sitzung)");
+    "beim zweiten Öffnen höchstens kurz ein Schleier (einmal je Sitzung geschrieben)");
 
   /* ───── 2 · Die Karte ───── */
   console.log("\n── Die Karte ──");
