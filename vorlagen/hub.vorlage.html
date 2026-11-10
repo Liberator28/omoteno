@@ -14928,7 +14928,9 @@ const BILD_BEREIT = new Set();
 const BILD_HALT = new Map();
 const edBereit = BILD_BEREIT;
 function edFotoUrl(g){ return g ? (g.bf ? g.bf : g.bild ? bildFuer(g, false) : "") : ""; }
+let nurProbebau = false;   /* bilderStufe1() baut Seiten nur als Text: dabei nichts nebenher laden (die großen Fotos kommen in Stufe 2) */
 function edVorladen(von, bis){
+  if(nurProbebau) return;
   for(let i = von; i <= bis && i < edStapel.length; i++){
     const u = edFotoUrl(findeGericht(edStapel[i]));
     if(!u || edBereit.has(u)) continue;
@@ -21727,8 +21729,10 @@ function bildAdressen(html){
    was karteSeite am body festhält (Kartenstil, Beschreibung), wird danach zurückgestellt. */
 function bilderStufe1(){
   const html = [], b = document.body.dataset, ks = b.kartenstil, bs = b.beschreibung;
+  nurProbebau = true;
   try{ html.push(start()); }catch(e){}
   alleKarten().forEach(([id]) => { if(SEITEN[id]) try{ html.push(SEITEN[id]()); }catch(e){} });
+  nurProbebau = false;
   if(ks === undefined) delete b.kartenstil; else b.kartenstil = ks;
   if(bs === undefined) delete b.beschreibung; else b.beschreibung = bs;
   const urls = bildAdressen(html.join(""));

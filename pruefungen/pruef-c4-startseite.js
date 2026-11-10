@@ -1,12 +1,13 @@
 /* ═══════════════════════════════════════════════════════════════════
    PRÜFUNG · Gast-Hub gestalten · Startseite, Block C4 (02.11.)
-   Aufbau, Kacheln, Banner-Rad, Willkommen-Animation — je drei neue Funktionen.
+   Aufbau, Kacheln, Banner-Rad — je drei neue Funktionen (die Willkommen-Animation ist seit 10.11. durch den
+   Ladeschirm ersetzt, siehe pruef-ladeschirm.js).
 
      NODE_PATH=$(npm root -g) node pruefungen/pruef-c4-startseite.js   (braucht dist/)
      ADMIN_DATEI=… / HUB_DIST=… für Gegenbeweise auf Kopien, HUB_BASIS=… (dist des alten Stands) für den Bytevergleich
 
    Keine Migration: Alles lebt in hub_bloecke (Textblock von/bis), hub_kacheln (neuBis, zeigenAb), hub_banner (von, bis)
-   und hub_stil (bannerTakt, ladeMix, ladeAbend). Die Uhr steht fest (§8.1j); „heute“ ist der 10.10.2026.
+   und hub_stil (bannerTakt; „lade“ steht in den Proben nur noch als fremder Schlüssel, der beim Zusammenführen bleibt). Die Uhr steht fest (§8.1j); „heute“ ist der 10.10.2026.
    Hub: ohne neue Felder wie der alte Stand (HUB_BASIS), ungültige Tage/Werte zeigen wie ohne; Zeitraum mit
    Grenztagen einschließlich; „Neu“-Plakette bis zum Tag und lesbar; Kachel ruht bis zum Tag davor; Banner nur in
    seiner Laufzeit; Takt blättert, hält bei Berührung dauerhaft, nicht außer Sicht, nicht bei reduzierter Bewegung,
@@ -63,10 +64,10 @@ const stand = p => p.evaluate(() => ({ inhalt: document.getElementById("inhalt")
     const bSchlecht = bGut.map(x => Object.assign({}, x, { von: "2026-13-01", bis: "10.10.2026" }));
     const blockSchlecht = [{ id: "eigen-ab12", titel: "Herbstwoche", text: "Kürbis überall.", von: "2026-1-1", bis: 20261231 }];
     const b = await auf({ hubKacheln: kSchlecht, banner: bSchlecht, bloecke: blockSchlecht,
-      hubstil: { bannerTakt: "5", ladeMix: "cafe", ladeAbend: "__proto__" } });
-    const s2 = await stand(b.p); const z = await b.p.evaluate(() => [bannerTakt(), wzMixAus(HUBSTIL).length]); await b.ctx.close();
+      hubstil: { bannerTakt: "5" } });
+    const s2 = await stand(b.p); const z = await b.p.evaluate(() => [bannerTakt()]); await b.ctx.close();
     pruef(s1.inhalt.length > 200 && s1.inhalt === s2.inhalt, "ungültige Tage (31.02., „morgen“, Monat 13, deutsches Datum, Zahl) zeigen wie ohne Feld");
-    pruef(z[0] === 0 && z[1] === 0, "Takt „5“ als Text und Zufall als Zeichenkette gelten nicht", z);
+    pruef(z[0] === 0, "Takt „5“ als Text gilt nicht", z);
   }
 
   console.log("\n══ 2 · Aufbau: Textblock mit Zeitraum ══");
@@ -151,35 +152,7 @@ const stand = p => p.evaluate(() => ({ inhalt: document.getElementById("inhalt")
     pruef(z.r.join() === "0,1", "nach zweimal Neuzeichnen genau ein Schritt in 6 s (ein Takt, nicht drei)", z.r);
   }
 
-  console.log("\n══ 6 · Willkommen: Abend und Zufall ══");
-  {
-    const szene = async (hubstil, zeit, merk) => {
-      const h = await auf({ uhr: uhr(HEUTE, zeit || "13:00:00"), hubstil,
-        initSkript: "try{ sessionStorage.removeItem('omoteno-willkommen'); }catch(e){}" + (merk ? "try{ localStorage.setItem('omoteno-lade-blend', " + JSON.stringify(merk) + "); }catch(e){}" : "") });
-      const r = await h.p.evaluate(() => { const w = document.getElementById("willkommen"), z = document.querySelector("#wkFigur [data-wz]");
-        let m = null; try { m = localStorage.getItem("omoteno-lade-blend"); } catch (e) {}
-        return { offen: !!w && !w.hidden, wz: z ? z.dataset.wz : null, merk: m }; });
-      await h.ctx.close(); return r;
-    };
-    const tag = await szene({ lade: "cafe", ladeAbend: "pizza" });
-    pruef(tag.offen, "Voraussetzung: der Willkommensschirm steht", tag);
-    pruef(tag.wz === "cafe", "tagsüber die Szene für den Tag", tag.wz);
-    const abend = await szene({ lade: "cafe", ladeAbend: "pizza" }, "21:30:00");
-    pruef(abend.wz === "pizza" && abend.merk === "cafe|pizza", "am Abend die Abendszene; gemerkt „Tag|Abend“", abend);
-    const ohne = await szene({ lade: "cafe" }, "21:30:00");
-    pruef(ohne.wz === "cafe" && ohne.merk === "cafe", "ohne Abendszene: auch abends die Szene des Tages, Merkwert wie vorher", ohne);
-    const gesehen = new Set(); let fremd = [];
-    for (let i = 0; i < 10; i++) {
-      const r = await szene({ lade: "cafe", ladeMix: ["sushi", "kurier"] });
-      gesehen.add(r.wz); if (["sushi", "kurier"].indexOf(r.wz) < 0) fremd.push(r.wz);
-      if (["sushi", "kurier"].indexOf(String(r.merk)) < 0) fremd.push("merk:" + r.merk);
-    }
-    pruef(!fremd.length && gesehen.size === 2, "Zufall: zehn Besuche zeigen nur Sushi und Kurier, beide kommen vor; gemerkt wird eine davon", [...gesehen, ...fremd]);
-    const eins = await szene({ lade: "cafe", ladeMix: ["sushi", "__proto__", "sushi"] });
-    pruef(eins.wz === "cafe", "Zufall mit nur einer gültigen Szene gilt nicht → die feste Szene", eins.wz);
-    const merkMix = await szene({ lade: "cafe", ladeMix: ["sushi", "kurier"] }, null, "kurier");
-    pruef(merkMix.wz === "kurier", "die gemerkte Szene des nächsten Besuchs wird gezeigt, wenn sie in der Auswahl ist (kein Sprung)", merkMix.wz);
-  }
+  /* 6 · Willkommen: entfällt seit 10.11. — die Szenen sind durch den Ladeschirm ersetzt (pruef-ladeschirm.js). */
 
   console.log("\n══ 7 · Board ══");
   {
@@ -321,47 +294,13 @@ const stand = p => p.evaluate(() => ({ inhalt: document.getElementById("inhalt")
     const st2 = await p.evaluate(() => (window.__updates.slice().reverse().find(u => u.hub_stil) || {}).hub_stil);
     pruef(st2 && !("bannerTakt" in st2), "„Aus“: der Schlüssel fällt weg", st2 && Object.keys(st2));
 
-    /* Willkommen */
-    pruef(await gruppeZu(p, "#wzGruppe"), "Voraussetzung: Unterseite „Willkommen-Animation“ offen");
-    await p.waitForTimeout(300);
-    const wk = await p.evaluate(() => ({ modus: document.querySelector('#wzModus [aria-checked="true"]').dataset.wahl,
-      abend: document.querySelector('#wzAbend [aria-checked="true"]').dataset.wahl, gesperrt: document.getElementById("wzSichern").disabled,
-      knoepfe: [...document.querySelectorAll("#wzAbend [data-wahl], #wzModus [data-wahl], #wzNochmal")].map(b => Math.round(b.getBoundingClientRect().height)) }));
-    pruef(wk.modus === "" && wk.abend === "" && wk.gesperrt, "gespeicherter Stand: eine Szene, abends wie tagsüber, „Übernehmen“ gesperrt", wk);
-    pruef(wk.knoepfe.length === 13 && wk.knoepfe.every(h => h >= 44), "Knöpfe ≥ 44 px", wk.knoepfe);
-    await p.click("#wzNochmal"); await p.waitForTimeout(800);
-    const vor = await p.evaluate(() => { const w = hvAlle().gestalten.frame.contentWindow; const z = w.document.querySelector("#wkFigur [data-wz]"); if (z) z.__alt = 1; return z ? z.dataset.wz : null; });
-    pruef(vor === "cafe", "„Nochmal abspielen“ zeigt die Szene im Rahmen", vor);
-    await p.click("#wzNochmal"); await p.waitForTimeout(800);
-    const nach = await p.evaluate(() => { const w = hvAlle().gestalten.frame.contentWindow; const z = w.document.querySelector("#wkFigur [data-wz]"); return z ? { wz: z.dataset.wz, alt: !!z.__alt, offen: !w.document.getElementById("willkommen").hidden } : null; });
-    pruef(nach && nach.wz === "cafe" && !nach.alt && nach.offen, "ein zweiter Tipp baut die Szene als NEUE Elemente (Animation von vorn)", nach);
-    await p.click('#wzModus [data-wahl="zufall"]'); await p.waitForTimeout(100);
-    const z1 = await p.evaluate(() => ({ rolle: document.querySelector('.wz-wahl').getAttribute("role"), satz: document.getElementById("wzModusSatz").textContent, gesperrt: document.getElementById("wzSichern").disabled }));
-    pruef(z1.rolle === "checkbox" && /mindestens zwei/.test(z1.satz) && z1.gesperrt, "Zufall: Häkchen, ein Satz verlangt zwei, „Übernehmen“ gesperrt", z1);
-    await p.click('.wz-wahl[data-wzw="sushi"]'); await p.click('#wzAbend [data-wahl="pizza"]'); await p.waitForTimeout(150);
-    pruef(await p.evaluate(() => !document.getElementById("wzSichern").disabled), "zwei angehakt → „Übernehmen“ frei");
-    await p.click("#wzSichern"); await p.waitForTimeout(500);
-    const sw = await p.evaluate(() => (window.__updates.slice().reverse().find(u => u.hub_stil) || {}).hub_stil);
-    pruef(sw && JSON.stringify(sw.ladeMix) === '["cafe","sushi"]' && sw.ladeAbend === "pizza" && sw.lade === "cafe" && sw.fremd2 === "anderes Gerät",
-      "„Übernehmen“: ladeMix, ladeAbend, lade, zusammengeführt", sw);
-    await p.click('#wzModus [data-wahl=""]'); await p.click('#wzAbend [data-wahl=""]'); await p.click("#wzSichern"); await p.waitForTimeout(500);
-    const sw2 = await p.evaluate(() => (window.__updates.slice().reverse().find(u => u.hub_stil) || {}).hub_stil);
-    pruef(sw2 && !("ladeMix" in sw2) && !("ladeAbend" in sw2) && sw2.lade === "cafe", "zurück auf eine Szene: Zufall und Abend fallen aus der Spalte", sw2 && Object.keys(sw2));
     pruef(!fehler.length, "keine Seitenfehler im Board", fehler);
     await ctx.close();
-
-    /* 0 Zeilen */
-    const o = await oeffne(1280, false);
-    await gruppeZu(o.p, "#wzGruppe"); await o.p.waitForTimeout(300);
-    await o.p.click('#wzAbend [data-wahl="sushi"]'); await o.p.click("#wzSichern"); await o.p.waitForTimeout(500);
-    const satz = await o.p.evaluate(() => document.getElementById("wzSatz").textContent);
-    pruef(/Nur der Besitzer/.test(satz), "0 Zeilen → „Nur der Besitzer …“", satz);
-    await o.ctx.close();
 
     /* Breiten, hell und dunkel */
     for (const [breite, farbe] of [[360, "dark"], [360, "light"], [1280, "light"]]) {
       const q = await oeffne(breite, true, farbe);
-      for (const g of ["#gh-aufbau", "#gh-banner", "#wzGruppe"]) {
+      for (const g of ["#gh-aufbau", "#gh-banner"]) {
         await gruppeZu(q.p, g); await q.p.waitForTimeout(250);
         const u = await q.p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
         pruef(u <= 0, breite + " px " + farbe + " " + g + ": kein seitlicher Überlauf", u);

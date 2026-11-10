@@ -200,7 +200,7 @@ const rgb = s => { const m = String(s).match(/[\d.]+/g); if(!m) return null; if(
       pruef(stufe1.length >= 10, "Voraussetzung: ≥ 10 Bilder der Stufe 1 angefragt", stufe1.length);
       pruef(stufe1.every(b => b.ende && b.ende <= zuNode), "jedes Bild der Stufe 1 war beantwortet, bevor der Schirm zuging",
         stufe1.filter(b => !b.ende || b.ende > zuNode).map(b => b.u.split("/").pop()));
-      pruef(!vorZu.some(b => /-q1080\./.test(b.u)), "große Fotos (Stufe 2) erst nach dem Schließen", vorZu.filter(b => /-q1080/.test(b.u)).length);
+      pruef(!vorZu.some(b => /-q1080\./.test(b.u)), "große Fotos (Stufe 2) erst nach dem Schließen", vorZu.filter(b => /-q1080/.test(b.u)).map(b => b.u.split("/").pop()));
       const verlauf = await p.evaluate(() => window.__bilder.filter(x => x.p !== null).map(x => x.p));
       const faellt = verlauf.some((x, i) => i && x < verlauf[i - 1] - 1e-6);
       pruef(verlauf.length > 20 && !faellt, "der Name wächst stetig (nie zurück)", { bilder: verlauf.length });
@@ -232,7 +232,8 @@ const rgb = s => { const m = String(s).match(/[\d.]+/g); if(!m) return null; if(
       const { ctx, p } = await oeffne(br, { haus: "chocolamour" });
       await bisZu(p, 12000);
       const z = await p.evaluate(() => ({ zu: window.__zu, erst: window.__bilder[0] && window.__bilder[0].t }));
-      pruef(z.zu - z.erst >= 1500, "schnelles Netz: der Name schreibt trotzdem ruhig (≥ 1,5 s ab dem ersten Bild)", Math.round(z.zu - z.erst) + " ms");
+      /* Schreibkurve 1,8 s + Ausblenden 0,46 s; ohne Mindestdauer ging er beim Gegenbeweis nach 1,4 s zu (Laden + Ausblenden). */
+      pruef(z.zu - z.erst >= 1900, "schnelles Netz: der Name schreibt trotzdem ruhig (≥ 1,8 s Schreiben + Ausblenden)", Math.round(z.zu - z.erst) + " ms");
       const uebergang = await p.evaluate(() => { const s = document.createElement("div"); s.className = "willkommen"; document.body.appendChild(s);
         const t = getComputedStyle(s).transitionProperty; s.remove();
         const b = document.createElement("div"); b.className = "lade-buehne"; document.body.appendChild(b); const t2 = getComputedStyle(b).transitionProperty; b.remove();
@@ -332,6 +333,9 @@ const rgb = s => { const m = String(s).match(/[\d.]+/g); if(!m) return null; if(
       const { ctx, p, fehler, bilder, stand } = await oeffne(br, { haus: "chocolamour", schon: true, hash: "#/speisekarte" });
       await bisZu(p, 4000);
       await p.waitForTimeout(600);
+      /* Ohne den Scroll-Anker des Browsers (Safari hat keinen): Die Rolllage muss liveAnwenden() selbst halten. Mit ihm
+         blieb der Gegenbeweis „Anker weg“ grün — Chromium hielt die Lage allein (§8.1g E: zwei Gürtel). */
+      await p.addStyleTag({ content: "html,body{overflow-anchor:none}" });
       await p.evaluate(() => window.scrollTo(0, 900));
       await p.waitForTimeout(800);
       /* Vorher festhalten: Knoten, Anker im Bild, Film in einem Chip. */
@@ -377,7 +381,7 @@ const rgb = s => { const m = String(s).match(/[\d.]+/g); if(!m) return null; if(
       pruef(nach.neu && /99,00/.test(nach.preis || "") && !nach.weg && nach.n === vorher.n, "die Änderung ist da: neuer Preis, neues Gericht, eines weg", nach);
       pruef(nach.gleich === vorher.n - 1, "jedes unveränderte Gericht ist DASSELBE Element (§4.3)", { gleich: nach.gleich, vorher: vorher.n });
       pruef(nach.minDeck === 1, "die Seite wird nie ausgeblendet (Deckkraft von #inhalt in jedem Bild 1)", nach.minDeck);
-      pruef(nach.anker !== null && Math.abs(nach.anker) <= 1 && nach.y > vorher.y, "die Rolllage hält: das Gericht im Bild bleibt an seiner Stelle, obwohl oben eines dazukam",
+      pruef(nach.anker !== null && Math.abs(nach.anker) <= 1 && nach.y > vorher.y, "die Rolllage hält (ohne Scroll-Anker des Browsers): das Gericht im Bild bleibt an seiner Stelle, obwohl oben eines dazukam",
         { anker: nach.anker, y: [vorher.y, nach.y] });
       pruef(nach.img && nach.img.c && nach.img.o === "1", "das Foto des neuen Gerichts steht sofort fertig da", nach.img);
       pruef(nach.bildFertig !== null && nach.eingefuegt !== undefined && nach.bildFertig <= nach.eingefuegt, "sein Bild war geladen, BEVOR das Gericht erschien",
