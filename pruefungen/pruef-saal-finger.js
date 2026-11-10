@@ -59,6 +59,9 @@ async function neu(br, breite, hoehe, extra){
   await p.waitForTimeout(700);
   await p.evaluate(() => { document.getElementById("tor").hidden = true; demoStarten(); const sc = document.getElementById("scharf"); if(sc) sc.hidden = true; tafelZeigen("reservierungen"); });
   await p.waitForTimeout(400);
+  /* Bis 10.11. stand im Vorführhaus ein Küchenblock im Haupt-Raum; seither ist die Küche dort ein eigener Raum (pruef-saal-plan.js). Diese Prüfung misst den Küchenblock — er wird weiter unterstützt — und stellt den alten Stand selbst ein. */
+  await p.evaluate(() => { const alt = { zonen: ["Haupt-Raum", "Terrasse"], stufen: {}, raeume: [{ b: 12, t: 9, x: null, y: null, theken: [{ x: 2.5, y: 7.6, b: 7, t: 0.8 }], kueche: { x: 0.2, y: 0.2, b: 1.4, t: 1.5 } }, { b: 8, t: 5, x: null, y: null, theken: [] }] };
+    SAAL.einst = alt; SAAL.konfig = saalKonfig(alt); SAAL.sig = ""; saalZeichnen(); });
   await p.evaluate(() => {
     /* EIGENE Projektion (zweite Quelle): Welt (m) ↔ Bildschirm */
     window.__bild = (x, y, z) => { const r = document.getElementById("spBuehne").getBoundingClientRect(), c = SAAL.kamera;
@@ -102,7 +105,7 @@ async function fahren(br, breite, hoehe, finger){
   const cdp = finger ? await ctx.newCDPSession(p) : null;
   /* 1 · ohne Einrichten nichts zum Ziehen */
   pruef(await p.evaluate(() => !document.querySelector("#spSvg [data-sp-griff],#spSvg [data-sp-ding]") && !!document.querySelector("#spSvg .sp-k-kueche")), name + ": ohne Einrichten keine Griffe und keine ziehbaren Körper (Voraussetzung: die Küche ist gemalt)");
-  await p.click('[data-sp-wz="einrichten"]'); await p.click('[data-sp-tab="masse"]');
+  await p.click('[data-sp-wz="einrichten"]'); await p.click('[data-sp-wz="ansicht"]'); /* 10.11.: Einrichten beginnt von oben — diese Prüfung misst im 3D-Bild */ await p.click('[data-sp-tab="masse"]');
   await planZeigen(p); await p.waitForTimeout(150);
   const blatt = await p.evaluate(() => { const d = document.querySelector("#spEdit [data-sp-genau]"), s = d && d.querySelector("summary");
     return { da: !!d, offen: d && d.open, felderSichtbar: [...document.querySelectorAll("#spEdit input[data-sp-kf],#spEdit input[data-sp-rm]")].filter(i => i.checkVisibility({ contentVisibilityAuto: true, opacityProperty: true, visibilityProperty: true })).length,
@@ -155,7 +158,7 @@ async function fahren(br, breite, hoehe, finger){
     const reiter = await p.evaluate(() => [...document.querySelectorAll(".sp-tabs .aw-seg")].map(b => b.textContent).join("|"));
     const alle = texte.join(" ") + " " + await p.evaluate(() => document.getElementById("spZeile").textContent);
     const alt = ["Theke / Bar", "Gebäudeumrandung", "Genaue Maße", "Lage im Gebäude", "Der Pass", "Stufe 2 ab", "Stufe 3 ab", "Wann leuchtet", "Ziehen verschiebt"].filter(w => alle.includes(w));
-    pruef(reiter === "Tische|Bereiche|Theke & Küche|Signale", name + ": S3/S4 — Reiter „Tische · Bereiche · Theke & Küche · Signale“", reiter);
+    pruef(reiter === "Tische|Räume|Einbauten|Signale", name + ": S3/S4 — Reiter „Tische · Räume · Einbauten · Signale“ (seit 10.11.)", reiter);
     pruef(/\d+(,\d)? × \d+(,\d)? m/.test(texte[1]) && /Wo liegt dieser Bereich\?/.test(texte[1]) && /Meter vom linken Rand/.test(texte[1]), name + ": S3/S7 — die Raumgröße steht beim Bereich, „Wo liegt dieser Bereich?“");
     pruef(/Durchreiche/.test(texte[2]) && /＋ Theke dazu|Theke 1/.test(texte[2]) && /Deutlicher ab/.test(texte[3]) && /Dringend ab/.test(texte[3]) && /aufmerksam macht/.test(texte[3]),
       name + ": S4/S8/S9 — „Durchreiche“, „Theke dazu“, „Deutlicher ab“, „Dringend ab“");
@@ -373,7 +376,7 @@ async function fahren(br, breite, hoehe, finger){
     const bf = bodenFarbe.match(/\d+/g).map(Number);
     pruef(bf[0] >= bf[2] + 12, "der Boden ist warm (Holz), nicht blaugrau", bodenFarbe);
     /* Im Einrichten (Tische) kein Stand, im Reiter „Stufen“ die Vorschau */
-    await p.click('[data-sp-wz="einrichten"]');
+    await p.click('[data-sp-wz="einrichten"]'); await p.click('[data-sp-wz="ansicht"]'); /* 10.11.: Einrichten beginnt von oben — diese Prüfung misst im 3D-Bild */
     const ruhig = await p.evaluate(() => document.querySelectorAll("#spSvg .sp-glow, #spSvg .sp-abz").length);
     await p.click('[data-sp-tab="stufen"]');
     const vorschau = await p.evaluate(() => document.querySelectorAll("#spSvg .sp-glow").length);

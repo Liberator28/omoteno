@@ -114,3 +114,29 @@ kein INSERT/UPDATE-Recht auf die Tabelle (§2.3f). anon: nichts.
 - Reservierungen haben weiterhin keinen Tisch.
 - Der 30-s-Takt (nur bei sichtbarem Tab) ist nicht gemessen.
 - Kopfloses Chromium, kein Gerät.
+
+## Draufsicht, Küche als eigener Raum, Türen und Wände (10.11.)
+
+Anlass (Bildschirmfoto): Die Küche (4 × 3 m) stand mitten im „Haupt-Raum“. Wunsch: „Die Küche sollte auch außerhalb
+der Räume platziert werden können als eigener Raum … so einfach und individuell bedienbar wie möglich.“ Gewählt:
+Einrichten von oben + Bedienen in 3D, Küche als eigener Raum, Türen/Eingang und Wände/Trenner.
+
+| Was | Wo | Wie |
+|---|---|---|
+| Draufsicht / 3D | `SAAL.ansicht`, `saalAnsicht()`, Knopf „2D“ (`data-sp-wz="ansicht"`) | Einrichten beginnt von oben, Bedienen im 3D-Bild; der Knopf schaltet in beiden um (nur für diese Sitzung). EINE Stelle für die Projektion: `saalPlanAn()` in `saalP`/`saalWelt`, `saalKiste`/`saalPlatte` malen von oben nur die Oberseite. Tische, Ring, Raster, Schilder und Kamera brauchen keinen Sonderweg. |
+| Grundriss | `saalUmrissSVG()` | Von oben: Wandlinie 0,15 m um jeden Raum, mit Lücken an den Türen. |
+| Küche als eigener Raum | `saal_einstellungen.daten.kuechenraum` `{x,y,b,t,name,tueren}`, `saalKuechenraum()`, `saalKraumLay()`, `saalKraumSVG()` | Kein Bereich (keine Tische, kein Reiter); Lage leer = rechts neben den Gasträumen; 2–30 m; Name wie ein Bereich (≤ 24, ohne Sonderzeichen); Fliesenboden, Kochzeile an der Wand gegenüber der Tür, Durchreiche an der ersten Tür. Die Linie zu fertigen Gerichten (`saalKraumWegeSVG`) führt in JEDEN Raum. Im Gebäude höchstens EINE Küche: Küchenraum ODER Küchenblock im Raum (bleibt als „offene Küche“ gültig; „In eigenen Raum umwandeln“ behält die Größe). |
+| Türen / Eingang | je Raum `tueren: [{wand h/v/l/r, pos, b, art}]`, `saalTuer()`, `saalTuerSVG()` | 0,6–4 m, ganz auf der Wand (geklemmt); höchstens 4 je Raum, 2 an der Küche. Von oben Türblatt + Schwung (ab 1,5 m zwei Flügel), im 3D-Bild eine Schwelle; „Eingang“ mit Matte und Wort. Ziehen am Körper: sie rastet an der NÄCHSTEN Wand ein (10 cm); Punkt = Breite; ↻ = nächste Wand im Uhrzeigersinn. |
+| Wände / Trenner | je Raum `waende: [{x,y,l,a x/y}]`, `saalWand()`, `saalWandSVG()` | Gerade, 0,3–60 m, im Raum geklemmt, höchstens 4 je Raum; im 3D-Bild 0,15 m dick und 1,1 m hoch (verdeckt keine Tische). Punkt am Ende = Länge, ↻ = quer stellen. |
+| Bedienung | `saalDingReiter()` | Antippen wählt UND öffnet den Reiter: Tisch → Tische, Küche → Räume, Theke/Tür/Wand/offene Küche → Einbauten. Reiter: „Tische · Räume · Einbauten · Signale“ (ids bleiben). Pfeiltasten machen einen Schritt, „R“ dreht. |
+| Speichern | `saalSpeichern()` | Neue Schlüssel nur, wenn es sie gibt (keine leeren Listen) — ohne Küchenraum/Türen/Wände ist die Nutzlast dieselbe wie vorher. Lehnt die alte Funktion ab, steht ein Satz mit `migration-saal-raeume.sql` da. |
+| Server | `datenbank/migration-saal-raeume.sql` (NICHT eingespielt) | `saal_tueren_ok`/`saal_waende_ok` (ohne EXECUTE), `kuechenraum` geprüft, eine Küche, Schranke 7500/8000 Byte. Lokal: `pruefungen/pruef-saalplan-lokal.sh` (143 Zeilen, RK…). |
+
+Prüfung: `pruefungen/pruef-saal-plan.js` (124 Proben; 9 Gegenbeweise G1–G9 auf Kopien, je rot). Die älteren
+Saal-Prüfungen schalten im Einrichten mit dem echten Knopf auf 3D (ihre Umkehr ist isometrisch) und stellen den
+Vorführstand von vor dem 10.11. (Küchenblock im Haupt-Raum) selbst ein — der Block wird weiter unterstützt.
+
+**Ehrliche Grenzen:** Die Migration ist nicht live — live speichert der Saal weder Maße noch Küchenraum, Türen oder
+Wände (die Oberfläche sagt es). Keine Kollisionsprüfung (Räume, Wände, Tische dürfen sich überlappen). Nur gerade
+Wände. Türen schneiden im 3D-Bild keine Wand aus (Gasträume haben dort keine hohen Wände); die Schwelle zeigt die
+Tür. Kopfloses Chromium, kein iPhone.

@@ -15655,9 +15655,10 @@ const SAAL_BREIT_ZEICHEN = "M-5 0H5M-5 0l3 -3M-5 0l3 3M5 0l-3 -3M5 0l-3 3";
 function saalTuerGriffeSVG(r, praefix){
   const z = SAAL_BODEN; let g = "", schild = "";
   r.tueren.forEach((td, j) => {
+    /* Griffe nur an der angetippten Tür — sonst drängen sich an Ecken die Punkte (Foto vom Bau, 390 px). */
     const art = praefix + ":" + j, q = saalTuerGeo(td, r);
-    g += saalGriffSVG(art, saalP(q.x1, q.y1, z), "Breite von Tür " + (j + 1) + " ändern, jetzt " + saalZ(td.b) + " m", SAAL_BREIT_ZEICHEN);
     if(SAAL.ding === art){
+      g += saalGriffSVG(art, saalP(q.x1, q.y1, z), "Breite von Tür " + (j + 1) + " ändern, jetzt " + saalZ(td.b) + " m", SAAL_BREIT_ZEICHEN);
       g += saalGriffSVG("drehen:" + art, saalP(q.x0, q.y0, z), "Tür " + (j + 1) + " an die nächste Wand setzen", SAAL_DREH_ZEICHEN, [-26, -18]);
       if(saalMassZeigen()) schild = saalMassSVG(saalP((q.x0 + q.x1) / 2, (q.y0 + q.y1) / 2, z), (td.art === "eingang" ? "Eingang " : "Tür ") + saalZ(td.b) + " m");
     }
@@ -15746,8 +15747,8 @@ function saalGriffeSVG(r, pl){
   g += saalTuerGriffeSVG(r, "tuer");
   (r.waende || []).forEach((wd, j) => {
     const art = "wand:" + j, ex = r.ox + wd.x + (wd.a === "x" ? wd.l : 0), ey = r.oy + wd.y + (wd.a === "y" ? wd.l : 0);
-    g += saalGriffSVG(art, saalP(ex, ey, z + 1.1), "Länge von Wand " + (j + 1) + " ändern, jetzt " + saalZ(wd.l) + " m", SAAL_BREIT_ZEICHEN);
     if(SAAL.ding === art){
+      g += saalGriffSVG(art, saalP(ex, ey, z + 1.1), "Länge von Wand " + (j + 1) + " ändern, jetzt " + saalZ(wd.l) + " m", SAAL_BREIT_ZEICHEN);
       g += saalGriffSVG("drehen:" + art, saalP(r.ox + wd.x, r.oy + wd.y, z + 1.1), "Wand " + (j + 1) + " quer stellen", SAAL_DREH_ZEICHEN, [-26, -18]);
       if(saalMassZeigen()) schild = saalMassSVG(saalP(r.ox + wd.x + (wd.a === "x" ? wd.l / 2 : 0), r.oy + wd.y + (wd.a === "y" ? wd.l / 2 : 0), z + 1.1), "Wand " + saalZ(wd.l) + " m");
     }
@@ -16777,7 +16778,7 @@ function saalEditZeichnen(){
       '<button type="button" class="knopf leise" data-sp-vorgabe>Vorgabe wiederherstellen</button></div>';
   }
   const html = '<div class="sp-editkopf"><b>Saal einrichten</b></div>' +
-    '<p class="sp-hinweis sp-regel">Antippen wählt · Ziehen verschiebt · runder Punkt ändert die Größe · ↻ dreht</p>' +
+    '<p class="sp-hinweis sp-regel">Antippen wählt · mit dem Finger an den Platz ziehen · runder Punkt: Größe · ↻ dreht</p>' +
     '<div class="aw-segment kbseg sp-tabs" role="tablist" aria-label="Was einrichten" style="grid-template-columns:repeat(4,1fr)">' +
       tabs.map(([id, n, voll]) => '<button type="button" class="aw-seg" role="tab" data-sp-tab="' + id + '" aria-label="' + voll + '" aria-selected="' + (SAAL.editTab === id) + '" aria-checked="' + (SAAL.editTab === id) + '">' + n + '</button>').join("") + '</div>' +
     innen +
@@ -19883,12 +19884,12 @@ const AN_WIKI = [
       "Ein Tipp auf einen Tisch holt dessen Bestellkarten unter den Plan. Lieferungen, Telefonbestellungen und Tische ohne Platz im Plan stehen unter „Außerhalb des Plans“ — nichts wird unsichtbar.",
       "Der Plan ist maßstäblich: Jeder Bereich ist ein Raum in Metern, in Kästchen von 1 × 1 m unterteilt, mit Theke und den Außenwänden des Gebäudes. Mit „Ganzes Gebäude zeigen“ oder durch Herauszoomen sehen Sie alle Bereiche samt ihren Bestellungen; ein Tipp auf einen anderen Raum zoomt dorthin.",
       "Das Lieferauto vor dem Gebäude zählt die offenen Lieferungen. Ein Tipp darauf — oder auf „Lieferungen zeigen“ in der Leiste am Plan — listet alle Lieferungen unter dem Plan auf.",
-      "Reservierungen nehmen Sie mit „Annehmen“ an oder lehnen sie mit „Ablehnen“ ab. Einrichten darf nur der Besitzer, in vier Reitern: Tische (ziehen, Form, Stühle), Bereiche (Name und Größe in Metern, Lage im Gebäude), Theke & Küche und Signale (wann ein Tisch auf sich aufmerksam macht).",
+      "Reservierungen nehmen Sie mit „Annehmen“ an oder lehnen sie mit „Ablehnen“ ab. Einrichten darf nur der Besitzer, in vier Reitern: Tische (ziehen, Form, Stühle), Räume (Name und Größe in Metern, Lage im Gebäude, die Küche als eigener Raum), Einbauten (Theke, Türen, Wände) und Signale (wann ein Tisch auf sich aufmerksam macht). Eingerichtet wird von oben wie auf einem Grundriss; der Knopf „2D“ am Plan schaltet zwischen Draufsicht und 3D-Bild um.",
       "Theke und Küche ziehen Sie im Einrichten mit dem Finger an ihren Platz; der runde Punkt an der vorderen Ecke ändert die Größe von Raum, Theke und Küche, ↻ dreht Theke und Küche um 90 Grad, der Punkt neben einem angetippten Tisch ändert die Zahl der Stühle. Das Maß zeigt der Plan nur beim Ziehen; im Blatt steht es immer. Wer es genau braucht, tippt die Meter unter „Maße genau eingeben“ ein.",
-      "Die Küche zeichnen Sie unter „Theke & Küche“ ein („Küche einzeichnen“). Meldet der Koch im Küchenboard ein Gericht als fertig, steht der Tisch auf „Servieren“ und eine gestrichelte Linie führt von der Durchreiche der Küche dorthin; in der Bestellkarte steht „Bitte servieren“ — mit „Gebracht“ haken Sie es ab.",
+      "Die Küche legen Sie unter „Räume“ als eigenen Raum an („Küche als eigener Raum“) und ziehen sie neben oder zwischen die Gasträume; ihre Durchreiche liegt an ihrer ersten Tür. Türen und den Eingang setzen Sie unter „Einbauten“ („＋ Tür“): Sie rasten an der nächsten Wand ein, „Eingang“ oder „Tür“ wählen Sie in der Zeile. Wände und Trenner („＋ Wand“) gliedern einen Raum. Meldet der Koch im Küchenboard ein Gericht als fertig, steht der Tisch auf „Servieren“ und eine gestrichelte Linie führt von der Durchreiche der Küche dorthin; in der Bestellkarte steht „Bitte servieren“ — mit „Gebracht“ haken Sie es ab.",
       "Wie viele Gäste an einem Tisch sitzen, tragen Sie im Blatt des Tisches mit − und + ein; „Zahlt gerade“ und „Gäste gegangen · Tisch frei“ setzen den Stand. Am Tisch im Plan steht dann z. B. „3/4“, und „still“, wenn am Tisch seit 20 Minuten niemand mehr etwas getan hat. Oben in der Liste stehen die Gäste im Haus und die freien Plätze.",
       "Ist der Saal noch leer, legt „Raum anlegen und Tische verteilen“ einen Raum mit Breite und Tiefe in Metern an und verteilt die Tische im 1 × 1-m-Raster; verschieben Sie sie danach im Editor."],
-    labels:["Am Tisch · jetzt", "Annehmen", "Ablehnen", "Außerhalb des Plans", "Ganzes Gebäude zeigen", "Lieferungen zeigen", "Theke dazu", "Theke & Küche", "Küche einzeichnen", "Drehen", "Maße genau eingeben", "Gebracht", "Saal einrichten", "Zahlt gerade", "Gäste gegangen · Tisch frei", "Raum anlegen und Tische verteilen"], tafel:"reservierungen", tour:"tische" },
+    labels:["Am Tisch · jetzt", "Annehmen", "Ablehnen", "Außerhalb des Plans", "Ganzes Gebäude zeigen", "Lieferungen zeigen", "Theke dazu", "Einbauten", "Küche als eigener Raum", "Offene Küche im Raum", "Tür", "Wand", "Eingang", "Andere Wand", "Quer stellen", "Drehen", "Maße genau eingeben", "Gebracht", "Saal einrichten", "Zahlt gerade", "Gäste gegangen · Tisch frei", "Raum anlegen und Tische verteilen"], tafel:"reservierungen", tour:"tische" },
   { id:"verfuegbar", kapitel:"Tagesgeschäft", titel:"Verfügbar schalten", ort:"Mehr → Verfügbar, oder der Schalter an jedem Gericht in der Karte",
     text:["Ist etwas aus, schalten Sie es hier aus. Der Gast sieht das Gericht dann nicht mehr in der Karte. Am nächsten Morgen wieder einschalten — die Änderung gilt sofort, ohne Speichern. „Alle wieder an“ holt alles auf einmal zurück.",
       "Denselben Schalter gibt es in der Karte an jedem Gericht (Liste und Kacheln). Auch das Team darf ihn bedienen. Ausverkauftes stellen Sie auf „nicht verfügbar“ statt es zu löschen."],

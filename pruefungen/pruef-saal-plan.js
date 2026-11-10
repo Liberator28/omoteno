@@ -325,9 +325,11 @@ const konfig = p => p.evaluate(() => JSON.parse(JSON.stringify(SAAL.konfigEntwur
     await stelleDb(p);
     await p.click('[data-sp-wz="einrichten"]');
     pruef(await p.evaluate(() => SAAL.editTab === "tische"), "Voraussetzung: Reiter „Tische“ offen");
+    pruef(await p.evaluate(() => document.querySelectorAll('#spSvg [data-sp-griff^="tuer:"], #spSvg [data-sp-griff^="wand:"], #spSvg [data-sp-griff^="kraumtuer:"]').length === 0), "ohne Auswahl keine Griffe an Türen und Wänden (an Ecken drängten sich sonst die Punkte)");
     const tuer = await mitte(p, '#spSvg [data-sp-ding="tuer:0"] .sp-tuerflaeche');
     await p.mouse.click(tuer.x, tuer.y); await p.waitForTimeout(80);
     pruef(await p.evaluate(() => SAAL.editTab === "masse" && SAAL.ding === "tuer:0" && !!document.querySelector("#spEdit .sp-dingzeile.an")), "Tipp auf eine Tür: gewählt, Reiter „Einbauten“ offen, ihre Zeile hervorgehoben");
+    pruef(await p.evaluate(() => [...document.querySelectorAll('#spSvg [data-sp-griff^="tuer:"], #spSvg [data-sp-griff^="wand:"], #spSvg [data-sp-griff^="drehen:tuer:"]')].map(g => g.dataset.spGriff).sort().join()) === "drehen:tuer:0,tuer:0", "… und genau ihre Griffe erscheinen (Breite, ↻)");
     await p.evaluate(() => saalGebaeudeZeigen(false)); await p.waitForTimeout(60);
     const kr = await p.evaluate(() => { const kl = saalKraumLay(); return window.__bild(kl.ox + kl.b - 0.5, kl.oy + kl.t - 0.3); });
     await p.mouse.click(kr.x, kr.y); await p.waitForTimeout(80);

@@ -40,6 +40,9 @@ async function neu(br, breite, hoehe, extra){
   await p.waitForTimeout(700);
   await p.evaluate(() => { document.getElementById("tor").hidden = true; demoStarten(); const sc = document.getElementById("scharf"); if(sc) sc.hidden = true; tafelZeigen("reservierungen"); });
   await p.waitForTimeout(400);
+  /* Bis 10.11. stand im Vorführhaus ein Küchenblock im Haupt-Raum; seither ist die Küche dort ein eigener Raum (pruef-saal-plan.js). Diese Prüfung misst den Küchenblock — er wird weiter unterstützt — und stellt den alten Stand selbst ein. */
+  await p.evaluate(() => { const alt = { zonen: ["Haupt-Raum", "Terrasse"], stufen: {}, raeume: [{ b: 12, t: 9, x: null, y: null, theken: [{ x: 2.5, y: 7.6, b: 7, t: 0.8 }], kueche: { x: 0.2, y: 0.2, b: 1.4, t: 1.5 } }, { b: 8, t: 5, x: null, y: null, theken: [] }] };
+    SAAL.einst = alt; SAAL.konfig = saalKonfig(alt); SAAL.sig = ""; saalZeichnen(); });
   return { ctx, p, pf };
 }
 /* Gestellte Lage: feste Uhr, feste Bestellungen (§8.1j). */
@@ -339,7 +342,7 @@ const mitte = (p, sel) => p.evaluate(s => { const r = document.querySelector(s).
     const sperre = await p.evaluate(() => { saalEinrichten(true); return SAAL.edit; });
     pruef(sperre === false, "und kommt auch über die Funktion nicht hinein");
     await p.evaluate(() => { ROLLE = "inhaber"; saalZeichnen(); });
-    await p.click('[data-sp-wz="einrichten"]');
+    await p.click('[data-sp-wz="einrichten"]'); await p.click('[data-sp-wz="ansicht"]'); /* 10.11.: Einrichten beginnt von oben — diese Prüfung misst im 3D-Bild */
     await p.waitForTimeout(250);
     pruef(await p.evaluate(() => !document.getElementById("spEdit").hidden), "Einrichten öffnet das Blatt");
     const frei = await p.evaluate(() => [...document.querySelectorAll("[data-sp-setzen]")].map(b => b.textContent));
@@ -382,7 +385,7 @@ const mitte = (p, sel) => p.evaluate(s => { const r = document.querySelector(s).
         const o = { eq: (k, v) => { q.filter.push(k + "=" + v); return o; }, select: () => { window.__gesendet.push({ tab, daten: q.daten, filter: q.filter.slice() }); return Promise.resolve(antwort); } };
         return o; } });
       db = { from: tab => kette(tab) };
-      saalEinrichten(true);
+      saalEinrichten(true); saalAnsicht("3d");
       SAAL.entwurf.get("demo-t12").x = 30; SAAL.entwurf.get("demo-t12").y = 30; SAAL.entwurf.get("demo-t12").form = "eckig"; SAAL.entwurf.get("demo-t12").plaetze = 4;
       SAAL.entwurf.get("demo-t1").x = null; SAAL.entwurf.get("demo-t1").y = null;
       saalNeuBauen();
@@ -402,7 +405,7 @@ const mitte = (p, sel) => p.evaluate(s => { const r = document.querySelector(s).
     const leer = await c2.p.evaluate(async () => {
       demo = false; betriebId = "b-1";
       db = { from: () => ({ update: () => { const o = { eq: () => o, select: () => Promise.resolve({ data: [], error: null }) }; return o; } }) };
-      saalEinrichten(true); SAAL.entwurf.get("demo-t12").x = 30; SAAL.entwurf.get("demo-t12").y = 30; SAAL.entwurf.get("demo-t12").form = "rund"; SAAL.entwurf.get("demo-t12").plaetze = 4; saalNeuBauen();
+      saalEinrichten(true); saalAnsicht("3d"); SAAL.entwurf.get("demo-t12").x = 30; SAAL.entwurf.get("demo-t12").y = 30; SAAL.entwurf.get("demo-t12").form = "rund"; SAAL.entwurf.get("demo-t12").plaetze = 4; saalNeuBauen();
       await saalSpeichern();
       return { edit: SAAL.edit, meld: document.getElementById("spEditMeldung").textContent, lokal: SAAL.tische.find(t => t.id === "demo-t12").x };
     });
@@ -440,7 +443,7 @@ const mitte = (p, sel) => p.evaluate(s => { const r = document.querySelector(s).
     const kontrast = (a, b) => { const l = h => { const c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(v => v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4)); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; }; const x = l(a), y = l(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
     const badge = nr => p.evaluate(n => { const g = document.querySelector('#spSvg [data-sp-tisch="demo-t' + n + '"]'); const c = g && g.querySelector(".sp-abz circle"), w = g && g.querySelector(".sp-abz path"); return g ? { fill: c && c.getAttribute("fill"), glyph: w && w.getAttribute("stroke"), stufe: ((g.querySelector(".sp-glow") || { getAttribute: () => "" }).getAttribute("class").match(/s(\d)/) || [])[1] } : null; }, nr);
     pruef((await badge(4)).stufe === "1", "Voraussetzung: Tisch 4 (Ruf seit 1 Min) steht in Stufe 1");
-    await p.click('[data-sp-wz="einrichten"]');
+    await p.click('[data-sp-wz="einrichten"]'); await p.click('[data-sp-wz="ansicht"]'); /* 10.11.: Einrichten beginnt von oben — diese Prüfung misst im 3D-Bild */
     await p.waitForTimeout(200);
     await p.click('[data-sp-tab="stufen"]');
     const reihen = await p.evaluate(() => [...document.querySelectorAll("#spEdit [data-sp-stufe]")].map(r => r.dataset.spStufe + ":" + r.querySelectorAll("[data-sp-min]").length));
@@ -503,7 +506,7 @@ const mitte = (p, sel) => p.evaluate(s => { const r = document.querySelector(s).
     /* Bereiche: umbenennen, anlegen, entfernen */
     const b = await neu(br, 1440, 900);
     await stelle(b.p);
-    await b.p.click('[data-sp-wz="einrichten"]');
+    await b.p.click('[data-sp-wz="einrichten"]'); await b.p.click('[data-sp-wz="ansicht"]'); /* 10.11.: Einrichten beginnt von oben — diese Prüfung misst im 3D-Bild */
     await b.p.click('[data-sp-tab="bereiche"]');
     await b.p.fill('[data-sp-zname="0"]', "Saal");
     await b.p.dispatchEvent('[data-sp-zname="0"]', "change");

@@ -59,6 +59,9 @@ async function neu(br, breite, hoehe, extra){
   await p.waitForTimeout(700);
   await p.evaluate(() => { document.getElementById("tor").hidden = true; demoStarten(); const sc = document.getElementById("scharf"); if(sc) sc.hidden = true; tafelZeigen("reservierungen"); });
   await p.waitForTimeout(400);
+  /* Bis 10.11. stand im Vorführhaus ein Küchenblock im Haupt-Raum; seither ist die Küche dort ein eigener Raum (pruef-saal-plan.js). Diese Prüfung misst den Küchenblock — er wird weiter unterstützt — und stellt den alten Stand selbst ein. */
+  await p.evaluate(() => { const alt = { zonen: ["Haupt-Raum", "Terrasse"], stufen: {}, raeume: [{ b: 12, t: 9, x: null, y: null, theken: [{ x: 2.5, y: 7.6, b: 7, t: 0.8 }], kueche: { x: 0.2, y: 0.2, b: 1.4, t: 1.5 } }, { b: 8, t: 5, x: null, y: null, theken: [] }] };
+    SAAL.einst = alt; SAAL.konfig = saalKonfig(alt); SAAL.sig = ""; saalZeichnen(); });
   /* Hilfen im Seitenkontext: EIGENE Umkehr der Projektion (zweite Quelle) */
   await p.evaluate(() => {
     window.__welt = (cx, cy, z) => {
@@ -285,9 +288,9 @@ const imBild = (p, sel) => p.evaluate(s => {
              from: () => { const o = { update: () => o, eq: () => o, select: () => Promise.resolve({ data: [{ id: "x" }], error: null }) }; return o; } };
       betriebId = "b-1";
     });
-    await p.click('[data-sp-wz="einrichten"]');
+    await p.click('[data-sp-wz="einrichten"]'); await p.click('[data-sp-wz="ansicht"]'); /* 10.11.: Einrichten beginnt von oben — diese Prüfung misst im 3D-Bild */
     pruef(await p.evaluate(() => !!document.querySelector('[data-sp-tab="masse"]')), "der Reiter „Theke & Küche“ ist da (die id „masse“ bleibt)");
-    pruef(await p.evaluate(() => [...document.querySelectorAll(".sp-tabs .aw-seg")].map(b => b.getAttribute("aria-label")).join("|")) === "Tische|Bereiche und ihre Größe|Theke und Küche|Wann ein Tisch auf sich aufmerksam macht", "vier Reiter in einer Zeile, jeder mit vollem Namen für Vorleser");
+    pruef(await p.evaluate(() => [...document.querySelectorAll(".sp-tabs .aw-seg")].map(b => b.getAttribute("aria-label")).join("|")) === "Tische|Räume, ihre Größe und die Küche|Theke, Türen, Wände|Wann ein Tisch auf sich aufmerksam macht", "vier Reiter in einer Zeile, jeder mit vollem Namen für Vorleser");
     const tabH = await p.evaluate(() => { const l = [...document.querySelectorAll(".sp-tabs .aw-seg")].map(b => b.getBoundingClientRect()); return { h: Math.min(...l.map(r => r.height)), b: Math.min(...l.map(r => r.width)), zeilen: new Set(l.map(r => Math.round(r.top))).size }; });
     pruef(tabH.h >= 44 && tabH.zeilen === 1, "die Reiter sind ≥ 44 px hoch und stehen in einer Zeile", JSON.stringify(tabH));
     const glider = await p.evaluate(() => { const t = document.querySelector(".sp-tabs"); return { w: parseFloat(getComputedStyle(t, "::before").width), gesamt: t.getBoundingClientRect().width }; });
@@ -393,7 +396,7 @@ const imBild = (p, sel) => p.evaluate(s => {
     pruef(pf.length === 0, "kein Seitenfehler im Einrichten", pf.join(" | "));
     /* Speichern: Nutzlast, Gründe */
     await p.click("[data-sp-abbrechen]");
-    await p.click('[data-sp-wz="einrichten"]'); await p.click('[data-sp-tab="bereiche"]'); await genau(p);
+    await p.click('[data-sp-wz="einrichten"]'); await p.click('[data-sp-wz="ansicht"]'); /* 10.11.: Einrichten beginnt von oben — diese Prüfung misst im 3D-Bild */ await p.click('[data-sp-tab="bereiche"]'); await genau(p);
     await p.fill('#spEdit [data-sp-rm="b"]', "14"); await p.fill('#spEdit [data-sp-rm="t"]', "8,5");
     await p.click('[data-sp-tab="masse"]');
     await p.click("[data-sp-theke-neu]");
@@ -438,7 +441,7 @@ const imBild = (p, sel) => p.evaluate(s => {
     });
     const b10 = seitenlaenge(await boden(p, "Haupt-Raum"));
     pruef(nah(b10.b, 10, 0.05) && nah(b10.t, 10, 0.05), "ohne gespeicherte Maße ist jeder Raum 10 × 10 m (Vorgabe, kein Absturz, kein Leerraum)", b10.b.toFixed(2) + " × " + b10.t.toFixed(2));
-    await p.click('[data-sp-wz="einrichten"]'); await p.click('[data-sp-tab="stufen"]');
+    await p.click('[data-sp-wz="einrichten"]'); await p.click('[data-sp-wz="ansicht"]'); /* 10.11.: Einrichten beginnt von oben — diese Prüfung misst im 3D-Bild */ await p.click('[data-sp-tab="stufen"]');
     await p.evaluate(() => { const f = document.querySelector('[data-sp-farbe="ruf"]'); f.value = "#00c8ff"; f.dispatchEvent(new Event("input", { bubbles: true })); });
     await p.click("[data-sp-speichern]"); await p.waitForTimeout(250);
     const a = await p.evaluate(() => window.__rpc[0]);

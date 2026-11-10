@@ -281,11 +281,15 @@ function quellenAbgleich(){
 
     await seite.click('#bestellAnsicht [data-ansicht="alle"]');
     await seite.waitForTimeout(300);
-    const zurueck = await seite.evaluate(() =>
-      [...document.querySelectorAll("#karten [data-quelle]")].map(k => k.dataset.quelle).sort());
-    pruef(zurueck.length === 2 && zurueck.join(",") === "lieferung,tisch",
+    /* Das Vorführhaus schiebt nach 9 s eine Telefonbestellung ein (demoStarten). Unter Last ist die Prüfung bis hierher
+       langsamer als 9 s — dann steht sie zu Recht mit da (gefunden 10.11. im Lauf mit elf Prüfungen zugleich, §8.1j). Die
+       Erwartung kommt deshalb aus den Daten (zweite Quelle), nicht aus der Uhr. */
+    const zurueck = await seite.evaluate(() => ({ q: [...document.querySelectorAll("#karten [data-quelle]")].map(k => k.dataset.quelle).sort(),
+      telefon: bestellungen.some(b => b.id === "demo-neu") }));
+    const erwartet = ["lieferung", "tisch"].concat(zurueck.telefon ? ["telefon"] : []).sort().join(",");
+    pruef(zurueck.q.join(",") === erwartet,
       "„Alle“ zeigt wieder alle Quellen — die offene Lieferung steht mit darin",
-      zurueck.join(",") || "leer");
+      zurueck.q.join(",") + (zurueck.telefon ? " (die Telefonbestellung des Vorführhauses ist schon da)" : ""));
     const zahlUnterAlle = await seite.evaluate(() => { const z = document.getElementById("lieferZahl");
       return z && !z.hidden && z.offsetParent !== null ? z.textContent : "unsichtbar"; });
     pruef(zahlUnterAlle === "1", "auch unter „Alle“ zeigt der Umschalter die Zahl offener Lieferungen", zahlUnterAlle);
