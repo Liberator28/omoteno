@@ -26,7 +26,7 @@ const fs = require("fs");
 const path = require("path");
 /* Der ausgelieferte Ordner liegt in der Wurzel, nicht neben
    diesem Skript. */
-const WURZEL = path.join(__dirname, "..", "oeffentlich");
+const WURZEL = process.env.PUSH_WURZEL || path.join(__dirname, "..", "oeffentlich");
 if(!fs.existsSync(path.join(WURZEL, "sw.js"))){
   console.error("oeffentlich/sw.js fehlt. Erst „node erzeuger/bauen.js\" laufen lassen.");
   process.exit(1);
@@ -101,6 +101,54 @@ server.listen(8901, async () => {
       ok(/Dubai/.test(gemeldet[0].o.body || ""),
         "und den Positionen im Text", (gemeldet[0].o.body||"").split("\n")[0]);
     }
+  }
+
+  /* 4 · Antippen der Meldung (10.11.): Vom Nutzer gemeldet — „manchmal“ landete ein Tipp auf der Landingpage.
+     „melden“ schickte url:"/" mit; ohne offenes Board öffnete openWindow("/") die Startseite des Ordners. Gestellt
+     werden die Fenster (clients.matchAll) und das Öffnen (openWindow); gemessen, wohin es geht. */
+  const melden = fs.readFileSync(path.join(__dirname, "..", "supabase", "functions", "melden", "index.ts"), "utf8");
+  const meldenUrl = (melden.match(/url:\s*"([^"]*)"/) || [])[1];
+  ok(meldenUrl === "/admin.html", "„melden“ schickt das Board als Ziel, nicht „/“", meldenUrl);
+  const sw2 = ctx.serviceWorkers()[0];
+  if(sw2){
+    const faelle = [
+      { url:"/",                          fenster:[],                                          soll:{ auf:"http://localhost:8901/admin.html" } },
+      { url:undefined,                    fenster:[],                                          soll:{ auf:"http://localhost:8901/admin.html" } },
+      { url:"https://fremd.example/x",    fenster:[],                                          soll:{ auf:"http://localhost:8901/admin.html" } },
+      { url:"javascript:alert(1)",        fenster:[],                                          soll:{ auf:"http://localhost:8901/admin.html" } },
+      { url:"/kueche",                    fenster:[],                                          soll:{ auf:"http://localhost:8901/kueche" } },
+      { url:"/admin",                     fenster:[],                                          soll:{ auf:"http://localhost:8901/admin" } },
+      { url:"/",                          fenster:["http://localhost:8901/"],                  soll:{ auf:"http://localhost:8901/admin.html" } },
+      { url:"/",                          fenster:["http://localhost:8901/", "http://localhost:8901/admin"], soll:{ fokus:"http://localhost:8901/admin" } },
+      { url:"/admin.html",                fenster:["http://localhost:8901/kueche.html"],       soll:{ fokus:"http://localhost:8901/kueche.html" } }
+    ];
+    for(const fa of faelle){
+      const r = await sw2.evaluate(async fa => {
+        const echtMatch = self.clients.matchAll.bind(self.clients), echtOpen = self.clients.openWindow.bind(self.clients);
+        const spur = { auf:null, fokus:null };
+        self.clients.matchAll = async () => fa.fenster.map(u => ({ url:u, focus:async () => { spur.fokus = u; } }));
+        self.clients.openWindow = async u => { spur.auf = u; return null; };
+        const e = new Event("notificationclick");
+        e.notification = { data: fa.url === undefined ? {} : { url:fa.url }, close(){} };
+        let warten = Promise.resolve(); e.waitUntil = pr => { warten = pr; };
+        self.dispatchEvent(e);
+        await warten;
+        self.clients.matchAll = echtMatch; self.clients.openWindow = echtOpen;
+        return spur;
+      }, fa);
+      const gut = fa.soll.auf ? r.auf === fa.soll.auf && !r.fokus : r.fokus === fa.soll.fokus && !r.auf;
+      ok(gut, "Tipp (Ziel " + JSON.stringify(fa.url) + ", offen: " + (fa.fenster.join(", ") || "nichts") + ") → " + (fa.soll.auf ? "öffnet " + fa.soll.auf : "holt " + fa.soll.fokus + " nach vorn"), JSON.stringify(r));
+    }
+    const ziel = await sw2.evaluate(async () => {
+      const nachricht = { id:"x", quelle:"bestellung", titel:"T", text:"", url:"/" };
+      let o = null; const echt = self.registration.showNotification.bind(self.registration);
+      self.registration.showNotification = (t, opt) => { o = opt; return Promise.resolve(); };
+      const e = new Event("push"); e.data = { json: () => nachricht, text: () => "" }; e.waitUntil = pr => pr;
+      self.dispatchEvent(e); await new Promise(r => setTimeout(r, 60));
+      self.registration.showNotification = echt;
+      return o && o.data && o.data.url;
+    });
+    ok(ziel === "http://localhost:8901/admin.html", "auch eine alte Nachricht mit url:\"/\" trägt das Board als Ziel", ziel);
   }
 
   const echt = kons.filter(z => !/net::ERR|Failed to load/i.test(z));
