@@ -16,6 +16,15 @@
      · Laden ohne Geste ist kein Schritt; Handlungen (Projekte, Zugriffsrechte …) haben kein Rückgängig;
      · Speichern oben schreibt wirklich und zeigt den Satz der Gruppe oben;
      · Symbol ≥ 3:1, Schrift im Knopf ≥ 4,5:1 hell und dunkel.
+   10.11. (Foto vom Nutzer: „passt nicht immer dort oben … markanteres Design, dünne Outline“): vorher 44-px-Kreise mit
+   −12 px Rand — sie füllten den Kopf bis an seine Unterkante, Speichern war gesperrt eine ausgewaschene Messingfläche.
+   Dazu jetzt, in jeder Unterseite, bei 360/1280 px und bei „Große Schrift“ 160 %:
+     · sichtbarer Kreis 34–38 px, beide gleich groß und auf einer Höhe, Outline 1–2 px, keine Deckkraft unter 0,6;
+     · ≥ 3 px Luft nach oben (Kopf) und unten (Ende der Kopfzeile samt Abstand) — nichts stößt an den Rand;
+     · die TIPPFLÄCHE ist ≥ 44 px (::after), und ein Tipp an jedem ihrer vier Ränder trifft den Knopf;
+     · nichts überdeckt Betriebsname oder Statuspunkt;
+     · Outline und Symbol ≥ 3:1 gegen den gemischten Grund des Kopfs (hell/dunkel, zu und mit Änderung), Speichern mit
+       Änderung in Messing, zu nicht.
    ═══════════════════════════════════════════════════════════════════ */
 const { chromium } = require("playwright");
 const fs = require("fs");
@@ -38,13 +47,13 @@ const kontrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y
 (async () => {
   const browser = await chromium.launch();
   const STIL = { karte: "buehne", emoji: true, fremd: { a: 1 } };
-  const oeffne = async (breite, hell, rolle) => {
+  const oeffne = async (breite, hell, rolle, skala) => {
     const ctx = await browser.newContext({ viewport: { width: breite, height: 900 }, colorScheme: hell ? "light" : "dark" });
     const p = await ctx.newPage();
     const fehler = [];
     p.on("pageerror", e => fehler.push(String(e).slice(0, 160)));
-    await p.addInitScript(([b, h]) => { window.HUB_VORSCHAU_BASIS = b; Element.prototype.requestFullscreen = function () { return Promise.resolve(); };
-      try { localStorage.setItem("omoteno-einstellungen", JSON.stringify({ licht: h ? "hell" : "dunkel" })); } catch (e) {} }, [BASIS, !!hell]);
+    await p.addInitScript(([b, h, sk]) => { window.HUB_VORSCHAU_BASIS = b; Element.prototype.requestFullscreen = function () { return Promise.resolve(); };
+      try { localStorage.setItem("omoteno-einstellungen", JSON.stringify(Object.assign({ licht: h ? "hell" : "dunkel" }, sk ? { skala: sk } : {}))); } catch (e) {} }, [BASIS, !!hell, skala || 0]);
     await p.route("**/*", r => {
       const u = r.request().url();
       if (u.startsWith("file://")) return r.continue();
@@ -97,15 +106,29 @@ const kontrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y
     const ort = document.getElementById("ruekOrt"), k = ort.querySelector("button"), s = document.getElementById("ruekSofort");
     const sp = k || s, kopf = document.querySelector("header"), zeile = document.querySelector(".kopfzeile");
     const r = el => { const b = el.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom, w: b.width, h: b.height }; };
+    /* Tippfläche: das ::after liegt im Polsterkasten (innerhalb des Rands) und ragt um −inset darüber hinaus. */
+    const tipp = el => { const b = el.getBoundingClientRect(), cs = getComputedStyle(el), a = getComputedStyle(el, "::after");
+      const rand = parseFloat(cs.borderTopWidth) || 0, ins = a.content && a.content !== "none" && a.position === "absolute" ? -(parseFloat(a.top) || 0) : 0;
+      const box = { l: b.left + rand - ins, r: b.right - rand + ins, t: b.top + rand - ins, b: b.bottom - rand + ins };
+      box.w = box.r - box.l; box.h = box.b - box.t;
+      const trifft = [[box.l + 1, (box.t + box.b) / 2], [box.r - 1, (box.t + box.b) / 2], [(box.l + box.r) / 2, box.t + 1], [(box.l + box.r) / 2, box.b - 1]]
+        .every(([x, y]) => { const e = document.elementFromPoint(x, y); return !!e && (e === el || el.contains(e)); });
+      return { w: box.w, h: box.h, trifft, rand, deck: Math.min(+cs.opacity, +getComputedStyle(l).opacity) };
+    };
+    const zr = zeile.getBoundingClientRect(), mb = parseFloat(getComputedStyle(zeile).marginBottom) || 0;
+    const nicht = ["betriebName", "punkt"].map(i => document.getElementById(i)).filter(e => e && e.getClientRects().length).map(r);
     return { sichtbar: !l.hidden && l.getClientRects().length > 0, inKopf: kopf.contains(l), z: r(z), s: r(sp), echt: k ? k.id : null,
+             zt: tipp(z), st: tipp(sp), kopfOben: kopf.getBoundingClientRect().top, zeileUnten: zr.bottom + mb, nicht,
              sofort: !s.hidden, sofortZu: s.disabled, zuZu: z.disabled, zuTitel: z.title, breite: innerWidth,
              zeileH: zeile.getBoundingClientRect().height, ueber: zeile.scrollWidth - zeile.clientWidth, docUeber: document.documentElement.scrollWidth - innerWidth };
   });
   const ohneLeiste = p => p.evaluate(() => document.querySelector(".kopfzeile").getBoundingClientRect().height);
 
   console.log("\n══ 1 · Jede Unterseite beider Reiter: Leiste, Platz, Knopf ══");
-  for (const breite of [360, 1280]) {
-    const { ctx, p, fehler } = await oeffne(breite);
+  for (const [bpx, skala] of [[360], [1280], [390, 1.6]]) {
+    /* 390 px mit „Große Schrift“ 160 %: die Kopfzeile wächst mit der Schrift, die Knöpfe nicht. */
+    const breite = skala ? bpx + " px · Schrift 160 %" : bpx;
+    const { ctx, p, fehler } = await oeffne(bpx, undefined, undefined, skala);
     for (const tafel of ["einstellungen", "startseite"]) {
       await reiter(p, tafel);
       const h0 = await ohneLeiste(p);
@@ -121,7 +144,15 @@ const kontrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y
         const unten = await p.evaluate(i => !!document.getElementById(i).querySelector('button.knopf') && [...document.getElementById(i).querySelectorAll("button.knopf")].some(b => b.textContent.trim() === "Speichern" && !b.closest(".blatt")), id);
         const fehlt = [];
         if (!L.sichtbar || !L.inKopf) fehlt.push("nicht sichtbar/in Kopfzeile");
-        if (L.z.h < 44 || L.z.w < 44 || L.s.h < 44 || L.s.w < 44) fehlt.push("unter 44 px");
+        if (L.zt.h < 44 || L.zt.w < 44 || L.st.h < 44 || L.st.w < 44) fehlt.push("Tippfläche unter 44 px " + [L.zt.w, L.st.w].map(Math.round));
+        if (!L.zt.trifft || !L.st.trifft) fehlt.push("Rand der Tippfläche trifft den Knopf nicht");
+        if (![L.z, L.s].every(b => b.w >= 34 && b.w <= 38 && b.h >= 34 && b.h <= 38)) fehlt.push("Kreis " + Math.round(L.z.w) + "/" + Math.round(L.s.w) + " px (34–38)");
+        if (Math.abs(L.z.w - L.s.w) > 1 || Math.abs((L.z.t + L.z.b) - (L.s.t + L.s.b)) > 2) fehlt.push("nicht gleich groß/auf einer Höhe");
+        if (![L.zt.rand, L.st.rand].every(w => w >= 1 && w <= 2)) fehlt.push("Outline " + L.zt.rand + "/" + L.st.rand);
+        if (L.zt.deck < .6 || L.st.deck < .6) fehlt.push("ausgewaschen (opacity " + L.zt.deck + "/" + L.st.deck + ")");
+        const luftO = Math.min(L.z.t, L.s.t) - L.kopfOben, luftU = L.zeileUnten - Math.max(L.z.b, L.s.b);
+        if (luftO < 3 || luftU < 3) fehlt.push("stößt an den Rand (oben " + luftO.toFixed(1) + ", unten " + luftU.toFixed(1) + ")");
+        if (L.nicht.some(n => [L.z, L.s].some(b => b.l < n.r && b.r > n.l && b.t < n.b && b.b > n.t))) fehlt.push("überdeckt Name/Status");
         if (!(L.s.l >= L.z.r)) fehlt.push("Speichern nicht rechts");
         if (L.z.t < 0 || L.s.r > L.breite || L.z.l < 0) fehlt.push("nicht ganz im Bild");
         if (Math.abs(L.zeileH - h0) > 1) fehlt.push("Kopfzeile " + h0 + "→" + L.zeileH);
@@ -266,18 +297,46 @@ const kontrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y
     await ctx.close();
   }
 
-  console.log("\n══ 4 · Kontrast hell und dunkel ══");
+  console.log("\n══ 4 · Outline und Symbol: Kontrast, Messing mit Änderung (hell und dunkel) ══");
   for (const hell of [false, true]) {
     const { ctx, p } = await oeffne(390, hell);
     await reiter(p, "startseite");
-    await auf(p, "startseite", "gh-kacheln");
-    const c = await p.evaluate(() => {
-      const g = el => getComputedStyle(el);
-      const k = document.getElementById("kbSichern"), z = document.getElementById("ruekZurueck");
-      return { ks: g(k).color, kb: g(k).backgroundColor, zs: g(z).color, zb: g(z).backgroundColor, licht: document.body.className };
+    await auf(p, "startseite", "ksGruppe");
+    /* Die Knöpfe sind durchsichtig: gemessen wird gegen den GEMISCHTEN Grund unter ihnen (Kopf aus Glas über der Seite). */
+    const messen = () => p.evaluate(() => {
+      /* color-mix() kommt als „color(srgb r g b / a)“ mit Werten 0–1 — sonst läse die Probe fast Schwarz (gefunden beim ersten Lauf). */
+      const rgba = s => { s = String(s); const m = (s.replace(/^color\(srgb/, "").match(/[\d.]+/g) || [0, 0, 0, 0]).map(Number);
+        const k = /^color\(srgb/.test(s) ? 255 : 1; return [m[0] * k, m[1] * k, m[2] * k, m[3] === undefined ? 1 : m[3]]; };
+      const auf = (o, u) => o.slice(0, 3).map((v, i) => v * o[3] + u[i] * (1 - o[3])).concat(1);
+      const grund = el => { const schichten = []; for (let e = el; e; e = e.parentElement) schichten.push(rgba(getComputedStyle(e).backgroundColor));
+        let c = [255, 255, 255, 1]; for (let i = schichten.length - 1; i >= 0; i--) if (schichten[i][3] > 0) c = auf(schichten[i], c); return c; };
+      const knopf = el => { const cs = getComputedStyle(el), g = grund(el.parentElement), f = rgba(cs.backgroundColor);
+        const unter = f[3] > 0 ? auf(f, g) : g;
+        return { rand: auf(rgba(cs.borderTopColor), g), zeichen: auf(rgba(cs.color), unter), unter, randStil: cs.borderTopStyle, zu: el.disabled };
+      };
+      const k = document.getElementById("ksSichern"), z = document.getElementById("ruekZurueck");
+      return { s: knopf(k), z: knopf(z), messing: rgba(getComputedStyle(document.body).getPropertyValue("--messing").trim() ? getComputedStyle(k).getPropertyValue("--messing") : ""),
+               mText: (() => { const t = document.createElement("i"); t.style.color = "var(--messing)"; document.body.appendChild(t); const c = getComputedStyle(t).color; t.remove(); return c; })() };
     });
-    pruef(kontrast(c.ks, c.kb) >= 4.5 && kontrast(c.zs, c.zb) >= 4.5, (hell ? "hell" : "dunkel") + ": Symbol und Schrift ≥ 4,5:1",
-      [kontrast(c.ks, c.kb).toFixed(2), kontrast(c.zs, c.zb).toFixed(2), c.licht]);
+    const zahl = c => "rgb(" + c.slice(0, 3).map(Math.round).join(",") + ")";
+    const kr = (a, b) => kontrast(zahl(a), zahl(b));
+    const name = hell ? "hell" : "dunkel";
+    const vor = await messen();
+    pruef(vor.s.zu && vor.z.zu, name + ": Voraussetzung — frisch geöffnet sind beide zu", [vor.s.zu, vor.z.zu]);
+    const nah = (a, b) => a.slice(0, 3).every((v, i) => Math.abs(v - b[i]) < 6);
+    const messing = (() => { const m = String(vor.mText).match(/[\d.]+/g).map(Number); return m; })();
+    pruef(kr(vor.s.rand, vor.s.unter) >= 3 && kr(vor.z.rand, vor.z.unter) >= 3 && kr(vor.s.zeichen, vor.s.unter) >= 3 && kr(vor.z.zeichen, vor.z.unter) >= 3,
+      name + ", zu: Outline und Symbol ≥ 3:1 auf dem Kopf",
+      [kr(vor.s.rand, vor.s.unter), kr(vor.z.rand, vor.z.unter), kr(vor.s.zeichen, vor.s.unter), kr(vor.z.zeichen, vor.z.unter)].map(x => x.toFixed(2)));
+    pruef(!nah(vor.s.rand, messing) && !nah(vor.s.zeichen, messing), name + ", zu: Speichern trägt KEIN Messing (es gibt nichts zu speichern)", zahl(vor.s.rand));
+    await p.click('#ksBeschr [data-wahl="ganz"]'); await p.waitForTimeout(500);
+    const nach = await messen();
+    pruef(!nach.s.zu && !nach.z.zu, name + ": Voraussetzung — nach einer Änderung sind beide frei", [nach.s.zu, nach.z.zu]);
+    pruef(nah(nach.s.rand, messing) && nah(nach.s.zeichen, messing), name + ", mit Änderung: Speichern in Messing (Outline und Symbol)", [zahl(nach.s.rand), zahl(nach.s.zeichen), zahl(messing)]);
+    pruef(kr(nach.s.rand, nach.s.unter) >= 3 && kr(nach.s.zeichen, nach.s.unter) >= 3 && kr(nach.z.rand, nach.z.unter) >= 3 && kr(nach.z.zeichen, nach.z.unter) >= 3,
+      name + ", mit Änderung: Outline und Symbol ≥ 3:1",
+      [kr(nach.s.rand, nach.s.unter), kr(nach.s.zeichen, nach.s.unter), kr(nach.z.rand, nach.z.unter), kr(nach.z.zeichen, nach.z.unter)].map(x => x.toFixed(2)));
+    pruef(nach.z.randStil === "solid" && vor.z.randStil !== "solid", name + ": Rückgängig zu = gestrichelt, frei = durchgezogen", [vor.z.randStil, nach.z.randStil]);
     await ctx.close();
   }
 
