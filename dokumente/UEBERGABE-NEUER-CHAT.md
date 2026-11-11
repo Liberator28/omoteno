@@ -111,6 +111,10 @@ Verzeichnis.
 - **Rechte je Person** (Manager, `hat_recht`), PIN, Änderungsverlauf.
 - **Anleitung** (Tour + Nachschlagewerk) in Hub und Board.
 - **Töne** neu (Board, Küche, Master), KI-Kennzeichnung der Profi-Fotos.
+- **„Rest zum Mitnehmen“ (11.11.):** Gäste bitten am Tisch, den Rest einzupacken
+  (Ruf unter „Service rufen“ und Knopf im Bestellstand); das Haus schaltet es im
+  Board unter „Bestellstand beim Gast“ ein (`hub_stil.restMitnehmen`, Vorgabe aus).
+  Geht als Serviceruf-Text an das Team — keine Migration nötig.
 - **11.11.:** Landingpage-Abschnitt „Neu im Haus“, Aufdeck-Fehler der Landingpage
   behoben (siehe §5), Tippflächen im Board auf 44 px, Reiterleiste oben und
   unten mit denselben Namen.

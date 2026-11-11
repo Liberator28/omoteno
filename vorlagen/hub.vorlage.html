@@ -6654,9 +6654,17 @@ const SERVICE = {
     { id:"kommen", text:"Bitte einmal an den Tisch", i:"hand" },
     /* C6b (08.11.): zwei häufige Wünsche. Der Server nimmt den Grund als Text (p_notiz in bestellung_aufgeben). */
     { id:"wasser",  text:"Etwas Wasser, bitte",            i:"glas"  },
-    { id:"besteck", text:"Besteck oder Servietten, bitte", i:"hand"  }
+    { id:"besteck", text:"Besteck oder Servietten, bitte", i:"hand"  },
+    /* 11.11.: Rest zum Mitnehmen — nur, wenn das Haus es anbietet (hub_stil.restMitnehmen, Schalter im Board).
+       Geht wie jeder Ruf als Text an das Team (p_notiz), keine eigene Spalte, keine Migration. */
+    { id:"rest",    text:"Den Rest bitte zum Mitnehmen einpacken", i:"box" }
   ]
 };
+/* Strikt boolean (wie nummerGross): nur ein echtes true schaltet ein, die Zeichenkette "true" nicht. */
+function restMitnehmenAn(){ return !!(HUBSTIL && HUBSTIL.restMitnehmen === true); }
+function rufeSichtbar(){ return SERVICE.rufe.filter(r => r.id !== "rest" || restMitnehmenAn()); }
+/* Vorwahl aus dem Bestellpass („Rest zum Mitnehmen“): zeichne() setzt serviceRuf zurück und nimmt sie dabei einmal mit. */
+let rufVorwahl = "";
 
 /*  ============================================================
     RÜCKMELDUNG  ·  der stille Kanal zum Wirt
@@ -6928,6 +6936,7 @@ const TRINKGELD = {
    ╚════════════════════════════════════════════════════════════════╝ */
 const ICONS = {
   karte:   '<svg viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19"/><path d="M6 14.5h4"/></svg>',
+  box:     '<svg viewBox="0 0 24 24"><path d="M4.5 9.5h15l-1.6 10a1.5 1.5 0 0 1-1.5 1.3H7.6a1.5 1.5 0 0 1-1.5-1.3z"/><path d="M7 9.5 9 4.5h6l2 5"/><path d="M9.5 13.5h5"/></svg>',
   hand:    '<svg viewBox="0 0 24 24"><path d="M9 11V4.6a1.6 1.6 0 0 1 3.2 0V11"/><path d="M12.2 10.4V3.8a1.6 1.6 0 0 1 3.2 0v7.8"/><path d="M15.4 11.6V6.6a1.6 1.6 0 0 1 3.2 0v7.6a6.4 6.4 0 0 1-6.4 6.4h-1a5.2 5.2 0 0 1-4.4-2.4L4 14.4a1.7 1.7 0 0 1 2.7-2l2.3 2.6"/></svg>',
   sprech:  '<svg viewBox="0 0 24 24"><path d="M20.5 12.2a7.7 7.7 0 0 1-7.7 7.7H8.4L4 22.6v-4.4a7.7 7.7 0 0 1 4.4-14h4.4a7.7 7.7 0 0 1 7.7 7.7z"/><path d="M9 11.5h6M9 14.6h3.6"/></svg>',
   speise:  '<svg viewBox="0 0 24 24"><path d="M7 3v6a2 2 0 1 0 4 0V3M9 9v12"/><path d="M17 3c1.6 2.1 2 4.6 2 7.2h-4c0-2.6.4-5.1 2-7.2z"/><path d="M17 10.2V21"/></svg>',
@@ -12041,6 +12050,8 @@ const TEXTE = {
 "Für {n} Personen: je {b}":{en:"For {n} people: {b} each",tr:"{n} kişi için: kişi başı {b}",ru:"На {n} человек: по {b}",fr:"Pour {n} personnes : {b} chacun",es:"Para {n} personas: {b} cada una",it:"Per {n} persone: {b} a testa",pl:"Dla {n} osób: po {b}",ar:"لـ {n} أشخاص: {b} لكل شخص",uk:"На {n} людей: по {b}",nl:"Voor {n} personen: {b} per persoon",ro:"Pentru {n} persoane: câte {b}"},
 "Es bleiben {c} Cent übrig.":{en:"{c} cents are left over.",tr:"{c} sent artıyor.",ru:"Остаётся {c} цент.",fr:"Il reste {c} centimes.",es:"Sobran {c} céntimos.",it:"Restano {c} centesimi.",pl:"Zostaje {c} centów.",ar:"يتبقى {c} سنت.",uk:"Залишається {c} цент.",nl:"Er blijft {c} cent over.",ro:"Rămân {c} cenți."},
 "Noch ein Getränk?":{en:"Another drink?",tr:"Bir içecek daha?",ru:"Ещё напиток?",fr:"Une autre boisson ?",es:"¿Otra bebida?",it:"Un'altra bevanda?",pl:"Jeszcze jeden napój?",ar:"مشروب آخر؟",uk:"Ще один напій?",nl:"Nog een drankje?",ro:"Încă o băutură?"},
+"Den Rest bitte zum Mitnehmen einpacken":{en:"Please pack the rest to take away",tr:"Kalanını lütfen paket yapın",ru:"Пожалуйста, упакуйте остатки с собой",fr:"Merci d'emballer le reste à emporter",es:"Por favor, envuélvanos el resto para llevar",it:"Per favore, incartate il resto da portare via",pl:"Proszę zapakować resztę na wynos",ar:"يرجى تغليف الباقي للأخذ",uk:"Будь ласка, запакуйте залишки з собою",nl:"Graag de rest inpakken om mee te nemen",ro:"Vă rog, împachetați restul la pachet"},
+"Rest zum Mitnehmen":{en:"Take the rest home",tr:"Kalanını paket yaptır",ru:"Остатки с собой",fr:"Emporter le reste",es:"Llevarse el resto",it:"Portare via il resto",pl:"Resztę na wynos",ar:"أخذ الباقي",uk:"Залишки з собою",nl:"Rest meenemen",ro:"Restul la pachet"},
 "Personal rufen":{en:"Call staff",tr:"Personel çağırın",ru:"Позвать персонал",fr:"Appeler le personnel",es:"Llamar al personal",it:"Chiamare il personale",pl:"Przywołaj obsługę",ar:"استدعاء الموظفين",uk:"Покликати персонал",nl:"Personeel roepen",ro:"Chemați personalul"},
 "Beleg kopieren":{en:"Copy receipt",tr:"Fişi kopyalayın",ru:"Скопировать чек",fr:"Copier le reçu",es:"Copiar el recibo",it:"Copia la ricevuta",pl:"Skopiuj paragon",ar:"نسخ الإيصال",uk:"Скопіювати чек",nl:"Bon kopiëren",ro:"Copiați bonul"},
 "Adresse kopieren":{en:"Copy address",tr:"Adresi kopyalayın",ru:"Скопировать адрес",fr:"Copier l'adresse",es:"Copiar la dirección",it:"Copia l'indirizzo",pl:"Skopiuj adres",ar:"نسخ العنوان",uk:"Скопіювати адресу",nl:"Adres kopiëren",ro:"Copiați adresa"},
@@ -16931,6 +16942,7 @@ SEITEN.bestellt = () => {
     weitereHTML +
     (zo ? "" : (getraenkeVon(b).length ? '<button class="knopf zweit" data-aktion="getraenkNochmal">' + t("Noch ein Getränk?") + '</button>' : "") +
       (b.tisch && SEITEN.service ? '<a class="knopf zweit" href="#/service">' + t("Personal rufen") + '</a>' : "") +
+      (b.tisch && SEITEN.service && restMitnehmenAn() ? '<a class="knopf zweit" href="#/service" data-ruf-vorwahl="rest">' + t("Rest zum Mitnehmen") + '</a>' : "") +
       '<button class="knopf zweit" data-aktion="belegKopieren">' + t("Beleg kopieren") + '</button>' +
       '<div class="kopiert" id="bMelde" aria-live="polite"></div>') +
     /* Weitersagen steht ÜBER „noch etwas bestellen": Der Gast ist
@@ -17621,7 +17633,8 @@ let musikStil = "";
 let serviceRuf = "";
 
 SEITEN.service = () => {
-  const knoepfe = SERVICE.rufe.map(r =>
+  if(serviceRuf === "rest" && !restMitnehmenAn()) serviceRuf = "";
+  const knoepfe = rufeSichtbar().map(r =>
     '<button class="rufknopf' + (serviceRuf === r.id ? " an" : "") + '" data-ruf="' + r.id + '">' +
     '<span class="rufico' + (bewegteZeichenAn() && (BZ_RUF[r.id] || BZ_ICON[r.i]) ? " bz-ico" : "") + '">' +
       (bewegteZeichenAn() && (BZ_RUF[r.id] || BZ_ICON[r.i])
@@ -18160,7 +18173,7 @@ function zeichne(){
   zahlungRueckkehr();
   zahlartenLaden();
   if(detailName) detailSchliessen();
-  serviceRuf = "";
+  serviceRuf = rufVorwahl; rufVorwahl = "";
   nachtSchalten();
   /* "#/liefern" ist keine eigene SEITEN-Route (siehe Kommentar bei
      lieferWahlZeichnen): Sie schaltet nur liefermodus ein und fällt
@@ -20869,6 +20882,10 @@ $("inhalt").addEventListener("click", e => {
     return;
   }
 
+  /* Vorwahl („Rest zum Mitnehmen“ im Bestellpass): der Link führt zu #/service, zeichne() übernimmt sie. */
+  const vorwahl = e.target.closest("[data-ruf-vorwahl]");
+  if(vorwahl && restMitnehmenAn()){ rufVorwahl = vorwahl.dataset.rufVorwahl; }
+
   /* --- Aktionen --- */
   const ruf = e.target.closest("[data-ruf]");
   if(ruf){
@@ -21189,7 +21206,8 @@ $("inhalt").addEventListener("click", e => {
       if(!serviceRuf){ melden(t("Bitte wählen Sie zuerst aus, was Sie brauchen."), true); return; }
       const nr = tischHolen("sTisch");
       if(!nr){ melden(t("Bitte tragen Sie noch Ihre Tischnummer ein."), true); return; }
-      const r = SERVICE.rufe.find(x => x.id === serviceRuf);
+      const r = rufeSichtbar().find(x => x.id === serviceRuf);
+      if(!r){ serviceRuf = ""; melden(t("Bitte wählen Sie zuerst aus, was Sie brauchen."), true); return; }
       const text = t("Tisch {n}", {n:nr}) + ": " + t(r ? r.text : "Bitte einmal an den Tisch");
 
       if(serverBereit()){
