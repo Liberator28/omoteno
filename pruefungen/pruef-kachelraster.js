@@ -547,7 +547,7 @@ const MESSEN = () => {
       return st ? { zoom:st.zoom, dx:st.dx, dy:st.dy, m:window.eval(G)() * st.zoom, x:r.left, y:r.top, w:r.width, h:r.height,
                     regler:+document.getElementById(R.slice(1, 3) + "Zoom").value } : null; }, [R, Z, G]);
     const vor = await lage();
-    pruef(!!vor && vor.w > 100 && vor.zoom === 1, art + ": Voraussetzung: Zuschnitt offen, Zoom 1", vor && JSON.stringify({ w:Math.round(vor.w), h:Math.round(vor.h) }));
+    pruef(!!vor && vor.w > 100 && vor.zoom === 1, art + ": Voraussetzung: Zuschnitt offen, Zoom 1", vor && JSON.stringify({ x:Math.round(vor.x), w:Math.round(vor.w), h:Math.round(vor.h) }));
     if(!vor){ await ctx.close(); continue; }
     const cdp = await ctx.newCDPSession(p);
     const tp = (type, pts) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: pts.map((q, i) => ({ x:q[0], y:q[1], id:i + 1 })) });
@@ -576,8 +576,13 @@ const MESSEN = () => {
     pruef(Math.abs(gesch.dx - auf.dx + 30) < 1.5 && Math.abs(gesch.dy - auf.dy + 18) < 1.5, art + ": ein Finger verschiebt das Bild",
       (gesch.dx - auf.dx).toFixed(1) + "," + (gesch.dy - auf.dy).toFixed(1));
     /* Zusammenkneifen: nie kleiner als der Rahmen (kein Rand). */
-    await tp("touchStart", [[mx - 120, my], [mx + 120, my]]);
-    for(let i = 1; i <= 10; i++){ const d = 120 - 11 * i; await tp("touchMove", [[mx - d, my], [mx + d, my]]); await p.waitForTimeout(16); }
+    /* Beide Finger IM Rahmen aufsetzen: Die erste Fassung setzte 120 px
+       links der Mitte auf — das lag nur im Rahmen, solange er 14 px über
+       den Schirm ragte (bis 11.11., `zuschnittPlatz`). */
+    const d0 = Math.min(120, mx - vor.x - 6, vor.x + vor.w - mx - 6);
+    pruef(d0 >= 80, art + ": Voraussetzung: beide Finger setzen im Rahmen auf", Math.round(d0));
+    await tp("touchStart", [[mx - d0, my], [mx + d0, my]]);
+    for(let i = 1; i <= 10; i++){ const d = d0 - (d0 - 10) * i / 10; await tp("touchMove", [[mx - d, my], [mx + d, my]]); await p.waitForTimeout(16); }
     await tp("touchEnd", []);
     await p.waitForTimeout(100);
     const zu = await lage();
