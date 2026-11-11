@@ -47,7 +47,9 @@
 -- Transaktion mit echtem Mitglied (§2.2), Zeilenzahl statt Ausnahme (§2.3b).
 -- Lokale Probe: pruefungen/pruef-gericht-fertig-lokal.sh (datenbank/pruef-gericht-fertig.sql).
 --
--- STAND: ENTWURF 25.10.2026 — NOCH NICHT EINGESPIELT (Supabase-Werkzeug war in dieser Sitzung nicht erreichbar).
+-- STAND: SEIT 11.11. LIVE. Probe live zurückgedreht mit echtem Inhaber und echter Bestellung: Melden
+-- bleibt beim zweiten Aufruf, Position 999 → position, leer → form, gebracht bleibt nach dem
+-- Zurücknehmen, direktes UPDATE → permission denied, fremder Betrieb → kein_recht, anon abgewiesen.
 -- ═══════════════════════════════════════════════════════════════════
 
 alter table public.bestellungen add column if not exists positionen_fertig jsonb not null default '{}'::jsonb;

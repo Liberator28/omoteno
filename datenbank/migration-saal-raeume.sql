@@ -30,8 +30,11 @@
 --      (höchstens 4, gerade, im Raum).
 --  Die Schranke wird dafür größer: Funktion 7500 Byte, Tabelle < 8000 Byte
 --  (Größtfall gemessen in pruef-saal-raeume.sql, RM32).
---  STAND: NOCH NICHT EINGESPIELT (10.11.) — ohne sie speichert das Board den
---  Saal ohne Maße, Küchenraum, Türen und Wände und sagt das mit einem Satz.
+--  STAND: SEIT 11.11. LIVE. Probe live zurückgedreht: Größtfall (6169 Byte)
+--  ok und zurückgelesen, zwei Küchen → kuechenraum, Tür über das Wandende
+--  und schräge Wand → raeume, Name mit < → kuechenraum, fremder Schlüssel
+--  → form, alter Weg ohne Räume ok, direktes Schreiben abgewiesen, fremder
+--  Betrieb kein_recht, anon abgewiesen; genau eine Fassung der Funktion.
 --
 --  EINSPIELEN: SQL-Editor. Danach (§2.1):
 --    select pg_get_function_identity_arguments(p.oid) from pg_proc p

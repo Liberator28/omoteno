@@ -27,8 +27,8 @@
    (dann wirkt das Ersetzen sofort) oder die Ausgangsvorlage (dann muss
    die Mail im Flow einmal neu zugewiesen werden), steht nirgends im
    Verzeichnis — prüfen beim ersten echten Aufruf mit Schlüssel.
-   Nicht ausgerollt (Supabase am 01.11. aus dieser Sitzung nicht
-   erreichbar).
+   Ausgerollt am 11.11. (verify_jwt an). Ob KLAVIYO_API_KEY gesetzt ist,
+   zeigt der Katalog nicht — ohne ihn antwortet sie „kein_schluessel“.
    ═══════════════════════════════════════════════════════════════════ */
 import { createClient } from "npm:@supabase/supabase-js@2";
 

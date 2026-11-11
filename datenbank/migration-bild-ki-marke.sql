@@ -1,6 +1,7 @@
 -- ═══════════════════════════════════════════════════════════════════
 --  MIGRATION · Kennzeichnung „KI-bearbeitet“ am Gerichtfoto
---  ENTWURF 26.10. — NOCH NICHT EINGESPIELT (Supabase war nicht erreichbar)
+--  SEIT 11.11. LIVE (Lesefragen vorher, danach nachgelesen: Spalte da, anon
+--  liest sie, schreibt sie nicht).
 --
 --  Rechtsbericht R8 (dokumente/recht/14-…): Das Profi-Foto setzt ein Gericht
 --  in ein Studiofoto (fal.ai / Bria). Zeigt ein Bild mehr, als auf dem Teller
