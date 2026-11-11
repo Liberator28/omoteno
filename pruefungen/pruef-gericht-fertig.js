@@ -406,8 +406,11 @@ async function board(browser, breite){
 async function saal(browser){
   console.log("\n══ 3 · Saalplan: Küche, Pass, Wege, Einrichten ══");
   const { ctx, p, pf } = await boardNeu(browser, 1440, 900);
+  await p.evaluate(() => { tafelZeigen("reservierungen"); });
+  /* Bis 10.11. stand im Vorführhaus ein Küchenblock im Haupt-Raum; seither ist die Küche dort ein eigener Raum (pruef-saal-plan.js). Diese Prüfung misst den Küchenblock — er wird weiter unterstützt — und stellt den alten Stand selbst ein. */
+  await p.evaluate(() => { const alt = { zonen: ["Haupt-Raum", "Terrasse"], stufen: {}, raeume: [{ b: 12, t: 9, x: null, y: null, theken: [{ x: 2.5, y: 7.6, b: 7, t: 0.8 }], kueche: { x: 0.2, y: 0.2, b: 1.4, t: 1.5 } }, { b: 8, t: 5, x: null, y: null, theken: [] }] };
+    SAAL.einst = alt; SAAL.konfig = saalKonfig(alt); SAAL.sig = ""; saalZeichnen(); });
   await p.evaluate(() => {
-    tafelZeigen("reservierungen");
     window.__welt = (cx, cy, z) => {
       const r = document.getElementById("spBuehne").getBoundingClientRect(), c = SAAL.kamera;
       const px = (cx - r.left - c.tx) / c.k, py = (cy - r.top - c.ty) / c.k + z * SAAL_U;
@@ -478,7 +481,7 @@ async function saal(browser){
   /* Einrichten: Küche */
   await p.evaluate(() => { window.__rpc = []; demo = false; betriebId = "b-1";
     db = { rpc: (fn, a) => { window.__rpc.push({ fn, a: JSON.parse(JSON.stringify(a)) }); return Promise.resolve({ data: { ok: true }, error: null }); }, from: () => { const o = { update: () => o, eq: () => o, select: () => Promise.resolve({ data: [{ id: "x" }], error: null }) }; return o; } }; });
-  await p.click('[data-sp-wz="einrichten"]'); await p.click('[data-sp-tab="masse"]');
+  await p.click('[data-sp-wz="einrichten"]'); await p.click('[data-sp-wz="ansicht"]'); /* 10.11.: Einrichten beginnt von oben — diese Prüfung misst im 3D-Bild */ await p.click('[data-sp-tab="masse"]');
   /* Seit 02.11. liegen die Meterfelder eingeklappt unter „Genaue Maße eintippen“ — echter Tipp öffnet sie. */
   await p.click("#spEdit [data-sp-genau] > summary");
   const ed = await p.evaluate(() => ({
@@ -507,7 +510,7 @@ async function saal(browser){
     "Nutzlast: kueche {b,t,x,y} nur im Haupt-Raum, nicht in der Terrasse", JSON.stringify(a && a.a.p_daten.raeume.map(r => Object.keys(r).join())));
   /* Entfernen und woanders einzeichnen: nur eine im Gebäude */
   await p.evaluate(() => { window.__rpc.length = 0; });
-  await p.click('[data-sp-wz="einrichten"]'); await p.click('[data-sp-tab="masse"]');
+  await p.click('[data-sp-wz="einrichten"]'); await p.click('[data-sp-wz="ansicht"]'); /* 10.11.: Einrichten beginnt von oben — diese Prüfung misst im 3D-Bild */ await p.click('[data-sp-tab="masse"]');
   await p.click("[data-sp-kueche-weg]");
   pruef(await p.evaluate(() => !SAAL.konfigEntwurf.raeume[0].kueche && !document.querySelector("#spSvg .sp-k-kueche") && !!document.querySelector("[data-sp-kueche-neu]")), "„Küche entfernen“: weg aus dem Bild, „einzeichnen“ wieder angeboten");
   await p.click("[data-sp-kueche-neu]");
@@ -515,7 +518,7 @@ async function saal(browser){
   pruef(neuK && neuK.b >= 1 && neuK.t >= 1 && neuK.x >= 0 && neuK.y >= 0, "„Küche einzeichnen“ legt eine vernünftige Küche an", JSON.stringify(neuK));
   /* Zweiter Bereich: keine zweite Küche anbietbar */
   await p.evaluate(() => { SAAL.zone = saalZonen()[1]; saalEditZeichnen(); });
-  const zwei = await p.evaluate(() => ({ neu: !!document.querySelector("[data-sp-kueche-neu]"), satz: (([...document.querySelectorAll("#spEdit .sp-editblock")].find(b => (b.querySelector(".sp-editname") || {}).textContent === "Küche") || document.body).querySelector(".sp-hinweis") || {}).textContent || "" }));
+  const zwei = await p.evaluate(() => ({ neu: !!document.querySelector("[data-sp-kueche-neu]"), satz: (([...document.querySelectorAll("#spEdit .sp-editblock")].find(b => /^(Offene )?Küche( im Raum)?$/.test((b.querySelector(".sp-editname") || {}).textContent || "")) || document.body).querySelector(".sp-hinweis") || {}).textContent || "" }));
   pruef(!zwei.neu && /Küche steht im Bereich/.test(zwei.satz), "in der Terrasse: kein zweites „einzeichnen“, der Satz nennt den Bereich mit der Küche", zwei.satz);
   /* Auch erzwungen darf es nur eine geben */
   await p.click("[data-sp-speichern]"); await p.waitForTimeout(300);

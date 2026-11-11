@@ -12470,6 +12470,24 @@ document.addEventListener("click", e => {
          window.parent.vorschauTextGewaehlt(k, seite); }catch(x){}
 }, true);
 
+/* ── Aktion antippen in der Vorschau des Boards (10.11.) ───────────
+   Wunsch des Nutzers (Foto „Aktion anlegen“): In der Vorschau soll man auch sehen, wie die Aktion aussieht, wenn der Gast
+   auf den %-Knopf tippt und das Blatt aufgeht. Im Aktionsmodus nimmt die Vorschau Tipps an — aber NUR auf den Knopf: Er
+   öffnet und schließt das Blatt wie beim Gast. Jeder andere Tipp schließt höchstens das Blatt und tut sonst nichts (keine
+   Seite, kein Gericht in die Auswahl, kein Detailblatt). Der Handler läuft in der Fangphase VOR dem des Knopfs. */
+let vorschauAktionModus = false;
+function vorschauAktionTippen(an){
+  vorschauAktionModus = !!an && VORSCHAU;
+  if(!vorschauAktionModus) aktionBlattZu();
+}
+document.addEventListener("click", e => {
+  if(!VORSCHAU || !vorschauAktionModus) return;
+  const knopf = e.target.closest("[data-akt-auf]");
+  e.preventDefault(); e.stopPropagation();
+  if(knopf){ const b = $("aktionBlatt"); aktionBlattAuf(!(b && b.classList.contains("an"))); return; }
+  if(!e.target.closest("#aktionBlatt")) aktionBlattZu();
+}, true);
+
 /* ── Live ordnen in der Vorschau des Boards ────────────────────────
    Im Board („Gast-Hub gestalten → Kacheln → Live ordnen“) wird die Vorschau zur Arbeitsfläche: Flächen (die Blöcke der
    Startseite) und Kacheln lassen sich festhalten und an eine neue Stelle ziehen; ein kurzer Tipp öffnet im Board ihre
@@ -14928,6 +14946,9 @@ const BILD_BEREIT = new Set();
 const BILD_HALT = new Map();
 const edBereit = BILD_BEREIT;
 function edFotoUrl(g){ return g ? (g.bf ? g.bf : g.bild ? bildFuer(g, false) : "") : ""; }
+/* Die bewegten Zeichen, die Stufe 1 auf Start und Karten gefunden hat (bzVorladen). Hier oben statt bei bilderStufe1,
+   damit nichts davon in der Totzone liegt, wenn zeichne() beim Laden läuft (§8.1l). */
+let stufe1Zeichen = [];
 let nurProbebau = false;   /* bilderStufe1() baut Seiten nur als Text: dabei nichts nebenher laden (die großen Fotos kommen in Stufe 2) */
 function edVorladen(von, bis){
   if(nurProbebau) return;
@@ -21736,9 +21757,17 @@ function bilderStufe1(){
   if(ks === undefined) delete b.kartenstil; else b.kartenstil = ks;
   if(bs === undefined) delete b.beschreibung; else b.beschreibung = bs;
   const urls = bildAdressen(html.join(""));
+  stufe1Zeichen = Array.from(new Set(Array.from(html.join("").matchAll(/\sdata-bz="([^"]+)"/g), m => m[1])));
   if(KOPF.bild) urls.push(KOPF.bild);
   if(KOPF.logo) urls.push(KOPF.logo);
   return Array.from(new Set(urls));
+}
+/* Die bewegten Zeichen derselben Seiten (10.11.): Datei und Abspieler gleich im Ladeschirm holen — gemessen kamen sie erst
+   beim Öffnen der Speisekarte (+0,5 s), die Kategorie-Chips standen so lange still. Geholt wird nur (Netz); eingelesen und
+   gestartet wird weiter erst im Bild, einer nach dem anderen (bzPumpen). Scheitert etwas, bleibt das ruhige Zeichen. */
+function bzVorladen(){
+  if(!bewegteZeichenAn() || !stufe1Zeichen.length) return Promise.resolve();
+  return Promise.all([bzAbspielerLaden().catch(() => {})].concat(stufe1Zeichen.map(cp => bzText(cp).catch(() => {})))).then(() => {});
 }
 /* Stufe 2: die großen Fassungen (Detailblatt, Foodroulette). */
 function bilderStufe2(){
@@ -21797,8 +21826,12 @@ function ladeschirm(ersteKarte){
     teil.daten = 1; melde();
     /* Beim Neuladen im selben Besuch liegen die Bilder schon im Speicher des Browsers — der Schleier wartet nur auf die Daten. */
     if(LADE.schleier) return;
-    return vorladen(bilderStufe1(), 6, (n, alle) => { teil.bilder = n / alle; melde(); });
-  }).then(() => { teil.bilder = 1; melde(); return schrift; })
+    const bilder = vorladen(bilderStufe1(), 6, (n, alle) => { teil.bilder = n / alle; melde(); });
+    return Promise.all([bilder, frist(bzVorladen(), 4000)]);
+  }).then(() => {
+    teil.bilder = 1; melde();
+    return schrift;
+  })
     .then(() => LADE.fertig());
 }
 

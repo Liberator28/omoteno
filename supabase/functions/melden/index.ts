@@ -117,7 +117,8 @@ Deno.serve(async (anfrage: Request) => {
     const inhalt = JSON.stringify({
       id: zeile.id, quelle: zeile.quelle,
       titel: (zeile.quelle === "service" ? "Serviceruf · " : "Neue Bestellung · ") + wer,
-      text: text(zeile), url: "/",
+      /* Ins Board, nicht auf „/“ — „/“ ist die Landingpage (10.11.). sw.js prüft das Ziel ohnehin selbst. */
+      text: text(zeile), url: "/admin.html",
     });
 
     const ergebnisse = await Promise.allSettled(erlaubt.map((g: { endpunkt: string; p256dh: string; auth: string }) =>

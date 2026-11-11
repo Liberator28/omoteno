@@ -20,11 +20,75 @@
 --  Ohne diese Migration läuft das Board weiter: Speichern ohne Maße geht wie
 --  vorher, mit Maßen kommt ein Satz („migration-saal-raeume.sql fehlt“).
 --
+--  Wunsch 10.11. (Bildschirmfoto: Küche 4 × 3 m mitten im Haupt-Raum): „Die
+--  Küche sollte auch außerhalb der Räume platziert werden können als eigener
+--  Raum.“ Dazu Türen/Eingang und Wände/Trenner. Additiv, in derselben Spalte:
+--    · kuechenraum: { x, y, b, t, name, tueren }  — ein Raum ohne Tische;
+--      im Gebäude gibt es entweder ihn ODER einen Küchenblock in einem Raum.
+--    · je Raum tueren: [ { wand h|v|l|r, pos, b 0,6–4, art eingang|tuer } ]
+--      (höchstens 4, im Küchenraum 2) und waende: [ { x, y, l, a x|y } ]
+--      (höchstens 4, gerade, im Raum).
+--  Die Schranke wird dafür größer: Funktion 7500 Byte, Tabelle < 8000 Byte
+--  (Größtfall gemessen in pruef-saal-raeume.sql, RM32).
+--  STAND: NOCH NICHT EINGESPIELT (10.11.) — ohne sie speichert das Board den
+--  Saal ohne Maße, Küchenraum, Türen und Wände und sagt das mit einem Satz.
+--
 --  EINSPIELEN: SQL-Editor. Danach (§2.1):
 --    select pg_get_function_identity_arguments(p.oid) from pg_proc p
 --     join pg_namespace n on n.oid=p.pronamespace
 --     where n.nspname='public' and p.proname='saal_einstellungen_setzen';
 -- ═══════════════════════════════════════════════════════════════════
+
+-- Türen eines Raumes: wand h (hinten) · v (vorn) · l (links) · r (rechts), pos ab der linken bzw. hinteren Ecke,
+-- Breite 0,6 bis 4 m, ganz auf der Wand. Nur von saal_einstellungen_setzen gerufen — kein rpc-Endpunkt (§2.3a).
+create or replace function public.saal_tueren_ok(p jsonb, p_b numeric, p_t numeric, p_max int)
+returns boolean language plpgsql immutable set search_path = public as $function$
+declare j int; v_t text; v_lang numeric;
+begin
+  if p is null or jsonb_typeof(p) = 'null' then return true; end if;
+  if jsonb_typeof(p) <> 'array' or jsonb_array_length(p) > p_max then return false; end if;
+  for j in 0 .. jsonb_array_length(p) - 1 loop
+    if jsonb_typeof(p -> j) <> 'object'
+       or exists (select 1 from jsonb_object_keys(p -> j) k where k <> all (array['wand','pos','b','art'])) then return false; end if;
+    if jsonb_typeof(p -> j -> 'wand') is distinct from 'string' or (p -> j ->> 'wand') <> all (array['h','v','l','r']) then return false; end if;
+    if jsonb_typeof(p -> j -> 'art') is distinct from 'string' or (p -> j ->> 'art') <> all (array['eingang','tuer']) then return false; end if;
+    foreach v_t in array array['pos','b'] loop
+      if jsonb_typeof(p -> j -> v_t) is distinct from 'number' or (p -> j ->> v_t) !~ '^[0-9]{1,2}(\.[0-9])?$' then return false; end if;
+    end loop;
+    v_lang := case when (p -> j ->> 'wand') in ('h','v') then p_b else p_t end;
+    if (p -> j ->> 'b')::numeric not between 0.6 and 4 or (p -> j ->> 'pos')::numeric + (p -> j ->> 'b')::numeric > v_lang then return false; end if;
+  end loop;
+  return true;
+end $function$;
+revoke execute on function public.saal_tueren_ok(jsonb, numeric, numeric, int) from public, anon, authenticated;
+
+-- Wände/Trenner eines Raumes: Start x/y, Länge l 0,3 bis 60 m, Achse a x (waagerecht) oder y (senkrecht), ganz im Raum.
+create or replace function public.saal_waende_ok(p jsonb, p_b numeric, p_t numeric)
+returns boolean language plpgsql immutable set search_path = public as $function$
+declare j int; v_t text; x numeric; y numeric; l numeric;
+begin
+  if p is null or jsonb_typeof(p) = 'null' then return true; end if;
+  if jsonb_typeof(p) <> 'array' or jsonb_array_length(p) > 4 then return false; end if;
+  for j in 0 .. jsonb_array_length(p) - 1 loop
+    if jsonb_typeof(p -> j) <> 'object'
+       or exists (select 1 from jsonb_object_keys(p -> j) k where k <> all (array['x','y','l','a'])) then return false; end if;
+    if jsonb_typeof(p -> j -> 'a') is distinct from 'string' or (p -> j ->> 'a') <> all (array['x','y']) then return false; end if;
+    foreach v_t in array array['x','y','l'] loop
+      if jsonb_typeof(p -> j -> v_t) is distinct from 'number' or (p -> j ->> v_t) !~ '^[0-9]{1,2}(\.[0-9])?$' then return false; end if;
+    end loop;
+    x := (p -> j ->> 'x')::numeric; y := (p -> j ->> 'y')::numeric; l := (p -> j ->> 'l')::numeric;
+    if l not between 0.3 and 60 or x > p_b or y > p_t then return false; end if;
+    if (p -> j ->> 'a') = 'x' and x + l > p_b then return false; end if;
+    if (p -> j ->> 'a') = 'y' and y + l > p_t then return false; end if;
+  end loop;
+  return true;
+end $function$;
+revoke execute on function public.saal_waende_ok(jsonb, numeric, numeric) from public, anon, authenticated;
+
+-- Die Schranke der Tabelle wächst mit (Küchenraum, Türen, Wände). „alter … add“ nach dem Entfernen der alten im selben Satz:
+-- die Tabelle ist keinen Augenblick ohne Schranke (§2.8).
+alter table public.saal_einstellungen drop constraint if exists saal_einstellungen_masse,
+  add constraint saal_einstellungen_masse check (pg_column_size(daten) < 8000);
 
 create or replace function public.saal_einstellungen_setzen(p_betrieb uuid, p_daten jsonb)
 returns jsonb language plpgsql volatile security definer set search_path = public as $function$
@@ -34,16 +98,16 @@ declare
   v_arten text[] := array['ruf','servieren','neu','pruefen','arbeit'];
   v_mit_zeit text[] := array['ruf','servieren','neu','pruefen'];
   v_m2 text; v_m3 text;
-  r jsonb; th jsonb; j int; k2 int; v_t text;
+  r jsonb; th jsonb; j int; k2 int; v_t text; kr jsonb; v_kname text;
 begin
   if p_betrieb is null or not public.ist_inhaber(p_betrieb) then
     return jsonb_build_object('ok', false, 'grund', 'kein_recht');
   end if;
-  if p_daten is null or jsonb_typeof(p_daten) <> 'object' or pg_column_size(p_daten) > 3500 then
+  if p_daten is null or jsonb_typeof(p_daten) <> 'object' or pg_column_size(p_daten) > 7500 then
     return jsonb_build_object('ok', false, 'grund', 'form');
   end if;
   -- nur bekannte Schlüssel
-  if exists (select 1 from jsonb_object_keys(p_daten) k where k not in ('zonen', 'stufen', 'raeume')) then
+  if exists (select 1 from jsonb_object_keys(p_daten) k where k not in ('zonen', 'stufen', 'raeume', 'kuechenraum')) then
     return jsonb_build_object('ok', false, 'grund', 'form');
   end if;
 
@@ -104,7 +168,7 @@ begin
     end if;
     for i in 0 .. jsonb_array_length(r) - 1 loop
       if jsonb_typeof(r -> i) <> 'object' then return jsonb_build_object('ok', false, 'grund', 'raeume'); end if;
-      if exists (select 1 from jsonb_object_keys(r -> i) k where k <> all (array['b','t','x','y','theken','kueche'])) then
+      if exists (select 1 from jsonb_object_keys(r -> i) k where k <> all (array['b','t','x','y','theken','kueche','tueren','waende'])) then
         return jsonb_build_object('ok', false, 'grund', 'raeume');
       end if;
       -- Breite und Tiefe: Pflicht, Zahl, 2 bis 60
@@ -143,6 +207,11 @@ begin
           return jsonb_build_object('ok', false, 'grund', 'raeume');
         end if;
       end loop;
+      -- Türen und Wände (Wunsch 10.11.)
+      if not public.saal_tueren_ok(r -> i -> 'tueren', (r -> i ->> 'b')::numeric, (r -> i ->> 't')::numeric, 4)
+         or not public.saal_waende_ok(r -> i -> 'waende', (r -> i ->> 'b')::numeric, (r -> i ->> 't')::numeric) then
+        return jsonb_build_object('ok', false, 'grund', 'raeume');
+      end if;
       -- Küche (Wunsch 25.10.): ein Rechteck wie eine Theke, damit der Koch auf dem Plan seinen Platz hat
       if r -> i ? 'kueche' and jsonb_typeof(r -> i -> 'kueche') <> 'null' then
         if jsonb_typeof(r -> i -> 'kueche') <> 'object'
@@ -164,6 +233,43 @@ begin
     -- Ein Gebäude hat eine Küche: in höchstens einem Raum
     if (select count(*) from jsonb_array_elements(r) e where jsonb_typeof(e -> 'kueche') = 'object') > 1 then
       return jsonb_build_object('ok', false, 'grund', 'raeume');
+    end if;
+  end if;
+
+  -- Küche als eigener Raum (Wunsch 10.11.): Lage leer oder 0..300, Größe 2..30, Name wie ein Bereich, höchstens 2 Türen.
+  if p_daten ? 'kuechenraum' and jsonb_typeof(p_daten -> 'kuechenraum') <> 'null' then
+    kr := p_daten -> 'kuechenraum';
+    if jsonb_typeof(kr) <> 'object'
+       or exists (select 1 from jsonb_object_keys(kr) k where k <> all (array['x','y','b','t','name','tueren'])) then
+      return jsonb_build_object('ok', false, 'grund', 'kuechenraum');
+    end if;
+    foreach v_t in array array['b','t'] loop
+      if jsonb_typeof(kr -> v_t) is distinct from 'number' or (kr ->> v_t) !~ '^[0-9]{1,2}(\.[0-9])?$'
+         or (kr ->> v_t)::numeric not between 2 and 30 then
+        return jsonb_build_object('ok', false, 'grund', 'kuechenraum');
+      end if;
+    end loop;
+    foreach v_t in array array['x','y'] loop
+      if kr ? v_t and jsonb_typeof(kr -> v_t) <> 'null' then
+        if jsonb_typeof(kr -> v_t) <> 'number' or (kr ->> v_t) !~ '^[0-9]{1,3}(\.[0-9])?$' or (kr ->> v_t)::numeric not between 0 and 300 then
+          return jsonb_build_object('ok', false, 'grund', 'kuechenraum');
+        end if;
+      end if;
+    end loop;
+    if kr ? 'name' then
+      v_kname := kr ->> 'name';
+      if jsonb_typeof(kr -> 'name') <> 'string' or char_length(v_kname) not between 1 and 24
+         or v_kname ~ '[<>"''`&\\]' or v_kname <> btrim(v_kname) then
+        return jsonb_build_object('ok', false, 'grund', 'kuechenraum');
+      end if;
+    end if;
+    if not public.saal_tueren_ok(kr -> 'tueren', (kr ->> 'b')::numeric, (kr ->> 't')::numeric, 2) then
+      return jsonb_build_object('ok', false, 'grund', 'kuechenraum');
+    end if;
+    -- … und dann gibt es keinen Küchenblock in einem Raum mehr
+    if p_daten ? 'raeume' and jsonb_typeof(p_daten -> 'raeume') = 'array'
+       and exists (select 1 from jsonb_array_elements(p_daten -> 'raeume') e where jsonb_typeof(e -> 'kueche') = 'object') then
+      return jsonb_build_object('ok', false, 'grund', 'kuechenraum');
     end if;
   end if;
 

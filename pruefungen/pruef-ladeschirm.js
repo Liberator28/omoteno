@@ -71,7 +71,7 @@ async function oeffne(br, opt){
   opt = opt || {};
   const ctx = await br.newContext({ viewport: { width: opt.breite || 390, height: 844 }, reducedMotion: opt.reduziert ? "reduce" : "no-preference" });
   const p = await ctx.newPage();
-  const fehler = [], bilder = [];
+  const fehler = [], bilder = [], zeichen = [];
   const stand = { zeilen: opt.zeilen ? opt.zeilen() : zeilenStandard(), gerichteAbrufe: 0 };
   p.on("pageerror", e => fehler.push(String(e).slice(0, 200)));
   if(opt.uhr) await p.clock.setFixedTime(new Date(opt.uhr));
@@ -104,6 +104,14 @@ async function oeffne(br, opt){
     if(e.request.method === "OPTIONS") return antwort(id, "text/plain", "");
     const schrift = /omoteno\.de\/schriften\/([a-z0-9.-]+\.woff2)$/.exec(u);
     if(schrift && fs.existsSync(path.join(SCHRIFTEN, schrift[1]))) return antwort(id, "font/woff2", fs.readFileSync(path.join(SCHRIFTEN, schrift[1])), [{ name: "Cache-Control", value: "max-age=3600" }]);
+    /* Bewegte Zeichen und ihr Abspieler (10.11.): echte Dateien, jede Anfrage mit Zeit festgehalten. */
+    const emo = /omoteno\.de\/emoji\/([A-Za-z0-9._-]+)$/.exec(u);
+    if(emo){
+      zeichen.push({ u, datei: emo[1], start: Date.now() });
+      const d = path.join(OBEN, "auslieferung", "emoji", emo[1]);
+      if(fs.existsSync(d)) return antwort(id, /\.js$/.test(emo[1]) ? "text/javascript" : "application/json", fs.readFileSync(d), [{ name: "Cache-Control", value: "public, max-age=3600" }]);
+      return antwort(id, "text/plain", "", null, 404);
+    }
     if(u.indexOf(EIMER) === 0){
       const eintrag = { u, start: Date.now(), ende: null };
       bilder.push(eintrag);
@@ -127,7 +135,7 @@ async function oeffne(br, opt){
   });
   const start = Date.now();
   await p.goto("file://" + path.join(DIST, opt.haus || "chocolamour", "index.html") + (opt.hash || ""), { waitUntil: "commit" });
-  return { ctx, p, fehler, bilder, stand, start };
+  return { ctx, p, fehler, bilder, zeichen, stand, start };
 }
 /* Wartet, bis der Schirm weg ist (oder die Frist um). */
 async function bisZu(p, frist){
@@ -188,7 +196,7 @@ const rgb = s => { const m = String(s).match(/[\d.]+/g); if(!m) return null; if(
     /* ── 2 · Fortschritt und Vorladen ──────────────────────────────── */
     console.log("\n2 · Fortschritt: erst zu, wenn jedes Bild da ist; danach nichts mehr nachladen");
     {
-      const { ctx, p, fehler, bilder } = await oeffne(br, { haus: "chocolamour", bildVerzug: 900 });
+      const { ctx, p, fehler, bilder, zeichen } = await oeffne(br, { haus: "chocolamour", bildVerzug: 900 });
       await p.exposeFunction("__jetzt", () => Date.now());
       await p.evaluate(() => addEventListener("ladeschirm-zu", () => window.__jetzt().then(t => { window.__zuNode = t; })));
       const zu = await bisZu(p, 15000);
@@ -218,6 +226,16 @@ const rgb = s => { const m = String(s).match(/[\d.]+/g); if(!m) return null; if(
       pruef(start.concat(karte).every(x => x.b && x.c && x.o === "1"), "jedes Bild auf Start und Karte: vorgeladen, fertig, Deckkraft 1 — sofort",
         start.concat(karte).filter(x => !(x.b && x.c && x.o === "1")).slice(0, 4));
       pruef(!neuK.length, "kein Bild der Karte wird neu geholt", neuK.map(b => b.u.split("/").pop()));
+      /* Bewegte Zeichen der Karte (10.11., gemessen: Datei und Abspieler kamen erst beim Öffnen, +0,5 s): jede Datei, die die
+         Karte zeigt, und der Abspieler wurden angefragt, BEVOR der Schirm zuging — und beim Öffnen kommt nichts nach. */
+      const codes = await p.evaluate(() => Array.from(new Set([...document.querySelectorAll("#inhalt .bz[data-bz]")].map(e => e.dataset.bz))));
+      const vorZuZeichen = zeichen.filter(z => z.start <= zuNode).map(z => z.datei);
+      pruef(codes.length >= 2, "Voraussetzung: die Karte zeigt bewegte Zeichen (Kategorie-Chips)", codes.join(","));
+      pruef(codes.every(c => vorZuZeichen.includes(c + ".json")), "jede Zeichen-Datei der Karte war geholt, bevor der Schirm zuging",
+        codes.filter(c => !vorZuZeichen.includes(c + ".json")));
+      pruef(vorZuZeichen.some(d => /^lottie-[\d.]+\.min\.js$/.test(d)), "der Abspieler war geholt, bevor der Schirm zuging", vorZuZeichen.filter(d => /\.js$/.test(d)));
+      const nachKarte = zeichen.filter(z => z.start > zuNode);
+      pruef(!nachKarte.length, "beim Öffnen der Karte wird kein Zeichen und kein Abspieler nachgeladen", nachKarte.map(z => z.datei));
       await p.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
       await p.waitForTimeout(80);
       const unten = await p.evaluate(() => [...document.querySelectorAll("#inhalt img")].filter(i => { const r = i.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; })
@@ -393,7 +411,9 @@ const rgb = s => { const m = String(s).match(/[\d.]+/g); if(!m) return null; if(
       pruef(nach.nochNeu === 0, "nach dem Aufpoppen ist die Klasse wieder weg (§4.1)", nach.nochNeu);
       pruef(nach.film, "ein bewegtes Zeichen im Chip bleibt dasselbe Element (sein Film läuft weiter)");
       /* Gleiche Daten: nichts darf sich rühren. */
-      await p.evaluate(() => { window.__mut = 0; new MutationObserver(l => { window.__mut += l.length; })
+      /* Ein laufender Emoji-Film ändert sein eigenes SVG in jedem Bild — das ist der Film, nicht das Nachzeichnen. */
+      await p.evaluate(() => { window.__mut = 0; new MutationObserver(l => { window.__mut += l.filter(m => { const el = m.target.nodeType === 1 ? m.target : m.target.parentElement;
+          return !(el && el.closest(".bz-film")); }).length; })
         .observe(document.getElementById("inhalt"), { subtree: true, childList: true, attributes: true, characterData: true }); karteAuffrischen(); });
       await p.waitForTimeout(1500);
       pruef(await p.evaluate(() => window.__mut) === 0 && stand.gerichteAbrufe === abrufeVorher + 2, "gleiche Daten: abgerufen, aber keine einzige Änderung an der Seite");

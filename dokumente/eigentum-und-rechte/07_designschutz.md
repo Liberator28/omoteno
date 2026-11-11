@@ -8,7 +8,7 @@
 |---|---|---|---|
 | Omoteno-Logo/Wortbild | `seiten/start.html`, `seiten/omoteno-web.html` (SVG) | KI-gestaltet, Abnahme Betreiber | [ungeprüft] |
 | Figuren/Begleiter (Erdbeere, Croissant, Donut, Taco, Ramen …) | FIGUR-Block in `vorlagen/hub.vorlage.html` (geteilt mit `seiten/marken-studio.html`) | KI-gezeichnet | [ungeprüft] |
-| Willkommen-Szenen (Pizza, Sushi, Kurier …) | Block WILLKOMMEN-SZENEN, `vorlagen/hub.vorlage.html` / `seiten/admin.html` | KI-gezeichnet | [ungeprüft] |
+| Willkommen-Szenen (Pizza, Sushi, Kurier …) | seit 10.11.2026 **entfernt**, ersetzt durch den Ladeschirm (Hausname in Pacifico, OFL) | — | entfällt |
 | Startgrafik (Maskottchen, Wunderbox, Teller, Sticker) | `vorlagen/hub.vorlage.html`; laut `CLAUDE.md` „Nachzeichnungen des Entwurfs“ | **Herkunft des Entwurfs offen** (R6) | [ungeprüft], Nähe zu fremdem Entwurf prüfen |
 | Untersetzer/Aufsteller (QR/NFC) | `seiten/admin.html` (Druckzeichnungen) | KI-gezeichnet | [ungeprüft] |
 | Eigene Emojis Crêpe, Soda u. a. | `auslieferung/emoji/*.json`, `erzeuger/erzeuge-*-zeichen.py` | KI-geschriebene Erzeuger | [ungeprüft] |

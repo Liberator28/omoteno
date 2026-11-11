@@ -155,7 +155,11 @@ Für Choco L'AMouR, Blend, Minhkeey, Più Gusto und jeden weiteren:
 
 (Der Skill „neuer-kunde" fährt das; hier die Reihenfolge für dich.)
 
-1. Betrieb in Supabase anlegen, Besitzer-Konto, `betrieb_mitglieder`.
+1. Zugang und Betrieb legt **Omoteno** an — Kunden registrieren sich nicht selbst (seit 10.11.):
+   Supabase → Authentication → Users → „Add user“ (E-Mail, Passwort, „Auto Confirm User“), dann
+   `datenbank/vorlage-kunde-anlegen.sql` mit Slug, Name und E-Mail im SQL-Editor ausführen. Einmalig:
+   Authentication → Sign In / Providers → „Allow new users to sign up“ **aus** (die eigentliche Sperre —
+   die Seiten bieten den Weg nur nicht mehr an).
 2. `markenblaetter/<slug>.json` mit Farben, Schriften, Logo, Zeiten,
    `recht`.
 3. Kontraste rechnen (`pruef-kontrast.js`, `pruef-lesbarkeit.js`) — Tag

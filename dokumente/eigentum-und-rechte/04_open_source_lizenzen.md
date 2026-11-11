@@ -12,7 +12,7 @@ bestätigt.
 |---|---|---|---|---|
 | supabase-js | 2.117.3 | MIT | `auslieferung/lib/LIZENZEN.txt` | nein |
 | qrcode-generator | 2.0.4 | MIT | `auslieferung/lib/LIZENZEN.txt` | nein |
-| lottie-web | 5.13.0 | MIT | `auslieferung/lib/LIZENZEN.txt` | nein |
+| lottie-web (Build `lottie_light`, Datei `auslieferung/emoji/lottie-5.13.0.min.js`) | 5.13.0 | MIT | `auslieferung/emoji/LIZENZEN.txt` | nein (bytegleich mit dem npm-Paket, Audit [15](15_forensischer_audit.md)) |
 | eruda (nur Master-Fehlersuche) | 3.4.3 | MIT | `auslieferung/lib/LIZENZEN.txt` | nein |
 | Schriften (~80 Familien) | je Datei | OFL 1.1, Urheberzeile je Familie | `auslieferung/schriften/LIZENZEN.txt`; Prüfung `pruefungen/pruef-lizenzen.py` | nein |
 | Noto Animated Emoji | — | CC BY 4.0 (Namensnennung) | `auslieferung/emoji/LIZENZEN.txt`; Nennung im Hub-Impressum laut `pruef-lizenzen.py` | nein |
@@ -28,7 +28,7 @@ bestätigt.
 |---|---|---|
 | `npm:@supabase/supabase-js@2` (8×), `jsr:@supabase/supabase-js@2` (1×) | `supabase/functions/*` | Hauptversion gepinnt, Unterversion nicht (R7) |
 | `npm:@anthropic-ai/sdk` (2×) | `supabase/functions/*` | **ungepinnt** (R7) |
-| `npm:web-push@3.6.7` | Edge „melden“ | Lizenz **[ungeprüft]**, vermutlich MPL-2.0 (R8) |
+| `npm:web-push@3.6.7` | Edge „melden“ | **MPL-2.0**, bestätigt am 10.11.2026 über `npm view web-push@3.6.7 license` (Audit [15](15_forensischer_audit.md)); unverändert importiert, Datei-Copyleft greift nur bei Änderung (R8 erledigt) |
 
 Nachzählen: `grep -rhn "npm:\|jsr:" supabase/functions`
 

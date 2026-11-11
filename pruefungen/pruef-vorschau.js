@@ -18,7 +18,8 @@
        dem Feld — gemessen im Hub, nicht gezählt im Board.
    2 · Ihre Worte: Slogan erscheint im Kopf; Fokus auf den Gruß zeigt
        den Willkommensschirm mit diesem Gruß.
-   3 · Aktion: der Aktionsname steht im Blatt des Aktions-Knopfs der Vorschau.
+   3 · Aktion: der Aktionsname steht im Blatt des Aktions-Knopfs der Vorschau; seit 10.11. öffnet ein
+       echter Tipp auf den %-Knopf im Rahmen das Blatt (und nur das).
    4 · Keine Spuren: Die Vorschau meldet keinen Besuch (gast_melden),
        schickt keine Bestellung, und ist nicht bedienbar.
    5 · Kein Fehler in Board UND Rahmen (§8.1l).
@@ -29,8 +30,8 @@ const fs = require("fs");
 const path = require("path");
 
 const OBEN = path.join(__dirname, "..");
-const ADMIN = path.join(OBEN, "seiten", "admin.html");
-const HUB = path.join(OBEN, "dist", "blend", "index.html");
+const ADMIN = process.env.ADMIN_DATEI || path.join(OBEN, "seiten", "admin.html");   /* Kopien für Gegenbeweise */
+const HUB = process.env.HUB_DATEI || path.join(OBEN, "dist", "blend", "index.html");
 const BASIS = "https://omoteno.test/h/";
 
 let n = 0, f = 0;
@@ -344,6 +345,65 @@ const LANG_TEXT  = ("Aus eigener Herstellung für die ganze Familie, mit frische
     const band = await imRahmen("aktion", `const k = document.querySelector("#aktionBlatt .ak-titel");
       return k ? k.textContent : null;`);
     pruef(band && /Happy Hour am Nachmittag/i.test(band), "der Aktionsname steht im Blatt des Aktions-Knopfs der Vorschau", String(band));
+
+    /* 10.11. (Foto „Aktion anlegen“): In der Vorschau sieht man auch, was der Gast sieht, wenn er auf den %-Knopf tippt —
+       mit einem ECHTEN Tipp im Board auf den Knopf im Rahmen (Koordinaten über den verkleinerten Rahmen gerechnet). */
+    const ort = sel => p.evaluate(sl => {
+      const h = hvAlle().aktion, f = h.frame, d = f.contentDocument, el = d.querySelector(sl);
+      if(!el) return null;
+      const fr = f.getBoundingClientRect(), m = fr.width / f.offsetWidth, r = el.getBoundingClientRect();
+      if(!r.width) return null;
+      return { x: fr.left + (r.left + r.width / 2) * m, y: fr.top + (r.top + r.height / 2) * m, fx: fr.left + fr.width / 2, fy: fr.top + fr.height * .35 };
+    }, sel);
+    const blattAuf = () => imRahmen("aktion", `const b = document.getElementById("aktionBlatt");
+      return { an: b.classList.contains("an"), sichtbar: getComputedStyle(b).visibility !== "hidden", titel: (b.querySelector(".ak-titel") || {}).textContent || "",
+        hash: location.hash, detail: document.getElementById("warenkarte").classList.contains("an"), merk: Object.keys(merk).length };`);
+    await p.evaluate(() => document.querySelector('[data-hv="aktion"]').scrollIntoView({ block: "center" }));
+    await p.waitForTimeout(400);
+    const k = await ort("#aktionTaste");
+    pruef(!!k, "Voraussetzung: der %-Knopf steht in der Vorschau", JSON.stringify(k));
+    if(k){
+      await p.mouse.click(k.x, k.y);
+      await p.waitForTimeout(500);
+      const a1 = await blattAuf();
+      pruef(a1.an && a1.sichtbar && /Happy Hour am Nachmittag/i.test(a1.titel), "ein Tipp auf den %-Knopf in der Vorschau öffnet das Aktions-Blatt wie beim Gast", JSON.stringify(a1));
+      await p.fill("#runnerTitel", "Abendaktion");
+      await p.evaluate(() => runnerVorschau());
+      await p.waitForTimeout(500);
+      const a2 = await blattAuf();
+      pruef(a2.an && /Abendaktion/.test(a2.titel), "das offene Blatt folgt dem Tippen im Formular", JSON.stringify(a2));
+      /* p.fill rollt die Board-Seite — vorher lag der Knopf unter der Reiterleiste des Boards (ein Tipp traf die Leiste). */
+      await p.evaluate(() => document.querySelector('[data-hv="aktion"]').scrollIntoView({ block: "center" }));
+      await p.waitForTimeout(300);
+      const k2 = await ort("#aktionTaste");
+      pruef(await p.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return !!e && e.tagName === "IFRAME"; }, [k2.x, k2.y]),
+        "Voraussetzung: an der Stelle des Knopfs liegt der Rahmen der Vorschau (nicht die Leiste des Boards)");
+      await p.mouse.click(k2.x, k2.y);
+      await p.waitForTimeout(500);
+      pruef(!(await blattAuf()).an, "ein zweiter Tipp auf den Knopf schließt es wieder");
+      await p.mouse.click(k2.x, k2.y);
+      await p.waitForTimeout(500);
+      pruef((await blattAuf()).an, "Voraussetzung: ein dritter Tipp öffnet es wieder");
+      /* Das im Board gewählte Gericht steht nicht auf der Karte des Vorschau-Hauses — dann zeigt das Blatt kein Gericht und
+         „sonst bedient nichts“ wäre leer (§8.1g). Der Entwurf nimmt deshalb ein Gericht, das dort wirklich steht. */
+      const echtesGericht = await imRahmen("aktion", `const k = alleKarten()[0]; return k[1][0].eintraege[0].n;`);
+      await p.evaluate(nm => hvSenden("aktion", { aktion:{ titel:"Abendaktion", gericht_name:nm, preis_alt:9, preis_neu:6, minuten:60 } }, "aktion"), echtesGericht);
+      await p.waitForTimeout(600);
+      const gInfo = await imRahmen("aktion", `return [...document.querySelectorAll("#aktionBlatt [data-detail], #aktionBlatt [data-aktionmerk]")].map(e => e.matches("[data-detail]") ? "detail" : "merk");`);
+      pruef(gInfo.indexOf("detail") >= 0 && gInfo.indexOf("merk") >= 0, "Voraussetzung: im offenen Blatt stehen Gericht und „In den Warenkorb“ zum Antippen", JSON.stringify(gInfo) + " · " + echtesGericht);
+      /* Jedes antippbare Ding im Blatt einmal tippen: In der Vorschau darf keines etwas auslösen. */
+      for(const sel of ["#aktionBlatt [data-detail]", "#aktionBlatt [data-aktionmerk]"]){
+        const g = await ort(sel);
+        if(g){ await p.mouse.click(g.x, g.y); await p.waitForTimeout(400); }
+      }
+      await p.mouse.click(k2.fx, k2.fy);
+      await p.waitForTimeout(400);
+      const a3 = await blattAuf();
+      pruef(!a3.an && !a3.detail && a3.merk === 0 && (a3.hash === "" || a3.hash === "#/" || a3.hash === "#"),
+        "sonst bedient die Vorschau nichts: kein Detailblatt, nichts in die Auswahl, keine andere Seite — ein Tipp daneben schließt das Blatt", JSON.stringify(a3));
+    }
+    const andere = await p.evaluate(() => getComputedStyle(document.querySelector('[data-hv="gestalten"] iframe') || document.body).pointerEvents);
+    pruef(andere === "none", "die Vorschau unter „Gast-Hub gestalten“ bleibt ohne Tipps (nur die Aktion nimmt den Knopf an)", andere);
   }
 
   /* ── 4 · Keine Spuren ───────────────────────────────────────── */

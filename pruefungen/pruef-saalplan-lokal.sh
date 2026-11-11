@@ -23,7 +23,7 @@ $PSQL -d $DB -f /tmp/saal_funktionen.sql
 $PSQL -d $DB -f datenbank/modell-lokal-saal.sql
 $PSQL -d $DB -f datenbank/migration-saalplan.sql
 $PSQL -d $DB -f datenbank/migration-saal-einstellungen.sql
-$PSQL -d $DB -f datenbank/migration-saal-raeume.sql
+$PSQL -d $DB -f "${RAEUME_SQL:-datenbank/migration-saal-raeume.sql}"
 $PSQL -d $DB -f "${BELEGUNG_SQL:-datenbank/migration-tisch-belegung.sql}"
 ERWARTET=(
  "Inhaber legt Lage (erwartet 1)|1"
@@ -59,9 +59,10 @@ ERWARTET=(
  "RM26 Theken kein Array|{\"ok\": false, \"grund\": \"raeume\"}" "RM27 gültig mit Küche → ok|{\"ok\": true}" "RM28 Küche gespeichert: Breite 4|4"
  "RM29 Küche null = keine Küche → ok|{\"ok\": true}" "RM33 Küche 0.9 m breit|{\"ok\": false, \"grund\": \"raeume\"}" "RM34 Küche 31 m breit|{\"ok\": false, \"grund\": \"raeume\"}" "RM35 Küche x 61|{\"ok\": false, \"grund\": \"raeume\"}" "RM36 fremder Schlüssel an der Küche|{\"ok\": false, \"grund\": \"raeume\"}" "RM37 Küche Breite als Text|{\"ok\": false, \"grund\": \"raeume\"}" "RM38 Küche kein Objekt|{\"ok\": false, \"grund\": \"raeume\"}" "RM39 zwei Küchen im Gebäude|{\"ok\": false, \"grund\": \"raeume\"}"
  "RM30 Stand nach Abweisungen = RM03|{\"zonen\": [\"Nur\"]}"
- "RM31 Höchstmaß passt in die Schranke|{\"ok\": true}" "RM32 Größe des Höchstmaßes unter 3500|true"
+ "RM31 Höchstmaß passt in die Schranke|{\"ok\": true}" "RM32 Größe des Höchstmaßes unter 7500|true" "RM32b Schranke der Tabelle|CHECK ((pg_column_size(daten) < 8000))"
  "RM40 direkt ändern|abgewiesen" "RM50 TEAM setzt Räume (erwartet kein_recht)|{\"ok\": false, \"grund\": \"kein_recht\"}"
  "RM60 anon ruft|abgewiesen" "RM70 genau eine Fassung|1"
+ "RK01 gültig mit Küchenraum, Türen, Wänden → ok|{\"ok\": true}" "RK02 gespeichert: Küchenraum-Name|Küche" "RK03 gespeichert: zweite Wand senkrecht|y" "RK04 Küchenraum ohne Lage, ohne Name → ok|{\"ok\": true}" "RK10 Küchenraum 1.9 m|{\"ok\": false, \"grund\": \"kuechenraum\"}" "RK11 Küchenraum 31 m|{\"ok\": false, \"grund\": \"kuechenraum\"}" "RK12 Küchenraum x 301|{\"ok\": false, \"grund\": \"kuechenraum\"}" "RK13 Name mit Spitzklammer|{\"ok\": false, \"grund\": \"kuechenraum\"}" "RK14 leerer Name|{\"ok\": false, \"grund\": \"kuechenraum\"}" "RK15 Name 33 Zeichen|{\"ok\": false, \"grund\": \"kuechenraum\"}" "RK16 fremder Schlüssel am Küchenraum|{\"ok\": false, \"grund\": \"kuechenraum\"}" "RK17 Küchenraum kein Objekt|{\"ok\": false, \"grund\": \"kuechenraum\"}" "RK18 drei Türen am Küchenraum|{\"ok\": false, \"grund\": \"kuechenraum\"}" "RK19 Küchenraum UND Küchenblock|{\"ok\": false, \"grund\": \"kuechenraum\"}" "RK20 Tür an unbekannter Wand|{\"ok\": false, \"grund\": \"raeume\"}" "RK21 Tür über das Wandende (links ist 8 m)|{\"ok\": false, \"grund\": \"raeume\"}" "RK22 Tür 0.5 m|{\"ok\": false, \"grund\": \"raeume\"}" "RK23 Tür 4.1 m|{\"ok\": false, \"grund\": \"raeume\"}" "RK24 Tür unbekannte Art|{\"ok\": false, \"grund\": \"raeume\"}" "RK25 fremder Schlüssel an der Tür|{\"ok\": false, \"grund\": \"raeume\"}" "RK26 fünf Türen|{\"ok\": false, \"grund\": \"raeume\"}" "RK27 Türlage als Text|{\"ok\": false, \"grund\": \"raeume\"}" "RK30 Wand schräg (Achse z)|{\"ok\": false, \"grund\": \"raeume\"}" "RK31 Wand ragt aus dem Raum|{\"ok\": false, \"grund\": \"raeume\"}" "RK32 Wand 0.2 m|{\"ok\": false, \"grund\": \"raeume\"}" "RK33 Wand hinter der Raumtiefe|{\"ok\": false, \"grund\": \"raeume\"}" "RK34 fünf Wände|{\"ok\": false, \"grund\": \"raeume\"}" "RK35 fremder Schlüssel an der Wand|{\"ok\": false, \"grund\": \"raeume\"}" "RK36 Wände kein Array|{\"ok\": false, \"grund\": \"raeume\"}" "RK70 Hilfsfunktionen ohne EXECUTE für authenticated|true"
  "TB00 Voraussetzung|true" "TB01 Inhaber setzt 4 an Tisch 1|true/4" "TB02 zweiter Durchgang: 3, zahlt|true/3/zahlt"
  "TB03 eine Zeile je Tisch (zweiter Durchgang überschreibt)|1" "TB04 gespeichert: 3 Personen|3" "TB05 seit bleibt beim zweiten Durchgang|true"
  "TB06 frei setzt Personen auf 0|0" "TB07 wieder besetzt: seit beginnt neu|true"

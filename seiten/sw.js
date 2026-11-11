@@ -56,22 +56,51 @@ self.addEventListener("push", ereignis => {
       renotify: dienst,
       requireInteraction: dienst,
       vibrate: dienst ? [120, 60, 120] : [80],
-      data: { url: m.url || "/admin.html" },
+      data: { url: boardZiel(m.url) },
       timestamp: Date.now()
     })
   );
 });
+
+/* Wohin ein Tipp führt (10.11., gemeldet vom Nutzer: „wenn ich auf
+   Benachrichtigungen vom Board tippe, landet es manchmal auf der
+   omoteno.de-Landingpage“). Ursache: „melden“ schickte url:"/" mit, und
+   war gerade kein Board offen, öffnete openWindow("/") — die Startseite
+   des Ordners, also die Landingpage. „Manchmal“ hieß: immer dann, wenn
+   kein Board-Tab lief.
+   Jetzt entscheidet DIESE Datei: Ein Ziel gilt nur, wenn es auf derselben
+   Adresse ins Board oder in die Küche führt (/admin, /admin.html,
+   /kueche, /kueche.html). Alles andere — "/", eine fremde Adresse, Unsinn —
+   wird zum Board neben dieser Datei (relativ zum Geltungsbereich, damit
+   es auch unter admin.omoteno.de stimmt). Eine alte Fassung von „melden“
+   schickt so trotzdem ins Board. */
+function boardZiel(url){
+  const basis = self.registration.scope;
+  try{
+    const u = new URL(url || "", basis);
+    if(u.origin === new URL(basis).origin && /^\/(admin|kueche)(\.html)?$/.test(u.pathname)) return u.href;
+  }catch(e){}
+  return new URL("admin.html", basis).href;
+}
+/* Ein offenes Board erkennt man am Pfad (/admin…, /kueche…) oder an der
+   Adresse admin.omoteno.de, die das Board unter „/“ ausliefert. */
+function istBoard(href){
+  try{
+    const u = new URL(href);
+    return /^\/(admin|kueche)(\.html)?$/.test(u.pathname) || /^admin\./.test(u.hostname);
+  }catch(e){ return false; }
+}
 
 /* Antippen bringt das Board nach vorn, statt einen zweiten Tab zu
    öffnen. Läuft schon eins, wird es fokussiert — sonst steht das
    Personal am Ende vor fünf Boards. */
 self.addEventListener("notificationclick", ereignis => {
   ereignis.notification.close();
-  const ziel = (ereignis.notification.data && ereignis.notification.data.url) || "/admin.html";
+  const ziel = boardZiel(ereignis.notification.data && ereignis.notification.data.url);
   ereignis.waitUntil(
     self.clients.matchAll({ type:"window", includeUncontrolled:true }).then(fenster => {
       for(const f of fenster){
-        if(f.url.indexOf("/admin") > -1 && "focus" in f) return f.focus();
+        if(istBoard(f.url) && "focus" in f) return f.focus();
       }
       return self.clients.openWindow ? self.clients.openWindow(ziel) : undefined;
     })

@@ -26,9 +26,10 @@ freigegeben am 09.11.2026.
 | 09 | [09_rechteuebertragung.md](09_rechteuebertragung.md) | Ein Rechteträger, Einbringung in eine Gesellschaft (Entwurf) |
 | 10 | [10_entwicklervertraege.md](10_entwicklervertraege.md) | Pflichtklauseln für Entwickler und Freelancer |
 | 11 | [11_geschaeftsgeheimnisse.md](11_geschaeftsgeheimnisse.md) | Was geheim ist, angemessene Maßnahmen |
-| 12 | [12_offene_rechtsrisiken.md](12_offene_rechtsrisiken.md) | R1–R16 mit Priorität, Maßnahme, Prüfer, Status |
+| 12 | [12_offene_rechtsrisiken.md](12_offene_rechtsrisiken.md) | R1–R18 mit Priorität, Maßnahme, Prüfer, Status |
 | 13 | [13_urheberrecht_und_verkauf.md](13_urheberrecht_und_verkauf.md) | Wie weit gehört mir Omoteno, kann ich es verkaufen — Rechtslage, Anthropic-Bedingungen, Optionen |
 | 14 | [14_prompts_und_beitraege.md](14_prompts_und_beitraege.md) | Ihre Vorgaben gegen den Code: wo der menschliche Anteil steckt, gemessen |
+| 15 | [15_forensischer_audit.md](15_forensischer_audit.md) ([PDF](15_forensischer_audit.pdf)) | Forensischer Audit A–G: Inventar, Lizenzen, Assets, KI-Verordnung; Urteil BEDINGT FREIGABEFÄHIG |
 
 **Kernaussage des Audits:** Der Code ist ganz überwiegend mit Claude Code geschrieben, auf Anweisung und unter
 Auswahl, Korrektur und Abnahme durch den Betreiber. Ob daran in Deutschland Urheberrecht entsteht, ist offen (siehe
