@@ -43,7 +43,8 @@ const path = require("path");
    laufen (CLAUDE.md §8.2). Deshalb sucht auch diese ihre Datei
    neben sich und nennt im Fehlerfall alle Namen. */
 const KANDIDATEN = ["omoteno-web.html", "omoteno-landingpage.html", "index.html"];
-const DATEI = KANDIDATEN.map(n => path.join(__dirname, "..", "seiten", n))
+/* WEB_DATEI= für Gegenbeweise auf einer Kopie (§8.1k). */
+const DATEI = process.env.WEB_DATEI || KANDIDATEN.map(n => path.join(__dirname, "..", "seiten", n))
                         .find(fs.existsSync);
 if(!DATEI){
   console.error("Keine Landingpage gefunden. Gesucht: " + KANDIDATEN.join(", "));
@@ -647,6 +648,130 @@ async function ohneNetz(seite){
     "ohne Bewegung stehen die Bäume sofort offen", "--auf " + rStand.auf);
   pruef(rStand.textDeck === 1, "und der Text ist voll da");
   await rCtx.close();
+
+  /* ══ 9 · Neu im Haus (11.11.) ══════════════════════════════════
+     Sechs Karten mit eigener Zeichnung auf dem Sockel. Gemessen am
+     gemalten Stand nach dem Aufdecken: Inhalt, Kontrast jeder Schrift
+     auf ihrer Karte, kein Überlauf, keine leere Fläche einspaltig,
+     Bewegung nur transform/opacity und endlich, reduziert still. */
+  console.log("\n══ Neu im Haus ══");
+  const lum = c => { const m = c.match(/[\d.]+/g).map(Number);
+    const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); };
+    return .2126 * f(m[0]) + .7152 * f(m[1]) + .0722 * f(m[2]); };
+  const verh = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+  for(const m of [{w:360,h:780},{w:390,h:844},{w:820,h:1180},{w:1440,h:900}]){
+    const nCtx = await browser.newContext({ viewport:{ width:m.w, height:m.h } });
+    const n = await nCtx.newPage();
+    await ohneNetz(n);
+    await n.goto(ADRESSE);
+    await n.waitForTimeout(400);
+    const da = await n.evaluate(() => !!document.getElementById("neuheiten"));
+    pruef(da, m.w + "px · Abschnitt „Neu im Haus“ steht da");
+    if(!da){ await nCtx.close(); continue; }
+    await n.evaluate(() => document.getElementById("neuheiten").scrollIntoView());
+    for(let i = 0; i < 14; i++){ await n.mouse.wheel(0, 260); await n.waitForTimeout(90); }
+    /* Voraussetzung: die letzte Karte war einmal im Bild (einspaltig liegt sie
+       sonst noch unter dem Rand und ist zu Recht zu). */
+    await n.evaluate(() => [...document.querySelectorAll("#neuheiten .nh-karte")].pop().scrollIntoView({ block:"center" }));
+    await n.waitForTimeout(1300);
+    const st = await n.evaluate(() => {
+      const sek = document.getElementById("neuheiten");
+      const karten = [...sek.querySelectorAll(".nh-karte")];
+      const vw = document.documentElement.clientWidth;
+      const schrift = [];
+      for(const k of karten){
+        const grund = getComputedStyle(k).backgroundColor;
+        for(const t of k.querySelectorAll(".nh-was,h3,p"))
+          schrift.push({ farbe:getComputedStyle(t).color, grund, was:t.tagName + " " + t.textContent.slice(0, 24) });
+      }
+      for(const t of sek.querySelectorAll(":scope .innen > .marke, :scope .innen > h2, :scope .innen > .lead, .nh-fuss"))
+        schrift.push({ farbe:getComputedStyle(t).color, grund:getComputedStyle(sek).backgroundColor, was:t.className || t.tagName });
+      const leer = karten.map(k => {
+        const kr = k.getBoundingClientRect(), pr = k.querySelector("p").getBoundingClientRect();
+        return Math.round(kr.bottom - pr.bottom - parseFloat(getComputedStyle(k).paddingBottom));
+      });
+      const spalten = new Set(karten.map(k => Math.round(k.getBoundingClientRect().left))).size;
+      return {
+        zahl: karten.length,
+        voll: karten.every(k => k.querySelector("svg.nh-bild") && k.querySelector("h3").textContent.trim() && k.querySelector("p").textContent.trim()),
+        aufgedeckt: karten.every(k => k.classList.contains("da") && +getComputedStyle(k).opacity === 1),
+        ueber: document.documentElement.scrollWidth - vw,
+        rausragt: karten.filter(k => { const r = k.getBoundingClientRect(); return r.left < -0.5 || r.right > vw + 0.5; }).length,
+        schrift, leer, spalten,
+        navZiel: !!document.querySelector('header nav a[href="#neuheiten"]')
+      };
+    });
+    pruef(st.zahl === 6 && st.voll, m.w + "px · sechs Karten mit Zeichnung, Titel und Satz", st.zahl + " Karten");
+    pruef(st.aufgedeckt, m.w + "px · alle Karten aufgedeckt (Deckkraft 1)");
+    pruef(st.ueber <= 0 && st.rausragt === 0, m.w + "px · kein seitlicher Überlauf", st.ueber + " px, " + st.rausragt + " Karten ragen hinaus");
+    const schwach = st.schrift.map(x => ({ ...x, r:verh(x.farbe, x.grund) })).filter(x => x.r < 4.5);
+    pruef(st.schrift.length >= 20 && !schwach.length, m.w + "px · jede Schrift ≥ 4,5:1 auf ihrem Grund",
+      st.schrift.length + " gemessen" + (schwach.length ? ", schwach: " + schwach.map(x => x.was + " " + x.r.toFixed(2)).join("; ") : ""));
+    if(st.spalten === 1)
+      pruef(Math.max(...st.leer) <= 8, m.w + "px · einspaltig keine leere Fläche unter dem Text", "größte " + Math.max(...st.leer) + " px");
+    else pruef(st.spalten >= 2, m.w + "px · Karten nebeneinander (" + st.spalten + " Spalten)");
+    if(m.w === 1440) pruef(st.navZiel, "Kopfleiste führt zu „Neu“");
+    if(m.w === 390){
+      const bew = await n.evaluate(() => {
+        const out = [];
+        for(const a of document.getElementById("neuheiten").getAnimations({ subtree:true })){
+          if(!(a.effect && a.effect.getKeyframes)) continue;
+          const props = new Set();
+          a.effect.getKeyframes().forEach(k => Object.keys(k).forEach(p => props.add(p)));
+          ["offset","computedOffset","easing","composite"].forEach(p => props.delete(p));
+          const t = a.effect.getTiming();
+          out.push({ name:a.animationName || a.transitionProperty || "?", props:[...props], endlich:Number.isFinite(t.iterations) });
+        }
+        return out;
+      });
+      const css = bew.filter(b => b.name && b.name.startsWith("nh"));
+      pruef(css.length >= 6, "Zeichnungen haben ein Lebenszeichen", css.length + " Animationen");
+      const falsch = css.filter(b => b.props.some(p => p !== "transform" && p !== "opacity") || !b.endlich);
+      pruef(!falsch.length, "Lebenszeichen nur transform/opacity und endlich",
+        falsch.map(b => b.name + ":" + b.props.join("/") + (b.endlich ? "" : " endlos")).join(", "));
+    }
+    await nCtx.close();
+  }
+  /* Anlass 11.11.: Das eigene clip-path jedes .auf machte die Schnittfläche
+     für den IntersectionObserver leer — die Gegenüberstellung unter „Das
+     Problem“ blieb in Chromium für immer unsichtbar. Jetzt: nach dem Rollen
+     bis dorthin ist jede Zeile da. */
+  const gCtx = await browser.newContext({ viewport:{ width:390, height:844 } });
+  const gs = await gCtx.newPage();
+  await ohneNetz(gs);
+  await gs.goto(ADRESSE);
+  await gs.waitForTimeout(400);
+  const gZiel = await gs.evaluate(() => { const g = document.getElementById("gegen"); if(!g) return 0;
+    return g.getBoundingClientRect().top + scrollY; });
+  for(let y = 0; y < gZiel + 900; y += 300){ await gs.mouse.wheel(0, 300); await gs.waitForTimeout(80); }
+  await gs.waitForTimeout(1300);
+  const gSt = await gs.evaluate(() => [...document.querySelectorAll("#gegen .auf")].map(z =>
+    ({ da:z.classList.contains("da"), op:+getComputedStyle(z).opacity, unten:z.getBoundingClientRect().top > innerHeight })));
+  const gZu = gSt.filter(z => !z.unten && (!z.da || z.op < 1));
+  pruef(gSt.length >= 3 && gZu.length === 0, "„Das Problem“: jede Zeile im oder über dem Bild ist aufgedeckt",
+    gSt.length + " Zeilen, " + gZu.length + " unsichtbar");
+  await gCtx.close();
+
+  /* Ohne Bewegung: alles sofort da, nichts läuft. */
+  const nrCtx = await browser.newContext({ viewport:{width:390,height:844}, reducedMotion:"reduce" });
+  const nr = await nrCtx.newPage();
+  await ohneNetz(nr);
+  await nr.goto(ADRESSE);
+  await nr.waitForTimeout(500);
+  const nrSt = await nr.evaluate(() => {
+    const sek = document.getElementById("neuheiten");
+    if(!sek) return null;
+    sek.scrollIntoView();
+    const karten = [...sek.querySelectorAll(".nh-karte")];
+    return { voll: karten.length > 0 && karten.every(k => +getComputedStyle(k).opacity === 1),
+             laufend: sek.getAnimations({ subtree:true }).filter(a => a.playState === "running").length };
+  });
+  await nr.waitForTimeout(400);
+  const nrLauf = await nr.evaluate(() => document.getElementById("neuheiten") ?
+    document.getElementById("neuheiten").getAnimations({ subtree:true }).filter(a => a.playState === "running").length : -1);
+  pruef(nrSt && nrSt.voll, "ohne Bewegung: Karten sofort ganz da");
+  pruef(nrLauf === 0, "ohne Bewegung: nichts läuft", nrLauf + " laufend");
+  await nrCtx.close();
 
   await browser.close();
   console.log("\n" + (fehler ? fehler + " Fehler" : "Alles sauber."));
