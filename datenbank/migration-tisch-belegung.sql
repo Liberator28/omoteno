@@ -4,9 +4,14 @@
 --  Wunsch 01.11.: „… so soll man sehen wie viele Leute dort sitzen und
 --  welche Bestellungen und ob ein Gast noch da ist.“
 --
---  STAND: NICHT EINGESPIELT. Einspielen im SQL-Editor, zusammen mit
---  migration-saal-raeume.sql (Meter, Raster, Theke). Das Board läuft
---  ohne beide weiter wie bisher und sagt, welche Datei fehlt (§7).
+--  STAND: SEIT 11.11. LIVE (über das Supabase-Werkzeug). Die Zeile
+--  „drop policy if exists …“ wurde dabei weggelassen: Tabelle und Regeln
+--  gab es vorher nicht (nachgelesen), sie war ohne Wirkung, und das
+--  Werkzeug hält Zeilen mit drop für destruktiv (§2.8). Probe live
+--  zurückgedreht: setzen, zurücklesen, zweiter Durchgang, „frei“ = 0
+--  Personen, ungültige Werte als Grund, direktes Schreiben abgewiesen,
+--  „seit“ beginnt bei frei→da neu und bleibt bei da→zahlt, Fremder
+--  kein_recht und 0 Zeilen, anon abgewiesen.
 --
 --  Gelesen vor dem Bau (§1.2):
 --  · Personen am Tisch gab es nicht — nur tische.plaetze (Stühle).

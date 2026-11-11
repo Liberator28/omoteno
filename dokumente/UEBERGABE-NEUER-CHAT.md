@@ -123,31 +123,34 @@ Verzeichnis.
 
 ## 4 · Hürden vor der Fertigstellung
 
-### 4.1 Migrationen, die laut eigenem Kopf NICHT eingespielt sind
+### 4.1 Migrationen
 
-Quelle: der Kopf jeder Datei (`grep -l 'NOCH NICHT EINGESPIELT\|NICHT EINGESPIELT' datenbank/migration-*.sql`).
-**Vor dem Einspielen live nachlesen** (Signaturen §2.1, CHECK-Listen §2.3c,
-Rechte §2.3a) und danach in einer zurückgedrehten Transaktion aufrufen (§2.2).
+**Seit 11.11. live** (Lesefragen vorher, danach Probe in zurückgedrehter
+Transaktion mit echten Daten, Ergebnis im Kopf jeder Datei):
+`migration-saal-raeume.sql`, `migration-gericht-fertig.sql`,
+`migration-tisch-belegung.sql` (die wirkungslose `drop policy`-Zeile wurde
+weggelassen, §2.8), `migration-bild-ki-marke.sql`. Die Funktionskörper live
+sind nach Abzug von Kommentaren und Leerraum gleich dem Verzeichnis.
+
+**Weiter NICHT eingespielt** (bewusst, Entscheidung des Inhabers):
 
 | Datei | Was ohne sie fehlt |
 |---|---|
-| `migration-saal-raeume.sql` | Saal speichert keine Maße, keinen Küchenraum, keine Türen/Wände (die Oberfläche sagt das) |
-| `migration-gericht-fertig.sql` | Küche kann nicht einzelne Gerichte „fertig“ melden (nur die ganze Bestellung) |
-| `migration-tisch-belegung.sql` | Personen je Tisch, „zahlt“/„frei“ im Saal |
 | `migration-vertraege.sql` | Vertragsannahme (AGB/AVV) im Konto; Schalter `VERTRAEGE_AN` bleibt aus |
-| `migration-bild-ki-marke.sql` | Spalte `bild_ki`; die KI-Marke erkennt Profi-Fotos bis dahin an der Adresse |
 | `migration-loeschfristen.sql` | automatische Löschfristen; Schalter `LOESCHFRISTEN_LIVE` bleibt aus |
 
-Unklar und nachzulesen: `migration-teammodus.sql` (Kopf nennt erst „nicht live
-geprüft“, später eine Live-Probe). Die lokalen Proben dazu laufen
-(`pruefungen/pruef-saalplan-lokal.sh`, `pruef-gericht-fertig-lokal.sh` …).
+Vor dem Einspielen live nachlesen (Signaturen §2.1, CHECK-Listen §2.3c, Rechte
+§2.3a), danach zurückgedreht aufrufen (§2.2). `migration-teammodus.sql` ist live.
 
 ### 4.2 Edge Functions
 
-- `melden` (Push an die Geräte): geänderte Adresse im Quelltext **nicht
-  ausgerollt**; `sw.js` fängt die alte Nachricht ab.
-- `newsletter-vorlage-setzen`: **nicht ausgerollt**; das Board speichert die Wahl
-  und bietet „HTML kopieren“.
+- `melden` (ausgerollt als `swift-processor`): seit 11.11. **v8**, Quelle live
+  nachgelesen = `supabase/functions/melden/index.ts` (Antippen führt ins Board).
+  Ein Aufruf von hier aus war nicht möglich (Netz der Sitzung sperrt
+  `*.supabase.co`).
+- `newsletter-vorlage-setzen`: seit 11.11. **v1**, `verify_jwt` an, Quelle
+  nachgelesen. Ob `KLAVIYO_API_KEY` gesetzt ist, zeigt der Katalog nicht; ohne
+  ihn antwortet sie „kein_schluessel“. Nie gegen Klaviyo gelaufen.
 - `zahlung-starten`, `stripe-webhook`: ausgerollt, aber **abgeschaltet** (siehe 4.4).
 - Vor jeder Aussage über ausgerollte Funktionen: `list_edge_functions` lesen und
   mit `git log` vergleichen (CLAUDE.md §2.3d).
@@ -161,11 +164,13 @@ geprüft“, später eine Live-Probe). Die lokalen Proben dazu laufen
   Mailversand.
 - Edge-Function-Secrets (Anthropic, fal, Klaviyo, Stripe, Webpush) — ob gesetzt,
   zeigt kein Katalog.
-- Netlify: Domains/Aliase je Haus und DNS (CNAME). `_redirects` prüft
-  `pruef-lieferung.js`; DNS nicht.
-- **Supabase-MCP war in den letzten Sitzungen nicht erreichbar**
-  (ERR_PROXY_TUNNEL). Alles Datenbank-Seitige der letzten Wochen ist nur lokal
-  geprüft.
+- Supabase Auth: **„Leaked password protection“ = AN** (Sicherheitshinweis des
+  Katalogs, 11.11. weiter offen).
+- Netlify: `blend.omoteno.de`, `admin.omoteno.de` und `demo.omoteno.de` waren
+  bis 11.11. eigene, alte Netlify-Seiten (Stand 08.08. bzw. 25.08.); die Regeln
+  in `_redirects` der Hauptseite greifen erst, wenn die Adressen als Alias an
+  `peppy-crepe-6d4201` hängen. Umzug von Hand in Netlify (Anleitung im Bericht
+  vom 11.11.). `_redirects` prüft `pruef-lieferung.js`; DNS nicht.
 
 ### 4.4 Recht
 
