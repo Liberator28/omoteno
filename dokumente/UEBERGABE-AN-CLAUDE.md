@@ -1,3 +1,6 @@
+> **Überholt (Stand September).** Die aktuelle Übergabe steht in
+> `dokumente/UEBERGABE-NEUER-CHAT.md`.
+
 # Übergabe · Was in Supabase und Netlify passieren muss
 
 **An:** eine Claude-Sitzung **mit** Supabase- und Netlify-Konnektor
