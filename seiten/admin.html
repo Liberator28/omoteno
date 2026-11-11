@@ -2749,6 +2749,14 @@ body.hell .wahlreihe button[aria-checked=true]{color:var(--flaeche)}
 body.afb-zieht,body.afb-zieht *{-webkit-user-select:none!important;user-select:none!important;cursor:grabbing!important}
 .afb-aktionen{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .afb-aktionen .knopf,.afb-weg,.afb-loeschen{width:100%;min-height:44px;margin:0}
+/* Bild im eigenen Baustein (11.11.): Vorschau im Seitenverhältnis der Form, Wahl als Knopf (label um das Dateifeld). */
+.afb-bildblock .afb-aktionen{margin-top:8px}
+label.afb-bildwahl{display:flex;align-items:center;justify-content:center;margin:0;cursor:pointer}
+.afb-bildschau{margin-top:8px;border-radius:12px;overflow:hidden;border:1px solid var(--linie);max-width:320px}
+.afb-bildschau img{display:block;width:100%;height:100%;object-fit:cover}
+.afb-bildschau[data-form="oben"]{aspect-ratio:16 / 9}
+.afb-bildschau[data-form="seite"]{aspect-ratio:1 / 1;max-width:160px}
+.afb-bildschau[data-form="hinter"]{aspect-ratio:4 / 3}
 .afb-loeschen{color:var(--rot,#FF8F85)}
 .kbfelder textarea{width:100%;padding:10px 11px;border-radius:9px;border:1px solid var(--linie);background:var(--flaeche-2);
   color:var(--kreide);-webkit-text-fill-color:var(--kreide);font:inherit;font-size:16px;line-height:1.4;resize:vertical;
@@ -6604,6 +6612,35 @@ function lichtKlassen(licht){
     <div class="blattfuss">
       <button class="knopf" id="bnBlattOk">Übernehmen</button>
       <button class="knopf leise" id="bnBlattWeg">Abbrechen</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ Bild eines eigenen Bausteins zuschneiden (11.11.) ══
+     Eigener Ablauf wie beim Banner (#bnBlatt): Der Rahmen trägt das Seitenverhältnis der gewählten Form
+     (oben 16:9, neben dem Text 1:1, Text auf dem Bild 4:3), dieselben Gesten (zuschnittGesten). -->
+<div class="blatt" id="ebBlatt" hidden>
+  <div class="blattinhalt">
+    <div class="griff"></div>
+    <h2 class="blatttitel">Bild für den Baustein zuschneiden</h2>
+    <p class="ehilfe" id="ebBlattFuer">Mit einem Finger verschieben, mit zwei Fingern zoomen.</p>
+
+    <div class="kbrahmen" id="ebRahmen">
+      <img id="ebBild" alt="">
+      <div class="kbraster"></div>
+    </div>
+
+    <label class="kbzoom">
+      <span>Größe</span>
+      <input type="range" id="ebZoom" min="100" max="300" step="1" value="100"
+             class="regler" aria-label="Bild vergrößern">
+    </label>
+
+    <div class="epruefung" id="ebBlattStand"></div>
+
+    <div class="blattfuss">
+      <button class="knopf" id="ebBlattOk">Übernehmen</button>
+      <button class="knopf leise" id="ebBlattWeg">Abbrechen</button>
     </div>
   </div>
 </div>
@@ -19432,6 +19469,7 @@ function tabelle(){
       JEDES .blatt dieser Datei gegen diese Liste. */
    ["#kvBlatt",   function(){ kvZu(); }],
    ["#bnBlatt",   function(){ bnSchliessen(); }],
+   ["#ebBlatt",   function(){ ebSchliessen(); }],
    ["#teamBlatt", function(){ blattFortAnimieren($("#teamBlatt"), function(){ $("#teamBlatt").hidden = true; }); }]].forEach(function(paar){
     var schirm = document.querySelector(paar[0]); if(!schirm) return;
     var inhalt = schirm.querySelector(".blattinhalt"); if(!inhalt) return;
@@ -20030,8 +20068,9 @@ const AN_WIKI = [
   { id:"gh-aufbau", kapitel:"Gästeseite gestalten", titel:"Aufbau der Startseite", ort:"Gästeseite → Aufbau",
     text:["Alles auf Ihrer Startseite ist ein Baustein. Ziehen Sie den Griff links, um einen Baustein zu verschieben, oder öffnen Sie ihn für Pfeile, Breite und Größe. Mit dem Schalter blenden Sie einen Baustein aus; „＋ Eigener Text“ fügt einen Text hinzu.",
       "Der Kopf bleibt immer ganz oben. Die Vorschau zeigt jede Änderung sofort; Gäste sehen sie nach „Speichern“. „Auf Vorgabe zurück“ stellt den Aufbau von früher wieder her.",
-      "Die Vorlagen Café, Restaurant und Bar ordnen die vorhandenen Bausteine in einem Zug neu — nichts wird entfernt. Ein eigener Text lässt sich duplizieren und bekommt auf Wunsch einen Zeitraum: außerhalb davon sehen Gäste ihn nicht (Feiertage, Aktionswoche, Betriebsferien)."],
-    labels:["Eigener Text", "Auf Vorgabe zurück", "Baustein duplizieren", "Zeigen ab (leer = sofort)"], gruppe:"Aufbau der Startseite" },
+      "Die Vorlagen Café, Restaurant und Bar ordnen die vorhandenen Bausteine in einem Zug neu — nichts wird entfernt. Ein eigener Text lässt sich duplizieren und bekommt auf Wunsch einen Zeitraum: außerhalb davon sehen Gäste ihn nicht (Feiertage, Aktionswoche, Betriebsferien).",
+      "Ein eigener Text kann ein Bild tragen. Wählen Sie zuerst die Form — „Bild oben“ (breit über dem Text), „Neben dem Text“ (quadratisch links) oder „Text auf dem Bild“ (das Bild wird dafür abgedunkelt) — und dann „Bild wählen“. Im Zuschnitt verschieben Sie das Bild mit einem Finger und zoomen mit zwei; der Rahmen hat genau die Form, die Gäste sehen. „Übernehmen“ lädt den Ausschnitt hoch, sichtbar wird er mit „Speichern“. Wechseln Sie danach die Form, wählen Sie das Bild neu, damit es passend zugeschnitten wird."],
+    labels:["Eigener Text", "Auf Vorgabe zurück", "Baustein duplizieren", "Zeigen ab (leer = sofort)", "Bild oben", "Neben dem Text", "Text auf dem Bild", "Bild wählen", "Bild entfernen"], gruppe:"Aufbau der Startseite" },
   { id:"gh-kacheln", kapitel:"Gästeseite gestalten", titel:"Kacheln", ort:"Gästeseite → Kacheln",
     text:["Die Knöpfe auf Ihrer Seite — welche erscheinen, wie sie heißen und welches Bild darauf liegt. Den rechten Rand einer Kachel ziehen Sie, um die Breite zu ändern; den Namen tippen Sie an, um sie einzustellen.",
       "Mit „＋ Karten-Kachel“ und „＋ Link-Kachel“ kommen neue hinzu. Mehrere Kacheln lassen sich zu aufklappbaren Abschnitten gruppieren, die Sie ebenfalls verschieben und umbenennen.",
@@ -20121,6 +20160,7 @@ const AN_WIKI = [
 
 /* „Neu im Board“ (C2, 01.11.): jede Zeile zeigt auf einen Abschnitt, den es gibt — pruef-c2-betrieb.js hält jede id gegen AN_WIKI. */
 const AN_NEU = [
+  { datum:"11.11.", titel:"Eigene Bilder in Textbausteinen: drei Formen, selbst zuschneiden", id:"gh-aufbau" },
   { datum:"11.11.", titel:"Bestellzeiten im Board: heute früher anfangen oder länger machen, feste Zeiten je Tag", id:"e-bestellzeiten" },
   { datum:"01.11.", titel:"Personen am Tisch, „zahlt“ und „Tisch frei“ im Saalplan", id:"tische" },
   { datum:"01.11.", titel:"Ruhezeit, eigener Klang für Servicerufe, nur Bereiche dieses Geräts", id:"e-melden" },
@@ -23771,6 +23811,8 @@ document.addEventListener("keydown", e => {
    Gelesen wird getrennt von den übrigen Betriebsdaten (wie das
    Banner-Rad, §8.1m): bis der Stand da ist, bleibt „Speichern“
    gesperrt — „nicht gelesen“ ist nicht „leer“. */
+/* Eimer der Bilder eigener Bausteine (blockBildSauber im geteilten Block): dieses Projekt. */
+function blockEimer(){ return SUPABASE_URL + "/storage/v1/object/public/gerichte/"; }
 /* BLOECKE — GETEILTER BLOCK, wortgleich in seiten/admin.html.
    pruef-bloecke.js vergleicht beide Zeichen für Zeichen: Das Board stellt
    den Aufbau der Startseite mit DERSELBEN Prüfung ein, die der Hub beim
@@ -23819,6 +23861,19 @@ function blockZielSauber(w){
   if(/^#\/[a-z0-9-]{1,30}$/.test(z)) return z;
   return /^https:\/\/[^\s"'<>\\`]{3,300}$/i.test(z) ? z : "";
 }
+/* Bild eines eigenen Bausteins (11.11., Wunsch: „eigene Bilder mit drei Formatierungen, manuell zuschneiden“): nur
+   eine Datei aus dem Eimer „gerichte“ DIESES Projekts (blockEimer() steht je Datei außerhalb des Blocks), Ordner
+   <Betrieb>/bloecke/, festes Namensmuster — wie Kopfbild und Logo. Ein fremder Server, http:, javascript:, ein
+   Anführungszeichen passen nicht darauf. Die Form bestimmt das Seitenverhältnis des Zuschnitts. */
+const BLOCK_BILDFORMEN = ["oben", "seite", "hinter"];
+const BLOCK_BILDMASS = { oben: 16 / 9, seite: 1, hinter: 4 / 3 };
+function blockBildSauber(u){
+  const eimer = blockEimer();
+  u = typeof u === "string" ? u : "";
+  return eimer && u.indexOf(eimer) === 0 &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/bloecke\/[A-Za-z0-9_-]{1,60}\.(jpg|jpeg|webp|png)$/
+      .test(u.slice(eimer.length)) ? u : "";
+}
 /* Ein Tag als „JJJJ-MM-TT“ — nur echte Kalendertage (der 31.02. fällt weg), sonst "". Gilt für den Zeitraum
    eines Textblocks, einer Kachel und eines Banners (eine Stelle für alle drei). */
 function tagSauber(w){
@@ -23847,6 +23902,8 @@ function bloeckeSauber(roh){
       b.knopf = blockText(e.knopf, BLOCK_GRENZEN.knopf);
       b.ziel  = blockZielSauber(e.ziel);
       b.look  = BLOCK_WERTE.look.indexOf(e.look) >= 0 ? e.look : "karte";
+      const bild = blockBildSauber(e.bild);
+      if(bild){ b.bild = bild; b.bildform = BLOCK_BILDFORMEN.indexOf(e.bildform) >= 0 ? e.bildform : "oben"; }
       /* Zeitraum (beide frei): Ein „bis“ vor dem „von“ ist ein Tippfehler — dann gilt keins (§7: lieber zeigen). */
       const von = tagSauber(e.von), bis = tagSauber(e.bis);
       if(!(von && bis && bis < von)){ if(von) b.von = von; if(bis) b.bis = bis; }
@@ -23878,6 +23935,15 @@ const AFB_EINSTELLUNG = {
 const AFB_BREITE = { voll:"Ganz", halb:"Halb" };
 const AFB_GROESSE = { klein:"Klein", "":"Normal", gross:"Groß" };
 const AFB_LOOK = { karte:"Karte", band:"Band" };
+const AFB_BILDFORM = { oben:"Bild oben", seite:"Neben dem Text", hinter:"Text auf dem Bild" };
+const AFB_BILDFORM_KURZ = { oben:"Bild oben", seite:"Bild daneben", hinter:"Text auf Bild" };
+const AFB_BILDFORM_SATZ = {
+  oben:   "Breites Bild (16:9) über Titel und Text.",
+  seite:  "Quadratisches Bild links neben dem Text. Halb breit steht es über dem Text.",
+  hinter: "Der Text steht auf dem Bild (4:3), das Bild wird dafür abgedunkelt — so bleibt jede Schrift lesbar."
+};
+/* Bausteine, deren Bild nach einem Formwechsel nicht mehr zum Zuschnitt passt (nur in dieser Sitzung). */
+const AFB_BILDALT = new Set();
 
 /* Rubriken, die der Gast sieht: mindestens eine Kachel an. */
 function afbRubriken(){
@@ -23924,6 +23990,7 @@ function afbAbbild(){
       if(b.knopf) e.knopf = b.knopf;
       if(b.ziel)  e.ziel  = b.ziel;
       if(b.look && b.look !== "karte") e.look = b.look;
+      if(b.bild && blockBildSauber(b.bild)){ e.bild = b.bild; e.bildform = BLOCK_BILDFORMEN.indexOf(b.bildform) >= 0 ? b.bildform : "oben"; }
       if(b.von) e.von = b.von;
       if(b.bis) e.bis = b.bis;
     }
@@ -23939,7 +24006,8 @@ function afbZusammenfassung(b){
   if(!b.an) t.push("Ausgeblendet");
   t.push(b.breite === "halb" && blockHalbOk(b.id) ? "Halb breit" : "Ganze Breite");
   if(b.groesse) t.push(b.groesse === "klein" ? "Klein" : "Groß");
-  if(blockArt(b.id) === "eigen" && !b.titel && !b.text) t.push("noch leer");
+  if(blockArt(b.id) === "eigen" && !b.titel && !b.text && !b.bild) t.push("noch leer");
+  if(blockArt(b.id) === "eigen" && b.bild) t.push(AFB_BILDFORM_KURZ[b.bildform] || "Mit Bild");
   if(blockArt(b.id) === "eigen" && (b.von || b.bis)) t.push(afbZeitraumSatz(b.von, b.bis));
   if(blockArt(b.id) === "rubrik"){
     const n = KACHELSTAND.filter(k => k.an && kbGruppeVon(k.schluessel) === b.id.slice(7)).length;
@@ -24022,6 +24090,18 @@ function afbEinstellungenHTML(b, i){
     '</div>' +
     '<div class="kbwahlblock"><span class="kbwahlname">Aussehen</span>' + afbSegment("Aussehen", ["karte","band"], b.look || "karte", "afb-look", AFB_LOOK) +
       '<small class="kbhinweis">„Band“ nimmt die Farben des Farbbands oben Ihres Hauses.</small></div>';
+    /* Bild (11.11.): erst die Form, dann das Bild — der Zuschnitt hat das Verhältnis der Form. */
+    const form = BLOCK_BILDFORMEN.indexOf(b.bildform) >= 0 ? b.bildform : "oben";
+    h += '<div class="kbwahlblock afb-bildblock"><span class="kbwahlname">Bild (freiwillig)</span>' +
+      afbSegment("Bildformat", BLOCK_BILDFORMEN, form, "afb-bildform", AFB_BILDFORM) +
+      '<small class="kbhinweis">' + sicher(AFB_BILDFORM_SATZ[form]) + '</small>' +
+      (b.bild ? '<div class="afb-bildschau" data-form="' + form + '"><img src="' + sicher(b.bild) + '" alt="Bild dieses Bausteins"></div>' : "") +
+      '<div class="afb-aktionen">' +
+        '<label class="knopf leise afb-bildwahl">' + (b.bild ? "Anderes Bild wählen" : "Bild wählen") +
+          '<input type="file" accept="image/jpeg,image/png,image/webp" data-afb-bilddatei hidden></label>' +
+        (b.bild ? '<button type="button" class="knopf leise" data-afb-bildweg>Bild entfernen</button>' : "") + '</div>' +
+      (b.bild && AFB_BILDALT.has(b.id) ? '<small class="kbhinweis">Die Form passt nicht mehr zum Zuschnitt — bitte das Bild neu wählen, dann wird es passend zugeschnitten.</small>' : "") +
+      '</div>';
   }
   if(blockHalbOk(b.id))
     h += '<div class="kbwahlblock"><span class="kbwahlname">Breite</span>' + afbSegment("Breite", ["voll","halb"], b.breite, "afb-breite", AFB_BREITE) +
@@ -24098,6 +24178,14 @@ document.addEventListener("click", e => {
     return; }
   const b = e.target.closest && e.target.closest("[data-afb]") ? afbZeileVon(e.target) : null;
   if(!b) return;
+  const bf = e.target.closest("[data-afb-bildform]");
+  if(bf){
+    const neu = BLOCK_BILDFORMEN.indexOf(bf.dataset.afbBildform) >= 0 ? bf.dataset.afbBildform : "oben";
+    if(neu !== (b.bildform || "oben")){ b.bildform = neu; if(b.bild) AFB_BILDALT.add(b.id); }
+    afbGeaendert(); afbZeichnen(); return; }
+  if(e.target.closest("[data-afb-bildweg]")){
+    delete b.bild; delete b.bildform; AFB_BILDALT.delete(b.id);
+    afbGeaendert(); afbZeichnen(); afbSage("Bild entfernt"); return; }
   const seg = e.target.closest("[data-afb-breite],[data-afb-groesse],[data-afb-look]");
   if(seg){
     if(seg.hasAttribute("data-afb-breite")) b.breite = seg.dataset.afbBreite === "halb" && blockHalbOk(b.id) ? "halb" : "voll";
@@ -24128,6 +24216,9 @@ document.addEventListener("change", e => {
     const feld = tag.hasAttribute("data-afb-von") ? "von" : "bis", w = tagSauber(tag.value);
     if(w) b[feld] = w; else delete b[feld];
     afbGeaendert(); afbZeileAktualisieren(b); return; }
+  const datei = e.target.closest && e.target.closest("[data-afb-bilddatei]");
+  if(datei){ const b = afbZeileVon(datei); const f = datei.files && datei.files[0]; datei.value = "";
+    if(b && f && blockArt(b.id) === "eigen") ebZuschnittOeffnen(b, f); return; }
   const ziel = e.target.closest && e.target.closest("[data-afb-ziel]");
   if(ziel){ const b = afbZeileVon(ziel); if(!b) return;
     b.ziel = ziel.value === "link" ? (/^https:/i.test(b.ziel) ? b.ziel : "") : ziel.value;
@@ -24355,6 +24446,13 @@ $("#afbZurueck").onclick = () => {
 })();
 
 /* ── Der Zuschnitt ─────────────────────────────────────────────── */
+/* Platz für den Rahmen eines Zuschnitts: die Innenbreite des Blatts OHNE seinen Innenabstand. Vorher stand an vier
+   Stellen clientWidth - 4 — clientWidth enthält den Innenabstand, der Rahmen ragte auf dem Telefon 14 px über den
+   Schirm (gemessen bei 360 und 390 px, gefunden am Bildschirmfoto des neuen Baustein-Zuschnitts, 11.11.). */
+function zuschnittPlatz(rahmen){
+  const el = rahmen.parentElement, cs = getComputedStyle(el);
+  return Math.floor(el.clientWidth - parseFloat(cs.paddingLeft || 0) - parseFloat(cs.paddingRight || 0));
+}
 function kbZuschnittOeffnen(sch, datei){
   const p = kbPlan(sch); if(!p) return;
   const leser = new FileReader();
@@ -24384,7 +24482,7 @@ function kbZuschnittOeffnen(sch, datei){
       const rahmen = $("#kbRahmen");
       /* Der Rahmen bekommt das Verhältnis der KACHEL, nicht das des
          Bildes. Genau hier entsteht die Zusage „passt perfekt". */
-      const breite = Math.max(160, Math.min(rahmen.parentElement.clientWidth - 4, 520));
+      const breite = Math.max(160, Math.min(zuschnittPlatz(rahmen), 520));
       rahmen.style.width  = breite + "px";
       rahmen.style.height = Math.round(breite / kbZuschnitt.verhaeltnis) + "px";
       kbMitte();
@@ -24548,6 +24646,105 @@ async function kbZuschnittFertig(){
   }
   knopf.disabled = false;
 }
+
+/* ── Bild eines eigenen Bausteins (11.11.) ─────────────────────────
+   Wie der Kachel-Zuschnitt, eigener Ablauf (wie beim Banner): Rahmen im Verhältnis der Form (BLOCK_BILDMASS), nie
+   ein Rand, Ausschnitt als JPEG in <Betrieb>/bloecke/, die Adresse kommt in den Entwurf — sichtbar wird es mit
+   „Speichern“. Erst nach dem Hochladen steht es in der Vorschau (der Hub nimmt nur Dateien aus dem Eimer). */
+let ebZuschnitt = null;    /* {id, bild, form, verhaeltnis, zoom, dx, dy} */
+function ebZuschnittOeffnen(b, datei){
+  if(!/^image\/(jpeg|png|webp)$/.test(datei.type || "")) return melde("Bitte ein Foto als JPG, PNG oder WebP wählen.", true);
+  const form = BLOCK_BILDFORMEN.indexOf(b.bildform) >= 0 ? b.bildform : "oben";
+  const leser = new FileReader();
+  leser.onerror = () => melde("Datei nicht lesbar", true);
+  leser.onload = () => {
+    const bild = new Image();
+    bild.onerror = () => melde("Das ist kein Bild, das der Browser öffnen kann", true);
+    bild.onload = () => {
+      $("#ebBild").src = bild.src;
+      ebZuschnitt = { id: b.id, bild: bild, form: form, verhaeltnis: BLOCK_BILDMASS[form], zoom: 1, dx: 0, dy: 0 };
+      $("#ebZoom").value = 100;
+      $("#ebBlattFuer").textContent = "Für „" + afbName(b) + "“ · " + AFB_BILDFORM[form] + ". Mit einem Finger verschieben, mit zwei Fingern zoomen.";
+      $("#ebBlattStand").textContent = "";
+      /* Erst aufdecken, dann messen (ein verborgenes Blatt hat keine Breite, siehe kbZuschnittOeffnen). */
+      $("#ebBlatt").hidden = false;
+      const rahmen = $("#ebRahmen");
+      const breite = Math.max(160, Math.min(zuschnittPlatz(rahmen), 520));
+      rahmen.style.width = breite + "px";
+      rahmen.style.height = Math.round(breite / ebZuschnitt.verhaeltnis) + "px";
+      ebMitte();
+    };
+    bild.src = leser.result;
+  };
+  leser.readAsDataURL(datei);
+}
+function ebGrundmass(){
+  const r = $("#ebRahmen").getBoundingClientRect(), b = ebZuschnitt.bild;
+  return Math.max(r.width / b.naturalWidth, r.height / b.naturalHeight);
+}
+function ebMitte(){
+  const r = $("#ebRahmen").getBoundingClientRect(), m = ebGrundmass() * ebZuschnitt.zoom;
+  ebZuschnitt.dx = (r.width - ebZuschnitt.bild.naturalWidth * m) / 2;
+  ebZuschnitt.dy = (r.height - ebZuschnitt.bild.naturalHeight * m) / 2;
+  ebSetzen();
+}
+function ebSetzen(){
+  if(!ebZuschnitt) return;
+  const r = $("#ebRahmen").getBoundingClientRect(), m = ebGrundmass() * ebZuschnitt.zoom;
+  const bw = ebZuschnitt.bild.naturalWidth * m, bh = ebZuschnitt.bild.naturalHeight * m;
+  ebZuschnitt.dx = Math.min(0, Math.max(r.width - bw, ebZuschnitt.dx));
+  ebZuschnitt.dy = Math.min(0, Math.max(r.height - bh, ebZuschnitt.dy));
+  $("#ebBild").style.transform = "translate(" + ebZuschnitt.dx + "px," + ebZuschnitt.dy + "px) scale(" + m + ")";
+}
+zuschnittGesten({ rahmen:"#ebRahmen", regler:"#ebZoom", zustand:() => ebZuschnitt, grund:() => ebGrundmass(), setzen:() => ebSetzen() });
+function ebAusschnitt(){
+  const r = $("#ebRahmen").getBoundingClientRect(), m = ebGrundmass() * ebZuschnitt.zoom;
+  const B = KB_BREITE, H = Math.round(KB_BREITE / ebZuschnitt.verhaeltnis);
+  const flaeche = document.createElement("canvas");
+  flaeche.width = B; flaeche.height = H;
+  const stift = flaeche.getContext("2d");
+  stift.fillStyle = "#FFFFFF"; stift.fillRect(0, 0, B, H);
+  stift.drawImage(ebZuschnitt.bild, -ebZuschnitt.dx / m, -ebZuschnitt.dy / m, r.width / m, r.height / m, 0, 0, B, H);
+  return new Promise((fertig, schief) => flaeche.toBlob(x => x ? fertig(x) : schief(new Error("Umwandeln fehlgeschlagen")), "image/jpeg", BILD_GUETE));
+}
+async function ebZuschnittFertig(){
+  if(!ebZuschnitt) return;
+  const knopf = $("#ebBlattOk"), stand = t => { $("#ebBlattStand").textContent = t; };
+  if(demo){ stand("Im Vorführmodus wird nichts hochgeladen."); return; }
+  if(!betriebId){ stand("Kein Betrieb gewählt."); return; }
+  knopf.disabled = true;
+  try{
+    stand("Wird zugeschnitten …");
+    const blob = await ebAusschnitt();
+    stand("Wird hochgeladen … (" + Math.round(blob.size / 1024) + " KB)");
+    const pfad = betriebId + "/bloecke/" + ebZuschnitt.id + "-" + Date.now() + ".jpg";
+    const { error } = await db.storage.from("gerichte").upload(pfad, blob, { contentType:"image/jpeg", upsert:false });
+    if(error) throw error;
+    const { data } = db.storage.from("gerichte").getPublicUrl(pfad);
+    const url = blockBildSauber(data && data.publicUrl);
+    if(!url) throw new Error("Die Adresse des Bildes passt nicht — bitte noch einmal versuchen.");
+    const b = afbFinden(ebZuschnitt.id);
+    if(b){ b.bild = url; b.bildform = ebZuschnitt.form; AFB_BILDALT.delete(b.id); afbGeaendert(); afbZeichnen(); }
+    ebSchliessen();
+    melde("Bild übernommen — mit „Speichern“ sehen es Ihre Gäste");
+  }catch(e){
+    console.error(e);
+    stand(e.message || "Hochladen fehlgeschlagen");
+  }
+  knopf.disabled = false;
+}
+function ebSchliessen(){ blattFortAnimieren($("#ebBlatt"), function(){ $("#ebBlatt").hidden = true; ebZuschnitt = null; }); }
+$("#ebBlattOk").onclick = ebZuschnittFertig;
+$("#ebBlattWeg").onclick = ebSchliessen;
+$("#ebBlatt").onclick = e => { if(e.target === $("#ebBlatt")) ebSchliessen(); };
+$("#ebZoom").oninput = e => {
+  if(!ebZuschnitt) return;
+  const r = $("#ebRahmen").getBoundingClientRect(), alt = ebZuschnitt.zoom, neu = Math.max(1, Math.min(3, (+e.target.value || 100) / 100));
+  const g = ebGrundmass(), cx = r.width / 2, cy = r.height / 2;
+  const ix = (cx - ebZuschnitt.dx) / (g * alt), iy = (cy - ebZuschnitt.dy) / (g * alt);
+  ebZuschnitt.zoom = neu; ebZuschnitt.dx = cx - ix * g * neu; ebZuschnitt.dy = cy - iy * g * neu;
+  ebSetzen();
+};
 
 function kbSchliessen(){ blattFortAnimieren($("#kbBlatt"), function(){
   $("#kbBlatt").hidden = true; kbZuschnitt = null; }); }
@@ -25547,7 +25744,7 @@ function bnZuschnittOeffnen(id, datei){
       $("#bnBlatt").hidden = false;
 
       const rahmen = $("#bnRahmen");
-      const breite = Math.max(160, Math.min(rahmen.parentElement.clientWidth - 4, 520));
+      const breite = Math.max(160, Math.min(zuschnittPlatz(rahmen), 520));
       rahmen.style.width  = breite + "px";
       rahmen.style.height = Math.round(breite / BN_FORMAT) + "px";
       bnMitte();
@@ -25730,7 +25927,7 @@ function kfZuschnittOeffnen(art, datei){
       $("#kfBlatt").dataset.form = (KF && KF.form) || "rund";
       $("#kfBlatt").hidden = false;
       const rahmen = $("#kfRahmen");
-      const breite = Math.max(160, Math.min(rahmen.parentElement.clientWidth - 4, art === "logo" ? 320 : 520));
+      const breite = Math.max(160, Math.min(zuschnittPlatz(rahmen), art === "logo" ? 320 : 520));
       rahmen.style.width  = breite + "px";
       rahmen.style.height = Math.round(breite / KF_ART[art].format) + "px";
       kfMitte();
