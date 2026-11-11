@@ -61,6 +61,14 @@ function betrieb(){
     hub_avatar: { figur: P("avatar.figur"), art: P("avatar.art"), name: P("avatar.name"), haende: { a: P("avatar.haende") } },
     hub_stil: { emoji: P("stil.emoji"), schrift: { kopf: P("stil.schrift.kopf"), text: P("stil.schrift.text") }, farben: { tag: { grund: P("stil.farben.grund") } }, kopf: { bild: "https://x.test/" + P("stil.kopf.bild"), logo: "https://x.test/" + P("stil.kopf.logo"), form: P("stil.kopf.form") }, karte: P("stil.karte"), lade: P("stil.lade") },
     karten: [{ id: "k-mittag", name: P("karten.name"), unter: P("karten.unter") }],
+    /* Eigene Bausteine der Startseite (hub_bloecke) mit Bild (11.11.): Titel, Text, Knopf, Ziel, Bild-Adresse und Form
+       vergiftet — die Adresse beginnt mit dem echten Eimer dieses Projekts, damit nur die Positivliste sie aufhält. */
+    hub_bloecke: [
+      { id: "eigen-gift01", titel: P("bloecke.titel"), text: P("bloecke.text"), knopf: P("bloecke.knopf"), ziel: P("bloecke.ziel"), look: P("bloecke.look"),
+        bild: "https://quxwweuvdqtjsdwgjdrh.supabase.co/storage/v1/object/public/gerichte/11111111-2222-3333-4444-555555555555/bloecke/" + P("bloecke.bild"), bildform: P("bloecke.bildform") },
+      { id: "eigen-gift02", titel: "Bild", bild: "https://quxwweuvdqtjsdwgjdrh.supabase.co/storage/v1/object/public/gerichte/11111111-2222-3333-4444-555555555555/bloecke/gut.jpg", bildform: P("bloecke.bildform2") },
+      { id: "eigen-gift03", titel: "Link", knopf: "Los", ziel: "https://x.test/" + P("bloecke.ziel.https") }
+    ],
     optionen: { x: { name: P("optionen.name") } }
   }];
 }

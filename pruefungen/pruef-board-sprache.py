@@ -100,7 +100,7 @@ knoepfe = re.findall(r'<button[^>]*\bid="([A-Za-z]*(?:Sichern|Uebernehmen))"[^>]
 ANDERS = {"impUebernehmen"}   # „Gerichte anlegen“: legt an, speichert keinen Stand
 falsch = [f"{i}={t}" for i, t in knoepfe if i not in ANDERS and not re.match(r"(Speichern|.* speichern)$", t.strip())]
 pruef(len(knoepfe) >= 15 and not falsch, "W3 — jeder Speichern-Knopf sagt „Speichern“ bzw. „… speichern“ (" + str(len(knoepfe)) + " Knöpfe, „Gerichte anlegen“ namentlich)", falsch)
-ENTWURF = {"kbBlattOk", "bnBlattOk", "kfBlattOk", "uebBlattOk", "bkProfiNehmen", "bkFreiNehmen"}
+ENTWURF = {"kbBlattOk", "bnBlattOk", "kfBlattOk", "ebBlattOk", "uebBlattOk", "bkProfiNehmen", "bkFreiNehmen"}
 uebrig = [i for i in re.findall(r'<button[^>]*\bid="([^"]+)"[^>]*>Übernehmen</button>', s) if i not in ENTWURF]
 pruef(not uebrig, "W3 — „Übernehmen“ nur noch an Knöpfen, die in einen Entwurf übernehmen (namentlich)", uebrig)
 

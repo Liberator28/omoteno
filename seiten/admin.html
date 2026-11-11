@@ -2535,6 +2535,16 @@ textarea{resize:vertical;min-height:66px}
   color:var(--lieferung);border-color:var(--lieferung);
   background:color-mix(in srgb, var(--lieferung) 12%, transparent);
 }
+/* Bestellzeiten (11.11.): eine Zeile je Tag, Beschriftung über der Bedienung (§3.6). */
+.bzwoche{display:grid;gap:12px;margin-top:6px}
+.bzzeile{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:end}
+.bzzeile .bzname{grid-column:1 / -1;font-size:14px}
+.bzzeile .lfzeit .feld{margin-bottom:0}
+.bzzeile .tagknopf{min-height:44px}
+.bzkurz{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:44px;
+  margin:8px 0 0;padding:6px 14px;border:1px solid var(--linie);border-radius:12px;background:transparent;
+  color:var(--kreide);font:inherit;font-size:14px;text-align:left;cursor:pointer}
+.bzkurz-tun{color:var(--messing);font-weight:600;white-space:nowrap}
 .schaltertext{font-size:14.5px}
 .schalterhilfe{font-size:12.5px;color:var(--gedaempft);margin-top:2px}
 /* .wippe wird zusammen mit .kipp weiter unten gestaltet. */
@@ -2739,6 +2749,14 @@ body.hell .wahlreihe button[aria-checked=true]{color:var(--flaeche)}
 body.afb-zieht,body.afb-zieht *{-webkit-user-select:none!important;user-select:none!important;cursor:grabbing!important}
 .afb-aktionen{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .afb-aktionen .knopf,.afb-weg,.afb-loeschen{width:100%;min-height:44px;margin:0}
+/* Bild im eigenen Baustein (11.11.): Vorschau im Seitenverhältnis der Form, Wahl als Knopf (label um das Dateifeld). */
+.afb-bildblock .afb-aktionen{margin-top:8px}
+label.afb-bildwahl{display:flex;align-items:center;justify-content:center;margin:0;cursor:pointer}
+.afb-bildschau{margin-top:8px;border-radius:12px;overflow:hidden;border:1px solid var(--linie);max-width:320px}
+.afb-bildschau img{display:block;width:100%;height:100%;object-fit:cover}
+.afb-bildschau[data-form="oben"]{aspect-ratio:16 / 9}
+.afb-bildschau[data-form="seite"]{aspect-ratio:1 / 1;max-width:160px}
+.afb-bildschau[data-form="hinter"]{aspect-ratio:4 / 3}
 .afb-loeschen{color:var(--rot,#FF8F85)}
 .kbfelder textarea{width:100%;padding:10px 11px;border-radius:9px;border:1px solid var(--linie);background:var(--flaeche-2);
   color:var(--kreide);-webkit-text-fill-color:var(--kreide);font:inherit;font-size:16px;line-height:1.4;resize:vertical;
@@ -4492,6 +4510,9 @@ function lichtKlassen(licht){
       </div>
       <button class="pausenknopf" id="pauseKnopf">Pausieren</button>
     </div>
+    <button type="button" class="bzkurz" id="bzKurz">
+      <span id="bzKurzText">Bestellungen heute: —</span><span class="bzkurz-tun">Ändern</span>
+    </button>
     <!-- Team-Modus (Wunsch 11.10.): Bestellungen werden Nummern
          zugewiesen. Der Knopf trägt seine Stellung (aria-pressed). -->
     <div class="tmzeile">
@@ -6092,6 +6113,40 @@ function lichtKlassen(licht){
       <p class="zhstand" id="zhStand" aria-live="polite">Wird geladen …</p>
     </div>
 
+    <div class="egruppe" data-nur-inhaber id="bzGruppe">
+      <h2 class="etitel">Bestellzeiten</h2>
+      <p class="ehilfe">Ab wann und bis wann Gäste über die Gästeseite bestellen können. Die Gästeseite zeigt
+        dieselben Zeiten als Öffnungszeiten (oben unter dem Logo und unter „Alles über uns“).</p>
+      <div class="ezeile senkrecht">
+        <span><b>Nur heute</b><i id="bzHeuteStand">Wird geladen …</i></span>
+        <div class="lfzeit">
+          <label class="feld"><span>Ab</span>
+            <input id="bzHeuteVon" type="time" autocomplete="off"></label>
+          <label class="feld"><span>Bis</span>
+            <input id="bzHeuteBis" type="time" autocomplete="off"></label>
+        </div>
+        <div class="lftage">
+          <button type="button" class="tagknopf" id="bzFrueher">1 Std früher</button>
+          <button type="button" class="tagknopf" id="bzLaenger">1 Std länger</button>
+        </div>
+        <small class="feldhilfe">Gilt nur heute und endet von selbst. „Bis“ vor „Ab“ heißt: nach Mitternacht,
+          zum Beispiel 10:00 bis 01:00.</small>
+        <div class="eknoepfe">
+          <button type="button" class="knopf" id="bzHeuteSetzen">Für heute übernehmen</button>
+          <button type="button" class="knopf zweit" id="bzHeuteWeg" disabled>Heute wie immer</button>
+        </div>
+      </div>
+      <div class="ezeile senkrecht">
+        <span><b>Jede Woche</b><i id="bzHerkunft">Wird geladen …</i></span>
+        <div class="bzwoche" id="bzWoche"></div>
+        <div class="eknoepfe">
+          <button type="button" class="knopf" id="bzSichern" disabled>Speichern</button>
+          <button type="button" class="knopf zweit" id="bzZurueck" disabled>Zurück zur Grundeinstellung</button>
+        </div>
+      </div>
+      <p class="ehilfe" id="bzSatz" aria-live="polite"></p>
+    </div>
+
     <div class="egruppe" data-nur-inhaber>
       <h2 class="etitel">Bestellstand beim Gast</h2>
       <p class="ehilfe">Was Ihr Gast nach dem Bestellen auf seinem Telefon sieht,
@@ -6557,6 +6612,35 @@ function lichtKlassen(licht){
     <div class="blattfuss">
       <button class="knopf" id="bnBlattOk">Übernehmen</button>
       <button class="knopf leise" id="bnBlattWeg">Abbrechen</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ Bild eines eigenen Bausteins zuschneiden (11.11.) ══
+     Eigener Ablauf wie beim Banner (#bnBlatt): Der Rahmen trägt das Seitenverhältnis der gewählten Form
+     (oben 16:9, neben dem Text 1:1, Text auf dem Bild 4:3), dieselben Gesten (zuschnittGesten). -->
+<div class="blatt" id="ebBlatt" hidden>
+  <div class="blattinhalt">
+    <div class="griff"></div>
+    <h2 class="blatttitel">Bild für den Baustein zuschneiden</h2>
+    <p class="ehilfe" id="ebBlattFuer">Mit einem Finger verschieben, mit zwei Fingern zoomen.</p>
+
+    <div class="kbrahmen" id="ebRahmen">
+      <img id="ebBild" alt="">
+      <div class="kbraster"></div>
+    </div>
+
+    <label class="kbzoom">
+      <span>Größe</span>
+      <input type="range" id="ebZoom" min="100" max="300" step="1" value="100"
+             class="regler" aria-label="Bild vergrößern">
+    </label>
+
+    <div class="epruefung" id="ebBlattStand"></div>
+
+    <div class="blattfuss">
+      <button class="knopf" id="ebBlattOk">Übernehmen</button>
+      <button class="knopf leise" id="ebBlattWeg">Abbrechen</button>
     </div>
   </div>
 </div>
@@ -13531,6 +13615,11 @@ const EU_BEREICHE = [
       '<rect class="eu-rahmen" x="12" y="14" width="22" height="28" rx="4" transform="rotate(-10 23 28)"/>' +
       '<rect class="eu-rahmen" x="14" y="10" width="22" height="28" rx="4"/>' +
       '<rect class="eu-fuell" x="18" y="15" width="14" height="10" rx="2"/></g>' },
+  { titel:"Bestellzeiten", sym:"uhr", ton:"var(--gut)",
+    satz:"Ab wann Gäste bestellen können",
+    stand:() => { const h = bzHeuteAusnahme(), n = bzHeuteNormal();
+      return h ? "Heute " + h.von + "–" + h.bis : n ? "Heute " + n.von + "–" + n.bis : "Heute Ruhetag"; },
+    bild:() => '<circle class="eu-rahmen" cx="24" cy="24" r="18"/><path class="eu-linie" d="M24 13v11l7 5"/>' },
   { titel:"Bestellstand beim Gast", sym:"sanduhr", ton:"var(--telefon)",
     satz:"Restzeit oder nur der Stand",
     stand:() => rzZeigen ? "Mit Restzeit" : "Nur Stand",
@@ -13672,7 +13761,7 @@ function euEinrichten(){
 
 /* Wem eine Einstellung gilt — danach sind die Kacheln geordnet (Titel = h2 der Gruppe). */
 const EU_ABSCHNITTE = [
-  ["Bestellen & Service", ["Lieferung", "Bestellstand beim Gast", "Nichts übersehen", "Bezahlen"]],
+  ["Bestellen & Service", ["Bestellzeiten", "Lieferung", "Bestellstand beim Gast", "Nichts übersehen", "Bezahlen"]],
   ["Gäste gewinnen", ["Gäste-Newsletter", "Eigene Rabattcodes", "Gutscheine für Stammgäste"]],
   ["Betrieb & Team", ["Betrieb", "Zugriffsrechte", "Wer hat was geändert"]],
   ["Nur dieses Gerät", ["Melden", "Bildschirm", "Dieses Gerät"]],
@@ -14713,6 +14802,7 @@ async function betriebOeffnen(id){
   rzZeigen = rzAus(bb);
   rzZeichnen();
   try{ vzZeichnen(); }catch(e){}
+  try{ bzLaden(bb); }catch(e){}
   frZeigen = frAus(bb);
   frZeichnen();
   FRW_GESP = bb ? frWahlAus(bb) : (demo ? frWahlAus(null) : null);
@@ -19379,6 +19469,7 @@ function tabelle(){
       JEDES .blatt dieser Datei gegen diese Liste. */
    ["#kvBlatt",   function(){ kvZu(); }],
    ["#bnBlatt",   function(){ bnSchliessen(); }],
+   ["#ebBlatt",   function(){ ebSchliessen(); }],
    ["#teamBlatt", function(){ blattFortAnimieren($("#teamBlatt"), function(){ $("#teamBlatt").hidden = true; }); }]].forEach(function(paar){
     var schirm = document.querySelector(paar[0]); if(!schirm) return;
     var inhalt = schirm.querySelector(".blattinhalt"); if(!inhalt) return;
@@ -19977,8 +20068,9 @@ const AN_WIKI = [
   { id:"gh-aufbau", kapitel:"Gästeseite gestalten", titel:"Aufbau der Startseite", ort:"Gästeseite → Aufbau",
     text:["Alles auf Ihrer Startseite ist ein Baustein. Ziehen Sie den Griff links, um einen Baustein zu verschieben, oder öffnen Sie ihn für Pfeile, Breite und Größe. Mit dem Schalter blenden Sie einen Baustein aus; „＋ Eigener Text“ fügt einen Text hinzu.",
       "Der Kopf bleibt immer ganz oben. Die Vorschau zeigt jede Änderung sofort; Gäste sehen sie nach „Speichern“. „Auf Vorgabe zurück“ stellt den Aufbau von früher wieder her.",
-      "Die Vorlagen Café, Restaurant und Bar ordnen die vorhandenen Bausteine in einem Zug neu — nichts wird entfernt. Ein eigener Text lässt sich duplizieren und bekommt auf Wunsch einen Zeitraum: außerhalb davon sehen Gäste ihn nicht (Feiertage, Aktionswoche, Betriebsferien)."],
-    labels:["Eigener Text", "Auf Vorgabe zurück", "Baustein duplizieren", "Zeigen ab (leer = sofort)"], gruppe:"Aufbau der Startseite" },
+      "Die Vorlagen Café, Restaurant und Bar ordnen die vorhandenen Bausteine in einem Zug neu — nichts wird entfernt. Ein eigener Text lässt sich duplizieren und bekommt auf Wunsch einen Zeitraum: außerhalb davon sehen Gäste ihn nicht (Feiertage, Aktionswoche, Betriebsferien).",
+      "Ein eigener Text kann ein Bild tragen. Wählen Sie zuerst die Form — „Bild oben“ (breit über dem Text), „Neben dem Text“ (quadratisch links) oder „Text auf dem Bild“ (das Bild wird dafür abgedunkelt) — und dann „Bild wählen“. Im Zuschnitt verschieben Sie das Bild mit einem Finger und zoomen mit zwei; der Rahmen hat genau die Form, die Gäste sehen. Der Ausschnitt kommt in Ihren Entwurf; Gäste sehen ihn nach „Speichern“. Wechseln Sie danach die Form, wählen Sie das Bild neu, damit es passend zugeschnitten wird."],
+    labels:["Eigener Text", "Auf Vorgabe zurück", "Baustein duplizieren", "Zeigen ab (leer = sofort)", "Bild oben", "Neben dem Text", "Text auf dem Bild", "Bild wählen", "Bild entfernen"], gruppe:"Aufbau der Startseite" },
   { id:"gh-kacheln", kapitel:"Gästeseite gestalten", titel:"Kacheln", ort:"Gästeseite → Kacheln",
     text:["Die Knöpfe auf Ihrer Seite — welche erscheinen, wie sie heißen und welches Bild darauf liegt. Den rechten Rand einer Kachel ziehen Sie, um die Breite zu ändern; den Namen tippen Sie an, um sie einzustellen.",
       "Mit „＋ Karten-Kachel“ und „＋ Link-Kachel“ kommen neue hinzu. Mehrere Kacheln lassen sich zu aufklappbaren Abschnitten gruppieren, die Sie ebenfalls verschieben und umbenennen.",
@@ -20030,6 +20122,12 @@ const AN_WIKI = [
       "Jeder Gutschein wird mit der PIN bestätigt. Titel ist Pflicht und das Erste, was der Gast liest; ein Satz dazu, der Anfang des Codes und „Gültig bis“ sind freiwillig.",
       "Vorlagen (Heißgetränk, Dessert, 10 % nächstes Mal) füllen Titel und Satz vor. Die Liste zeigt Offen, Eingelöst oder Abgelaufen; „Als CSV laden“ gibt die gezeigte Auswahl als Tabelle aus, „Offene Gutscheine drucken“ eine Liste für die Kasse."],
     labels:["Gutschein anlegen", "Ein Satz dazu (freiwillig)", "Gültig bis (freiwillig)", "Offene Gutscheine drucken", "Heißgetränk", "Dessert"], gruppe:"Gutscheine für Stammgäste" },
+  { id:"e-bestellzeiten", kapitel:"Einstellungen", titel:"Bestellzeiten", ort:"Einstellungen → Bestellzeiten",
+    text:["Hier stellen Sie ein, ab wann und bis wann Gäste über die Gästeseite bestellen können. Die Gästeseite zeigt dieselben Zeiten als Öffnungszeiten: oben unter dem Logo („Geöffnet bis …“) und unter „Alles über uns“. Außerhalb der Zeit bleibt die Karte sichtbar, bestellen geht nicht.",
+      "„Nur heute“ ist für den Tag, an dem Sie früher anfangen oder länger machen: „Ab“ und „Bis“ eintragen oder mit „1 Std früher“ und „1 Std länger“ verschieben, dann „Für heute übernehmen“. Steht „Bis“ vor „Ab“, endet es nach Mitternacht. Morgen gelten von selbst wieder die üblichen Zeiten; „Heute wie immer“ nimmt die Änderung sofort zurück.",
+      "„Jede Woche“ sind Ihre festen Zeiten je Tag, mit „Ruhetag“ für geschlossene Tage. „Zurück zur Grundeinstellung“ nimmt wieder die Zeiten, mit denen Ihr Haus eingerichtet wurde. Die Gästeseite übernimmt jede Änderung innerhalb einer Minute.",
+      "Die Lieferung hat eigene Zeiten (Einstellungen → Lieferung). Der Bestellstopp im Reiter Bestellungen hält Bestellungen jederzeit sofort an, auch innerhalb der Bestellzeiten."],
+    labels:["Bestellzeiten", "Nur heute", "1 Std früher", "1 Std länger", "Für heute übernehmen", "Heute wie immer", "Jede Woche", "Ruhetag", "Zurück zur Grundeinstellung"], gruppe:"Bestellzeiten" },
   { id:"e-bestellstand", kapitel:"Einstellungen", titel:"Bestellstand beim Gast", ort:"Einstellungen → Bestellstand beim Gast",
     text:["Was Ihr Gast nach dem Bestellen auf seinem Telefon sieht, sobald Sie eine Zeit zugesagt haben. Mit Restzeit zählt „noch ca. 12 Minuten“ herunter — die Zeit, die Sie zugesagt haben. Mit Nur Stand sieht er „Angenommen“ und „Wird zubereitet“, ohne Minuten; Ihre zugesagte Zeit gilt weiter für Küche und Mahnung.",
       "„Satz, wenn die Zeit um ist“ setzt unter „Jeden Moment“ einen freundlichen Satz (Geduld, Viel los, Frisch), übersetzt in alle Sprachen. Dazu: das Telefon des Gastes vibriert, wenn es fertig ist, und die Bestellnummer steht auf Wunsch groß da.",
@@ -20062,6 +20160,8 @@ const AN_WIKI = [
 
 /* „Neu im Board“ (C2, 01.11.): jede Zeile zeigt auf einen Abschnitt, den es gibt — pruef-c2-betrieb.js hält jede id gegen AN_WIKI. */
 const AN_NEU = [
+  { datum:"11.11.", titel:"Eigene Bilder in Textbausteinen: drei Formen, selbst zuschneiden", id:"gh-aufbau" },
+  { datum:"11.11.", titel:"Bestellzeiten im Board: heute früher anfangen oder länger machen, feste Zeiten je Tag", id:"e-bestellzeiten" },
   { datum:"01.11.", titel:"Personen am Tisch, „zahlt“ und „Tisch frei“ im Saalplan", id:"tische" },
   { datum:"01.11.", titel:"Ruhezeit, eigener Klang für Servicerufe, nur Bereiche dieses Geräts", id:"e-melden" },
   { datum:"01.11.", titel:"Kompakte Karten, große Uhr, Rand leuchtet", id:"e-bildschirm" },
@@ -21987,6 +22087,205 @@ async function vzSetzen(teil, text){
   vzZeichnen();
 }
 
+/* ══ BESTELLZEITEN (geteilt: vorlagen/hub.vorlage.html = seiten/admin.html, Zeichen für Zeichen) ══════════
+   Wunsch 11.11.: „im Board einstellen, ab wann Bestellungen angenommen werden — falls man länger macht oder
+   früher anfängt“. hub_stil.bestellzeiten: sieben Zeilen „HH:MM – HH:MM“ oder „Ruhetag“, Sonntag zuerst — fehlt
+   oder taugt eine Zeile nicht, gilt das Markenblatt GANZ. hub_stil.heute {tag, von, bis}: ersetzt das Fenster
+   GENAU dieses Kalendertags (bis ≤ von = nach Mitternacht) und verfällt danach von selbst. */
+function bzZeit(s){ return typeof s === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(s) ? s : null; }
+function bzTag(d){
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+function bestellzeitenSauber(a){
+  if(!Array.isArray(a) || a.length !== 7) return null;
+  const aus = [];
+  for(let i = 0; i < 7; i++){
+    const z = a[i];
+    if(z === "Ruhetag"){ aus.push(z); continue; }
+    const m = typeof z === "string" ? z.match(/^(\d\d:\d\d) – (\d\d:\d\d)$/) : null;
+    if(!m || !bzZeit(m[1]) || !bzZeit(m[2]) || m[1] === m[2]) return null;
+    aus.push(z);
+  }
+  return aus;
+}
+function heuteSauber(o){
+  if(!o || typeof o !== "object" || Array.isArray(o)) return null;
+  const m = typeof o.tag === "string" ? o.tag.match(/^(\d{4})-(\d\d)-(\d\d)$/) : null;
+  if(!m) return null;
+  const d = new Date(+m[1], +m[2] - 1, +m[3]);
+  if(bzTag(d) !== o.tag) return null;
+  const von = bzZeit(o.von), bis = bzZeit(o.bis);
+  if(!von || !bis || von === bis) return null;
+  return { tag: o.tag, von: von, bis: bis };
+}
+/* Das Fenster eines Kalendertags in Stunden ab 0 Uhr dieses Tags (zu > 24: nach Mitternacht). EINE Stelle. */
+function fensterAm(datum, zeiten, heute){
+  const z = heute && heute.tag === bzTag(datum) ? heute.von + " – " + heute.bis : zeiten[datum.getDay()];
+  if(!z || typeof z !== "string" || z.toLowerCase().indexOf("ruhe") === 0) return null;
+  const m = z.match(/(\d{1,2}):(\d{2})\s*[–-]\s*(\d{1,2}):(\d{2})/);
+  if(!m) return null;
+  const auf = +m[1] + m[2] / 60; let zu = +m[3] + m[4] / 60;
+  if(zu <= auf) zu += 24;
+  return { auf: auf, zu: zu, bis: m[3] + ":" + m[4], text: z };
+}
+/* ══ Ende BESTELLZEITEN ══ */
+
+/* Bestellzeiten im Board (11.11.): „Nur heute“ und „Jede Woche“. Geschrieben wird über hubStilTeilSichern (frisch gelesen,
+   zusammengeführt, Zeilen gezählt). BZW ist null, bis der Stand gelesen ist (§8.1m). Die Grundeinstellung ist das
+   Markenblatt des Hauses (betriebe.markenblatt.zeiten); steht dort nichts, gilt jeder Tag als Ruhetag. */
+const BZ_TAGE = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
+const BZ_REIHE = [1, 2, 3, 4, 5, 6, 0];
+let BZW = null, BZW_GESP = null, BZ_HEUTE_GERUEHRT = false;
+function bzBetrieb(){ return meineBetriebe.find(x => x.id === betriebId) || null; }
+function bzStil(){ const bb = bzBetrieb(); return bb && bb.hub_stil && typeof bb.hub_stil === "object" && !Array.isArray(bb.hub_stil) ? bb.hub_stil : {}; }
+function bzGrund(){
+  const bb = bzBetrieb(); const z = bb && bb.markenblatt && Array.isArray(bb.markenblatt.zeiten) && bb.markenblatt.zeiten.length === 7 ? bb.markenblatt.zeiten : null;
+  return z ? z.map(x => String(x == null ? "" : x)) : null;
+}
+function bzZeileAus(z){
+  const m = String(z || "").match(/(\d{1,2}):(\d{2})\s*[–-]\s*(\d{1,2}):(\d{2})/);
+  return m && !/^\s*ruhe/i.test(String(z)) ? { ruhe:false, von:m[1].padStart(2, "0") + ":" + m[2], bis:m[3].padStart(2, "0") + ":" + m[4] }
+           : { ruhe:true, von:"", bis:"" };
+}
+/* Was die Gästeseite gerade als Woche nimmt: eigene Wochenzeiten, sonst die Grundeinstellung. */
+function bzWocheJetzt(){ return bestellzeitenSauber(bzStil().bestellzeiten) || bzGrund(); }
+function bzLaden(bb){
+  if(!bb && !demo){ BZW = BZW_GESP = null; }
+  else { BZW_GESP = (bzWocheJetzt() || Array(7).fill("Ruhetag")).map(bzZeileAus); BZW = JSON.parse(JSON.stringify(BZW_GESP)); }
+  BZ_HEUTE_GERUEHRT = false;
+  bzZeichnen();
+}
+function bzMin(z){ const m = String(z || "").match(/^(\d\d):(\d\d)$/); return m ? +m[1] * 60 + +m[2] : null; }
+function bzUhr(min){ min = ((min % 1440) + 1440) % 1440; return String(Math.floor(min / 60)).padStart(2, "0") + ":" + String(min % 60).padStart(2, "0"); }
+/* Das heutige Fenster: Ausnahme von heute, sonst die Woche. */
+function bzHeuteAusnahme(){ const h = heuteSauber(bzStil().heute); return h && h.tag === bzTag(new Date()) ? h : null; }
+function bzHeuteNormal(){ const w = bzWocheJetzt(); const f = w ? fensterAm(new Date(), w, null) : null; return f ? bzZeileAus(f.text) : null; }
+function bzSpanne(von, bis){ return von + " – " + bis + (bzMin(bis) <= bzMin(von) ? " (bis nach Mitternacht)" : ""); }
+function bzKurzZeichnen(){
+  const t = $("#bzKurzText"); if(!t) return;
+  const h = bzHeuteAusnahme(), n = bzHeuteNormal();
+  t.textContent = h ? "Bestellungen heute: " + bzSpanne(h.von, h.bis) + " · geändert"
+    : n ? "Bestellungen heute: " + bzSpanne(n.von, n.bis) : "Bestellungen heute: Ruhetag";
+}
+function bzZeichnen(){
+  bzKurzZeichnen();
+  const st = $("#bzHeuteStand"); if(!st) return;
+  const h = bzHeuteAusnahme(), n = bzHeuteNormal(), gelesen = !!BZW;
+  st.textContent = !gelesen ? "Wird geladen …" : h ? "Heute geändert: " + bzSpanne(h.von, h.bis)
+    : n ? "Heute wie immer: " + bzSpanne(n.von, n.bis) : "Heute ist laut Wochenzeiten Ruhetag.";
+  const v = $("#bzHeuteVon"), b = $("#bzHeuteBis");
+  if(!BZ_HEUTE_GERUEHRT){ const q = h || n || { von:"", bis:"" }; v.value = q.von; b.value = q.bis; }
+  [v, b, $("#bzFrueher"), $("#bzLaenger"), $("#bzHeuteSetzen")].forEach(x => { if(x) x.disabled = !gelesen; });
+  $("#bzHeuteWeg").disabled = !gelesen || !h;
+  /* Die Woche: Zeilen einmal bauen, danach nur Werte (der Fokus bleibt, §4.3). */
+  const box = $("#bzWoche");
+  if(box && !box.children.length) box.innerHTML = BZ_REIHE.map(i =>
+    '<div class="bzzeile" data-bz-tag="' + i + '"><b class="bzname">' + BZ_TAGE[i] + '</b>' +
+    '<div class="lfzeit"><label class="feld"><span>Von</span><input type="time" autocomplete="off" data-bz-von aria-label="' + BZ_TAGE[i] + ' von"></label>' +
+    '<label class="feld"><span>Bis</span><input type="time" autocomplete="off" data-bz-bis aria-label="' + BZ_TAGE[i] + ' bis"></label></div>' +
+    '<button type="button" class="tagknopf" data-bz-ruhe aria-pressed="false" aria-label="' + BZ_TAGE[i] + ' Ruhetag">Ruhetag</button></div>').join("");
+  if(box) box.querySelectorAll("[data-bz-tag]").forEach(r => {
+    const z = (BZW || [])[+r.dataset.bzTag] || { ruhe:true, von:"", bis:"" };
+    const vv = r.querySelector("[data-bz-von]"), bb = r.querySelector("[data-bz-bis]"), k = r.querySelector("[data-bz-ruhe]");
+    if(document.activeElement !== vv) vv.value = z.von;
+    if(document.activeElement !== bb) bb.value = z.bis;
+    vv.disabled = bb.disabled = !gelesen || z.ruhe;
+    k.setAttribute("aria-pressed", String(z.ruhe)); k.disabled = !gelesen;
+  });
+  const eigen = !!bestellzeitenSauber(bzStil().bestellzeiten);
+  const hk = $("#bzHerkunft");
+  if(hk) hk.textContent = !gelesen ? "Wird geladen …" : eigen ? "Ihre eigenen Zeiten." : bzGrund() ? "Die Zeiten der Grundeinstellung Ihres Hauses."
+    : "Noch keine Zeiten eingetragen — die Gästeseite nimmt bis dahin keine Bestellung an.";
+  const geaendert = gelesen && JSON.stringify(BZW) !== JSON.stringify(BZW_GESP);
+  $("#bzSichern").disabled = !geaendert;
+  $("#bzZurueck").disabled = !gelesen || !eigen;
+}
+function bzFehler(e){ return /Nur der Besitzer/.test(e.satz || "") ? "Nur der Besitzer kann die Bestellzeiten ändern." : e.satz; }
+function bzSatz(t, fehler){ const s = $("#bzSatz"); if(s){ s.textContent = t; s.classList.toggle("fehler", !!fehler); } if(t) melde(t, !!fehler); }
+/* Die Woche aus dem Entwurf als sieben Zeilen — oder ein Satz, was fehlt. */
+function bzWocheRoh(){
+  const liste = [];
+  for(let i = 0; i < 7; i++){
+    const z = BZW[i];
+    if(z.ruhe){ liste.push("Ruhetag"); continue; }
+    if(!bzZeit(z.von) || !bzZeit(z.bis)) return { satz: BZ_TAGE[i] + ": bitte Von und Bis eintragen oder „Ruhetag“ wählen." };
+    if(z.von === z.bis) return { satz: BZ_TAGE[i] + ": Von und Bis sind gleich." };
+    liste.push(z.von + " – " + z.bis);
+  }
+  return bestellzeitenSauber(liste) ? { liste } : { satz: "Die Zeiten lassen sich nicht lesen." };
+}
+async function bzSichern(){
+  if(!BZW) return;
+  const r = bzWocheRoh(); if(!r.liste){ bzSatz(r.satz, true); return; }
+  if(demo || !db){ bzSatz("Im Vorführmodus wird nichts gespeichert."); return; }
+  const grund = bzGrund();
+  const gleich = grund && JSON.stringify(grund.map(bzZeileAus)) === JSON.stringify(BZW);
+  const teil = { bestellzeiten: gleich ? undefined : r.liste };
+  const alt = heuteSauber(bzStil().heute); if(bzStil().heute !== undefined && (!alt || alt.tag < bzTag(new Date()))) teil.heute = undefined;
+  const e = await hubStilTeilSichern(teil);
+  if(!e.ok){ bzSatz(bzFehler(e), true); bzZeichnen(); return; }
+  bzLaden(bzBetrieb());
+  bzSatz(gleich ? "Gespeichert — es gelten die Zeiten der Grundeinstellung." : "Gespeichert. Die Gästeseite übernimmt die Zeiten innerhalb einer Minute.");
+}
+async function bzZurueck(){
+  if(!BZW) return;
+  if(demo || !db){ bzSatz("Im Vorführmodus wird nichts gespeichert."); return; }
+  const e = await hubStilTeilSichern({ bestellzeiten: undefined });
+  if(!e.ok){ bzSatz(bzFehler(e), true); return; }
+  bzLaden(bzBetrieb());
+  bzSatz("Es gelten wieder die Zeiten der Grundeinstellung.");
+}
+async function bzHeuteSetzen(){
+  if(!BZW) return;
+  const von = $("#bzHeuteVon").value, bis = $("#bzHeuteBis").value;
+  const h = heuteSauber({ tag: bzTag(new Date()), von: von, bis: bis });
+  if(!h){ bzSatz(!bzZeit(von) || !bzZeit(bis) ? "Bitte „Ab“ und „Bis“ eintragen." : "„Ab“ und „Bis“ sind gleich.", true); return; }
+  if(demo || !db){ bzSatz("Im Vorführmodus wird nichts gespeichert."); return; }
+  const n = bzHeuteNormal();
+  const wieImmer = n && n.von === h.von && n.bis === h.bis;
+  const e = await hubStilTeilSichern({ heute: wieImmer ? undefined : h });
+  if(!e.ok){ bzSatz(bzFehler(e), true); return; }
+  BZ_HEUTE_GERUEHRT = false; bzZeichnen();
+  bzSatz(wieImmer ? "Heute gelten die üblichen Zeiten." : "Für heute gespeichert: Bestellungen " + bzSpanne(h.von, h.bis) + ".");
+}
+async function bzHeuteWeg(){
+  if(!BZW) return;
+  if(demo || !db){ bzSatz("Im Vorführmodus wird nichts gespeichert."); return; }
+  const e = await hubStilTeilSichern({ heute: undefined });
+  if(!e.ok){ bzSatz(bzFehler(e), true); return; }
+  BZ_HEUTE_GERUEHRT = false; bzZeichnen();
+  bzSatz("Heute gelten wieder die üblichen Zeiten.");
+}
+function bzVerschieben(feld, min){
+  const el = $(feld); const m = bzMin(el.value); if(m == null) return;
+  el.value = bzUhr(m + min); BZ_HEUTE_GERUEHRT = true;
+  el.dispatchEvent(new Event("input", { bubbles:true }));
+}
+if($("#bzGruppe")){
+  $("#bzHeuteSetzen").addEventListener("click", bzHeuteSetzen);
+  $("#bzHeuteWeg").addEventListener("click", bzHeuteWeg);
+  $("#bzSichern").addEventListener("click", bzSichern);
+  $("#bzZurueck").addEventListener("click", bzZurueck);
+  $("#bzFrueher").addEventListener("click", () => bzVerschieben("#bzHeuteVon", -60));
+  $("#bzLaenger").addEventListener("click", () => bzVerschieben("#bzHeuteBis", 60));
+  ["#bzHeuteVon", "#bzHeuteBis"].forEach(k => $(k).addEventListener("input", () => { BZ_HEUTE_GERUEHRT = true; }));
+  $("#bzWoche").addEventListener("input", e => {
+    const r = e.target.closest("[data-bz-tag]"); if(!r || !BZW) return;
+    const z = BZW[+r.dataset.bzTag];
+    if(e.target.matches("[data-bz-von]")) z.von = e.target.value;
+    if(e.target.matches("[data-bz-bis]")) z.bis = e.target.value;
+    bzZeichnen();
+  });
+  $("#bzWoche").addEventListener("click", e => {
+    const k = e.target.closest("[data-bz-ruhe]"); if(!k || !BZW) return;
+    const z = BZW[+k.closest("[data-bz-tag]").dataset.bzTag];
+    z.ruhe = !z.ruhe;
+    if(!z.ruhe && !z.von && !z.bis){ z.von = "11:00"; z.bis = "22:00"; }
+    bzZeichnen();
+  });
+}
+if($("#bzKurz")) $("#bzKurz").addEventListener("click", () => { tafelZeigen("einstellungen"); euOeffnen("bzGruppe"); });
+
 async function hubTexteSichern(){
   const raus = $("#hubTextePruefung");
   /* Alles, was dieses Formular NICHT kennt (etwa die eigenen Texte aus
@@ -23512,6 +23811,8 @@ document.addEventListener("keydown", e => {
    Gelesen wird getrennt von den übrigen Betriebsdaten (wie das
    Banner-Rad, §8.1m): bis der Stand da ist, bleibt „Speichern“
    gesperrt — „nicht gelesen“ ist nicht „leer“. */
+/* Eimer der Bilder eigener Bausteine (blockBildSauber im geteilten Block): dieses Projekt. */
+function blockEimer(){ return SUPABASE_URL + "/storage/v1/object/public/gerichte/"; }
 /* BLOECKE — GETEILTER BLOCK, wortgleich in seiten/admin.html.
    pruef-bloecke.js vergleicht beide Zeichen für Zeichen: Das Board stellt
    den Aufbau der Startseite mit DERSELBEN Prüfung ein, die der Hub beim
@@ -23560,6 +23861,19 @@ function blockZielSauber(w){
   if(/^#\/[a-z0-9-]{1,30}$/.test(z)) return z;
   return /^https:\/\/[^\s"'<>\\`]{3,300}$/i.test(z) ? z : "";
 }
+/* Bild eines eigenen Bausteins (11.11., Wunsch: „eigene Bilder mit drei Formatierungen, manuell zuschneiden“): nur
+   eine Datei aus dem Eimer „gerichte“ DIESES Projekts (blockEimer() steht je Datei außerhalb des Blocks), Ordner
+   <Betrieb>/bloecke/, festes Namensmuster — wie Kopfbild und Logo. Ein fremder Server, http:, javascript:, ein
+   Anführungszeichen passen nicht darauf. Die Form bestimmt das Seitenverhältnis des Zuschnitts. */
+const BLOCK_BILDFORMEN = ["oben", "seite", "hinter"];
+const BLOCK_BILDMASS = { oben: 16 / 9, seite: 1, hinter: 4 / 3 };
+function blockBildSauber(u){
+  const eimer = blockEimer();
+  u = typeof u === "string" ? u : "";
+  return eimer && u.indexOf(eimer) === 0 &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/bloecke\/[A-Za-z0-9_-]{1,60}\.(jpg|jpeg|webp|png)$/
+      .test(u.slice(eimer.length)) ? u : "";
+}
 /* Ein Tag als „JJJJ-MM-TT“ — nur echte Kalendertage (der 31.02. fällt weg), sonst "". Gilt für den Zeitraum
    eines Textblocks, einer Kachel und eines Banners (eine Stelle für alle drei). */
 function tagSauber(w){
@@ -23588,6 +23902,8 @@ function bloeckeSauber(roh){
       b.knopf = blockText(e.knopf, BLOCK_GRENZEN.knopf);
       b.ziel  = blockZielSauber(e.ziel);
       b.look  = BLOCK_WERTE.look.indexOf(e.look) >= 0 ? e.look : "karte";
+      const bild = blockBildSauber(e.bild);
+      if(bild){ b.bild = bild; b.bildform = BLOCK_BILDFORMEN.indexOf(e.bildform) >= 0 ? e.bildform : "oben"; }
       /* Zeitraum (beide frei): Ein „bis“ vor dem „von“ ist ein Tippfehler — dann gilt keins (§7: lieber zeigen). */
       const von = tagSauber(e.von), bis = tagSauber(e.bis);
       if(!(von && bis && bis < von)){ if(von) b.von = von; if(bis) b.bis = bis; }
@@ -23619,6 +23935,15 @@ const AFB_EINSTELLUNG = {
 const AFB_BREITE = { voll:"Ganz", halb:"Halb" };
 const AFB_GROESSE = { klein:"Klein", "":"Normal", gross:"Groß" };
 const AFB_LOOK = { karte:"Karte", band:"Band" };
+const AFB_BILDFORM = { oben:"Bild oben", seite:"Neben dem Text", hinter:"Text auf dem Bild" };
+const AFB_BILDFORM_KURZ = { oben:"Bild oben", seite:"Bild daneben", hinter:"Text auf Bild" };
+const AFB_BILDFORM_SATZ = {
+  oben:   "Breites Bild (16:9) über Titel und Text.",
+  seite:  "Quadratisches Bild links neben dem Text. Halb breit steht es über dem Text.",
+  hinter: "Der Text steht auf dem Bild (4:3), das Bild wird dafür abgedunkelt — so bleibt jede Schrift lesbar."
+};
+/* Bausteine, deren Bild nach einem Formwechsel nicht mehr zum Zuschnitt passt (nur in dieser Sitzung). */
+const AFB_BILDALT = new Set();
 
 /* Rubriken, die der Gast sieht: mindestens eine Kachel an. */
 function afbRubriken(){
@@ -23665,6 +23990,7 @@ function afbAbbild(){
       if(b.knopf) e.knopf = b.knopf;
       if(b.ziel)  e.ziel  = b.ziel;
       if(b.look && b.look !== "karte") e.look = b.look;
+      if(b.bild && blockBildSauber(b.bild)){ e.bild = b.bild; e.bildform = BLOCK_BILDFORMEN.indexOf(b.bildform) >= 0 ? b.bildform : "oben"; }
       if(b.von) e.von = b.von;
       if(b.bis) e.bis = b.bis;
     }
@@ -23680,7 +24006,8 @@ function afbZusammenfassung(b){
   if(!b.an) t.push("Ausgeblendet");
   t.push(b.breite === "halb" && blockHalbOk(b.id) ? "Halb breit" : "Ganze Breite");
   if(b.groesse) t.push(b.groesse === "klein" ? "Klein" : "Groß");
-  if(blockArt(b.id) === "eigen" && !b.titel && !b.text) t.push("noch leer");
+  if(blockArt(b.id) === "eigen" && !b.titel && !b.text && !b.bild) t.push("noch leer");
+  if(blockArt(b.id) === "eigen" && b.bild) t.push(AFB_BILDFORM_KURZ[b.bildform] || "Mit Bild");
   if(blockArt(b.id) === "eigen" && (b.von || b.bis)) t.push(afbZeitraumSatz(b.von, b.bis));
   if(blockArt(b.id) === "rubrik"){
     const n = KACHELSTAND.filter(k => k.an && kbGruppeVon(k.schluessel) === b.id.slice(7)).length;
@@ -23763,6 +24090,18 @@ function afbEinstellungenHTML(b, i){
     '</div>' +
     '<div class="kbwahlblock"><span class="kbwahlname">Aussehen</span>' + afbSegment("Aussehen", ["karte","band"], b.look || "karte", "afb-look", AFB_LOOK) +
       '<small class="kbhinweis">„Band“ nimmt die Farben des Farbbands oben Ihres Hauses.</small></div>';
+    /* Bild (11.11.): erst die Form, dann das Bild — der Zuschnitt hat das Verhältnis der Form. */
+    const form = BLOCK_BILDFORMEN.indexOf(b.bildform) >= 0 ? b.bildform : "oben";
+    h += '<div class="kbwahlblock afb-bildblock"><span class="kbwahlname">Bild (freiwillig)</span>' +
+      afbSegment("Bildformat", BLOCK_BILDFORMEN, form, "afb-bildform", AFB_BILDFORM) +
+      '<small class="kbhinweis">' + sicher(AFB_BILDFORM_SATZ[form]) + '</small>' +
+      (b.bild ? '<div class="afb-bildschau" data-form="' + form + '"><img src="' + sicher(b.bild) + '" alt="Bild dieses Bausteins"></div>' : "") +
+      '<div class="afb-aktionen">' +
+        '<label class="knopf leise afb-bildwahl">' + (b.bild ? "Anderes Bild wählen" : "Bild wählen") +
+          '<input type="file" accept="image/jpeg,image/png,image/webp" data-afb-bilddatei hidden></label>' +
+        (b.bild ? '<button type="button" class="knopf leise" data-afb-bildweg>Bild entfernen</button>' : "") + '</div>' +
+      (b.bild && AFB_BILDALT.has(b.id) ? '<small class="kbhinweis">Die Form passt nicht mehr zum Zuschnitt — bitte das Bild neu wählen, dann wird es passend zugeschnitten.</small>' : "") +
+      '</div>';
   }
   if(blockHalbOk(b.id))
     h += '<div class="kbwahlblock"><span class="kbwahlname">Breite</span>' + afbSegment("Breite", ["voll","halb"], b.breite, "afb-breite", AFB_BREITE) +
@@ -23839,6 +24178,14 @@ document.addEventListener("click", e => {
     return; }
   const b = e.target.closest && e.target.closest("[data-afb]") ? afbZeileVon(e.target) : null;
   if(!b) return;
+  const bf = e.target.closest("[data-afb-bildform]");
+  if(bf){
+    const neu = BLOCK_BILDFORMEN.indexOf(bf.dataset.afbBildform) >= 0 ? bf.dataset.afbBildform : "oben";
+    if(neu !== (b.bildform || "oben")){ b.bildform = neu; if(b.bild) AFB_BILDALT.add(b.id); }
+    afbGeaendert(); afbZeichnen(); return; }
+  if(e.target.closest("[data-afb-bildweg]")){
+    delete b.bild; delete b.bildform; AFB_BILDALT.delete(b.id);
+    afbGeaendert(); afbZeichnen(); afbSage("Bild entfernt"); return; }
   const seg = e.target.closest("[data-afb-breite],[data-afb-groesse],[data-afb-look]");
   if(seg){
     if(seg.hasAttribute("data-afb-breite")) b.breite = seg.dataset.afbBreite === "halb" && blockHalbOk(b.id) ? "halb" : "voll";
@@ -23869,6 +24216,9 @@ document.addEventListener("change", e => {
     const feld = tag.hasAttribute("data-afb-von") ? "von" : "bis", w = tagSauber(tag.value);
     if(w) b[feld] = w; else delete b[feld];
     afbGeaendert(); afbZeileAktualisieren(b); return; }
+  const datei = e.target.closest && e.target.closest("[data-afb-bilddatei]");
+  if(datei){ const b = afbZeileVon(datei); const f = datei.files && datei.files[0]; datei.value = "";
+    if(b && f && blockArt(b.id) === "eigen") ebZuschnittOeffnen(b, f); return; }
   const ziel = e.target.closest && e.target.closest("[data-afb-ziel]");
   if(ziel){ const b = afbZeileVon(ziel); if(!b) return;
     b.ziel = ziel.value === "link" ? (/^https:/i.test(b.ziel) ? b.ziel : "") : ziel.value;
@@ -24096,6 +24446,13 @@ $("#afbZurueck").onclick = () => {
 })();
 
 /* ── Der Zuschnitt ─────────────────────────────────────────────── */
+/* Platz für den Rahmen eines Zuschnitts: die Innenbreite des Blatts OHNE seinen Innenabstand. Vorher stand an vier
+   Stellen clientWidth - 4 — clientWidth enthält den Innenabstand, der Rahmen ragte auf dem Telefon 14 px über den
+   Schirm (gemessen bei 360 und 390 px, gefunden am Bildschirmfoto des neuen Baustein-Zuschnitts, 11.11.). */
+function zuschnittPlatz(rahmen){
+  const el = rahmen.parentElement, cs = getComputedStyle(el);
+  return Math.floor(el.clientWidth - parseFloat(cs.paddingLeft || 0) - parseFloat(cs.paddingRight || 0));
+}
 function kbZuschnittOeffnen(sch, datei){
   const p = kbPlan(sch); if(!p) return;
   const leser = new FileReader();
@@ -24125,7 +24482,7 @@ function kbZuschnittOeffnen(sch, datei){
       const rahmen = $("#kbRahmen");
       /* Der Rahmen bekommt das Verhältnis der KACHEL, nicht das des
          Bildes. Genau hier entsteht die Zusage „passt perfekt". */
-      const breite = Math.max(160, Math.min(rahmen.parentElement.clientWidth - 4, 520));
+      const breite = Math.max(160, Math.min(zuschnittPlatz(rahmen), 520));
       rahmen.style.width  = breite + "px";
       rahmen.style.height = Math.round(breite / kbZuschnitt.verhaeltnis) + "px";
       kbMitte();
@@ -24289,6 +24646,105 @@ async function kbZuschnittFertig(){
   }
   knopf.disabled = false;
 }
+
+/* ── Bild eines eigenen Bausteins (11.11.) ─────────────────────────
+   Wie der Kachel-Zuschnitt, eigener Ablauf (wie beim Banner): Rahmen im Verhältnis der Form (BLOCK_BILDMASS), nie
+   ein Rand, Ausschnitt als JPEG in <Betrieb>/bloecke/, die Adresse kommt in den Entwurf — sichtbar wird es mit
+   „Speichern“. Erst nach dem Hochladen steht es in der Vorschau (der Hub nimmt nur Dateien aus dem Eimer). */
+let ebZuschnitt = null;    /* {id, bild, form, verhaeltnis, zoom, dx, dy} */
+function ebZuschnittOeffnen(b, datei){
+  if(!/^image\/(jpeg|png|webp)$/.test(datei.type || "")) return melde("Bitte ein Foto als JPG, PNG oder WebP wählen.", true);
+  const form = BLOCK_BILDFORMEN.indexOf(b.bildform) >= 0 ? b.bildform : "oben";
+  const leser = new FileReader();
+  leser.onerror = () => melde("Datei nicht lesbar", true);
+  leser.onload = () => {
+    const bild = new Image();
+    bild.onerror = () => melde("Das ist kein Bild, das der Browser öffnen kann", true);
+    bild.onload = () => {
+      $("#ebBild").src = bild.src;
+      ebZuschnitt = { id: b.id, bild: bild, form: form, verhaeltnis: BLOCK_BILDMASS[form], zoom: 1, dx: 0, dy: 0 };
+      $("#ebZoom").value = 100;
+      $("#ebBlattFuer").textContent = "Für „" + afbName(b) + "“ · " + AFB_BILDFORM[form] + ". Mit einem Finger verschieben, mit zwei Fingern zoomen.";
+      $("#ebBlattStand").textContent = "";
+      /* Erst aufdecken, dann messen (ein verborgenes Blatt hat keine Breite, siehe kbZuschnittOeffnen). */
+      $("#ebBlatt").hidden = false;
+      const rahmen = $("#ebRahmen");
+      const breite = Math.max(160, Math.min(zuschnittPlatz(rahmen), 520));
+      rahmen.style.width = breite + "px";
+      rahmen.style.height = Math.round(breite / ebZuschnitt.verhaeltnis) + "px";
+      ebMitte();
+    };
+    bild.src = leser.result;
+  };
+  leser.readAsDataURL(datei);
+}
+function ebGrundmass(){
+  const r = $("#ebRahmen").getBoundingClientRect(), b = ebZuschnitt.bild;
+  return Math.max(r.width / b.naturalWidth, r.height / b.naturalHeight);
+}
+function ebMitte(){
+  const r = $("#ebRahmen").getBoundingClientRect(), m = ebGrundmass() * ebZuschnitt.zoom;
+  ebZuschnitt.dx = (r.width - ebZuschnitt.bild.naturalWidth * m) / 2;
+  ebZuschnitt.dy = (r.height - ebZuschnitt.bild.naturalHeight * m) / 2;
+  ebSetzen();
+}
+function ebSetzen(){
+  if(!ebZuschnitt) return;
+  const r = $("#ebRahmen").getBoundingClientRect(), m = ebGrundmass() * ebZuschnitt.zoom;
+  const bw = ebZuschnitt.bild.naturalWidth * m, bh = ebZuschnitt.bild.naturalHeight * m;
+  ebZuschnitt.dx = Math.min(0, Math.max(r.width - bw, ebZuschnitt.dx));
+  ebZuschnitt.dy = Math.min(0, Math.max(r.height - bh, ebZuschnitt.dy));
+  $("#ebBild").style.transform = "translate(" + ebZuschnitt.dx + "px," + ebZuschnitt.dy + "px) scale(" + m + ")";
+}
+zuschnittGesten({ rahmen:"#ebRahmen", regler:"#ebZoom", zustand:() => ebZuschnitt, grund:() => ebGrundmass(), setzen:() => ebSetzen() });
+function ebAusschnitt(){
+  const r = $("#ebRahmen").getBoundingClientRect(), m = ebGrundmass() * ebZuschnitt.zoom;
+  const B = KB_BREITE, H = Math.round(KB_BREITE / ebZuschnitt.verhaeltnis);
+  const flaeche = document.createElement("canvas");
+  flaeche.width = B; flaeche.height = H;
+  const stift = flaeche.getContext("2d");
+  stift.fillStyle = "#FFFFFF"; stift.fillRect(0, 0, B, H);
+  stift.drawImage(ebZuschnitt.bild, -ebZuschnitt.dx / m, -ebZuschnitt.dy / m, r.width / m, r.height / m, 0, 0, B, H);
+  return new Promise((fertig, schief) => flaeche.toBlob(x => x ? fertig(x) : schief(new Error("Umwandeln fehlgeschlagen")), "image/jpeg", BILD_GUETE));
+}
+async function ebZuschnittFertig(){
+  if(!ebZuschnitt) return;
+  const knopf = $("#ebBlattOk"), stand = t => { $("#ebBlattStand").textContent = t; };
+  if(demo){ stand("Im Vorführmodus wird nichts hochgeladen."); return; }
+  if(!betriebId){ stand("Kein Betrieb gewählt."); return; }
+  knopf.disabled = true;
+  try{
+    stand("Wird zugeschnitten …");
+    const blob = await ebAusschnitt();
+    stand("Wird hochgeladen … (" + Math.round(blob.size / 1024) + " KB)");
+    const pfad = betriebId + "/bloecke/" + ebZuschnitt.id + "-" + Date.now() + ".jpg";
+    const { error } = await db.storage.from("gerichte").upload(pfad, blob, { contentType:"image/jpeg", upsert:false });
+    if(error) throw error;
+    const { data } = db.storage.from("gerichte").getPublicUrl(pfad);
+    const url = blockBildSauber(data && data.publicUrl);
+    if(!url) throw new Error("Die Adresse des Bildes passt nicht — bitte noch einmal versuchen.");
+    const b = afbFinden(ebZuschnitt.id);
+    if(b){ b.bild = url; b.bildform = ebZuschnitt.form; AFB_BILDALT.delete(b.id); afbGeaendert(); afbZeichnen(); }
+    ebSchliessen();
+    melde("Bild übernommen — mit „Speichern“ sehen es Ihre Gäste");
+  }catch(e){
+    console.error(e);
+    stand(e.message || "Hochladen fehlgeschlagen");
+  }
+  knopf.disabled = false;
+}
+function ebSchliessen(){ blattFortAnimieren($("#ebBlatt"), function(){ $("#ebBlatt").hidden = true; ebZuschnitt = null; }); }
+$("#ebBlattOk").onclick = ebZuschnittFertig;
+$("#ebBlattWeg").onclick = ebSchliessen;
+$("#ebBlatt").onclick = e => { if(e.target === $("#ebBlatt")) ebSchliessen(); };
+$("#ebZoom").oninput = e => {
+  if(!ebZuschnitt) return;
+  const r = $("#ebRahmen").getBoundingClientRect(), alt = ebZuschnitt.zoom, neu = Math.max(1, Math.min(3, (+e.target.value || 100) / 100));
+  const g = ebGrundmass(), cx = r.width / 2, cy = r.height / 2;
+  const ix = (cx - ebZuschnitt.dx) / (g * alt), iy = (cy - ebZuschnitt.dy) / (g * alt);
+  ebZuschnitt.zoom = neu; ebZuschnitt.dx = cx - ix * g * neu; ebZuschnitt.dy = cy - iy * g * neu;
+  ebSetzen();
+};
 
 function kbSchliessen(){ blattFortAnimieren($("#kbBlatt"), function(){
   $("#kbBlatt").hidden = true; kbZuschnitt = null; }); }
@@ -25288,7 +25744,7 @@ function bnZuschnittOeffnen(id, datei){
       $("#bnBlatt").hidden = false;
 
       const rahmen = $("#bnRahmen");
-      const breite = Math.max(160, Math.min(rahmen.parentElement.clientWidth - 4, 520));
+      const breite = Math.max(160, Math.min(zuschnittPlatz(rahmen), 520));
       rahmen.style.width  = breite + "px";
       rahmen.style.height = Math.round(breite / BN_FORMAT) + "px";
       bnMitte();
@@ -25471,7 +25927,7 @@ function kfZuschnittOeffnen(art, datei){
       $("#kfBlatt").dataset.form = (KF && KF.form) || "rund";
       $("#kfBlatt").hidden = false;
       const rahmen = $("#kfRahmen");
-      const breite = Math.max(160, Math.min(rahmen.parentElement.clientWidth - 4, art === "logo" ? 320 : 520));
+      const breite = Math.max(160, Math.min(zuschnittPlatz(rahmen), art === "logo" ? 320 : 520));
       rahmen.style.width  = breite + "px";
       rahmen.style.height = Math.round(breite / KF_ART[art].format) + "px";
       kfMitte();
@@ -26446,15 +26902,20 @@ if($("#zhSichern")) $("#zhSichern").onclick = async () => {
 
 /* ═══ Betrieb (C2, 01.11.): Hub-Adresse, QR-Code zum Aushang, heute geöffnet ═══
    Die Adresse wird aus dem Slug gebaut (nur a–z, 0–9, -), wie überall im Board (Newsletter). Die Öffnungszeiten stehen im
-   Markenblatt des Hauses (sieben Zeilen, Sonntag zuerst — wie ZEITEN im Hub); einstellen lassen sie sich im Board nicht, das
-   sagt die Zeile, statt einen Weg anzubieten, den es nicht gibt. */
+   Markenblatt des Hauses (sieben Zeilen, Sonntag zuerst — wie ZEITEN im Hub); seit 11.11. gehen die Bestellzeiten aus dem
+   Board (hub_stil.bestellzeiten / heute) vor — dieselbe Regel wie im Hub. */
 function btSlug(){ const b = meineBetriebe.find(x => x.id === betriebId); return String((b && b.slug) || (demo ? "nordstern" : "")).replace(/[^a-z0-9-]/g, ""); }
 function btAdresse(){ const sl = btSlug(); return sl ? "https://omoteno.de/h/" + sl + "/" : ""; }
 function btHeuteText(jetzt){
   const b = meineBetriebe.find(x => x.id === betriebId) || {};
-  const z = b.markenblatt && Array.isArray(b.markenblatt.zeiten) && b.markenblatt.zeiten.length === 7 ? b.markenblatt.zeiten : null;
+  /* Seit 11.11. aus den Bestellzeiten des Boards, sonst aus dem Markenblatt — dasselbe, was die Gästeseite zeigt. */
+  const stil = b.hub_stil && typeof b.hub_stil === "object" && !Array.isArray(b.hub_stil) ? b.hub_stil : {};
+  const z = bestellzeitenSauber(stil.bestellzeiten) ||
+    (b.markenblatt && Array.isArray(b.markenblatt.zeiten) && b.markenblatt.zeiten.length === 7 ? b.markenblatt.zeiten : null);
   const d = jetzt || new Date(), tag = d.toLocaleDateString("de-DE", {weekday:"long"});
-  if(!z) return "Die Öffnungszeiten stehen in der Grundeinstellung Ihres Hauses — geändert werden sie über Omoteno.";
+  const h = heuteSauber(stil.heute);
+  if(h && h.tag === bzTag(d)) return tag + ": " + h.von + " – " + h.bis + " (heute geändert)";
+  if(!z) return "Die Öffnungszeiten stehen in der Grundeinstellung Ihres Hauses — eigene Zeiten tragen Sie unter „Bestellzeiten“ ein.";
   const w = String(z[d.getDay()] ?? "").replace(/[<>"]/g, "").trim().slice(0, 40);
   return !w || /^ruhe/i.test(w) || w === "—" ? tag + ": Ruhetag" : tag + ": " + w;
 }
