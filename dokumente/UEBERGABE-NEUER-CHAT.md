@@ -115,6 +115,12 @@ Verzeichnis.
   (Ruf unter „Service rufen“ und Knopf im Bestellstand); das Haus schaltet es im
   Board unter „Bestellstand beim Gast“ ein (`hub_stil.restMitnehmen`, Vorgabe aus).
   Geht als Serviceruf-Text an das Team — keine Migration nötig.
+- **Bestellzeiten im Board (11.11.):** Einstellungen → „Bestellzeiten“: feste
+  Zeiten je Wochentag (`hub_stil.bestellzeiten`) und „Nur heute“ früher anfangen
+  oder länger machen (`hub_stil.heute`, verfällt von selbst). Gilt im Hub für
+  Bestellen UND Anzeige (Pille, Haus-Seite, Reservieren); ohne Wahl weiter das
+  Markenblatt. Zeile unter dem Bestellstopp springt hin. Keine Migration; der
+  Server prüft die Uhrzeit weiterhin nicht (`pruef-bestellzeiten.js`).
 - **11.11.:** Landingpage-Abschnitt „Neu im Haus“, Aufdeck-Fehler der Landingpage
   behoben (siehe §5), Tippflächen im Board auf 44 px, Reiterleiste oben und
   unten mit denselben Namen.

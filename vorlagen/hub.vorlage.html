@@ -6580,6 +6580,49 @@ const ZEITEN = [
   "—"    // Sa
 ];
 
+/* ══ BESTELLZEITEN (geteilt: vorlagen/hub.vorlage.html = seiten/admin.html, Zeichen für Zeichen) ══════════
+   Wunsch 11.11.: „im Board einstellen, ab wann Bestellungen angenommen werden — falls man länger macht oder
+   früher anfängt“. hub_stil.bestellzeiten: sieben Zeilen „HH:MM – HH:MM“ oder „Ruhetag“, Sonntag zuerst — fehlt
+   oder taugt eine Zeile nicht, gilt das Markenblatt GANZ. hub_stil.heute {tag, von, bis}: ersetzt das Fenster
+   GENAU dieses Kalendertags (bis ≤ von = nach Mitternacht) und verfällt danach von selbst. */
+function bzZeit(s){ return typeof s === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(s) ? s : null; }
+function bzTag(d){
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+function bestellzeitenSauber(a){
+  if(!Array.isArray(a) || a.length !== 7) return null;
+  const aus = [];
+  for(let i = 0; i < 7; i++){
+    const z = a[i];
+    if(z === "Ruhetag"){ aus.push(z); continue; }
+    const m = typeof z === "string" ? z.match(/^(\d\d:\d\d) – (\d\d:\d\d)$/) : null;
+    if(!m || !bzZeit(m[1]) || !bzZeit(m[2]) || m[1] === m[2]) return null;
+    aus.push(z);
+  }
+  return aus;
+}
+function heuteSauber(o){
+  if(!o || typeof o !== "object" || Array.isArray(o)) return null;
+  const m = typeof o.tag === "string" ? o.tag.match(/^(\d{4})-(\d\d)-(\d\d)$/) : null;
+  if(!m) return null;
+  const d = new Date(+m[1], +m[2] - 1, +m[3]);
+  if(bzTag(d) !== o.tag) return null;
+  const von = bzZeit(o.von), bis = bzZeit(o.bis);
+  if(!von || !bis || von === bis) return null;
+  return { tag: o.tag, von: von, bis: bis };
+}
+/* Das Fenster eines Kalendertags in Stunden ab 0 Uhr dieses Tags (zu > 24: nach Mitternacht). EINE Stelle. */
+function fensterAm(datum, zeiten, heute){
+  const z = heute && heute.tag === bzTag(datum) ? heute.von + " – " + heute.bis : zeiten[datum.getDay()];
+  if(!z || typeof z !== "string" || z.toLowerCase().indexOf("ruhe") === 0) return null;
+  const m = z.match(/(\d{1,2}):(\d{2})\s*[–-]\s*(\d{1,2}):(\d{2})/);
+  if(!m) return null;
+  const auf = +m[1] + m[2] / 60; let zu = +m[3] + m[4] / 60;
+  if(zu <= auf) zu += 24;
+  return { auf: auf, zu: zu, bis: m[3] + ":" + m[4], text: z };
+}
+/* ══ Ende BESTELLZEITEN ══ */
+
 /* PLATZHALTER — siehe BETRIEB. Leere Links blenden ihre Kachel aus. */
 const LINKS = {
   bewertung:    "",
@@ -7518,9 +7561,25 @@ function figurWahl(){
 }
 /* Fingerabdruck dessen, was ein Neuzeichnen braucht, wenn es sich ändert. */
 function aussehenFp(){ return JSON.stringify([bewegteZeichenAn(), emojiWahl(), figurWahl(), preisKurzAn(), beschreibungWahl(),
-  frOhneListe(), frBeliebtAn(), frStartWahl()]); }
+  frOhneListe(), frBeliebtAn(), frStartWahl(), wirksameZeiten(), wirksamHeute()]); }
+/* Bestellzeiten aus dem Board (11.11.): gelten für Bestellen UND Anzeige (Pille, Haus-Seite, Reservieren). Ohne
+   gültige Wahl das Markenblatt; das Vorführhaus bleibt rund um die Uhr offen. */
+function wirksameZeiten(){
+  if(DEMO) return ZEITEN;
+  return bestellzeitenSauber(HUBSTIL && HUBSTIL.bestellzeiten) || ZEITEN;
+}
+function wirksamHeute(){
+  if(DEMO) return null;
+  return heuteSauber(HUBSTIL && HUBSTIL.heute);
+}
+/* Die Woche zum Anzeigen: heute mit der Ausnahme des Tages, wenn es eine gibt. */
+function zeitenWoche(){
+  const w = wirksameZeiten().slice(), h = wirksamHeute(), d = new Date();
+  if(h && h.tag === bzTag(d)) w[d.getDay()] = h.von + " – " + h.bis;
+  return w;
+}
 /* Schlüssel aus hub_stil, die die Vorschau sofort übernimmt (C3a; C4: bannerTakt — der Takt liest ihn bei jedem Schlag). */
-const AUSSEHEN_SCHL = ["emoji", "emojiTempo", "emojiWo", "emojiEinmal", "figur", "bannerTakt", "preisKurz", "beschreibung", "frOhne", "frBeliebt", "frStart", "gruss"];
+const AUSSEHEN_SCHL = ["emoji", "emojiTempo", "emojiWo", "emojiEinmal", "figur", "bannerTakt", "preisKurz", "beschreibung", "frOhne", "frBeliebt", "frStart", "gruss", "bestellzeiten", "heute"];
 /* Sieht der Gast, wie lange es noch dauert — oder nur, dass gerade
    gearbeitet wird? Wahl des Betriebs im Board (hub_stil.restzeit).
    Strikt boolean, sonst an: So war es vorher, und ein kaputter Wert
@@ -12918,25 +12977,21 @@ function bestellStopp(){
 }
 
 function jetztOffen(){
-  const tag = new Date().getDay();
-  const minute = new Date().getMinutes();
+  const basis = new Date();
+  const tag = basis.getDay();
+  const minute = basis.getMinutes();
   const jetzt = stunde + minute / 60;
 
-  const fenster = wtag => {
-    const z = ZEITEN[wtag];
-    if(!z || z.toLowerCase().indexOf("ruhe") === 0) return null;
-    const m = z.match(/(\d{1,2}):(\d{2})\s*[–-]\s*(\d{1,2}):(\d{2})/);
-    if(!m) return null;
-    let auf = +m[1] + m[2] / 60, zu = +m[3] + m[4] / 60;
-    if(zu <= auf) zu += 24;                       // schließt nach Mitternacht
-    return { auf: auf, zu: zu, bis: m[3] + ":" + m[4] };
-  };
+  /* Fenster des Kalendertags „heute + d“ — Wochenzeiten aus dem Board oder dem Markenblatt, dazu die Ausnahme
+     genau dieses Tags (fensterAm, geteilter Block BESTELLZEITEN). */
+  const zeiten = wirksameZeiten(), ausnahme = wirksamHeute();
+  const fensterIn = d => fensterAm(new Date(basis.getFullYear(), basis.getMonth(), basis.getDate() + d), zeiten, ausnahme);
 
-  const heute = fenster(tag);
+  const heute = fensterIn(0);
   if(heute && jetzt >= heute.auf && jetzt < heute.zu)
     return { offen:true, bis:heute.bis, text:t("Offen bis {x}", {x:heute.bis}) };
 
-  const gestern = fenster((tag + 6) % 7);         // Nachtschicht von gestern
+  const gestern = fensterIn(-1);                  // Nachtschicht von gestern
   if(gestern && jetzt + 24 < gestern.zu)
     return { offen:true, bis:gestern.bis, text:t("Offen bis {x}", {x:gestern.bis}) };
 
@@ -12944,12 +12999,12 @@ function jetztOffen(){
      0 Uhr, auch negativ), damit der Sand den Anteil der Wartezeit zeigt. */
   let zuletzt = null;
   for(let d = -7; d <= 0; d++){
-    const f = fenster((tag + d + 7) % 7);
+    const f = fensterIn(d);
     if(f && d * 24 + f.zu <= jetzt) zuletzt = Math.max(zuletzt == null ? -Infinity : zuletzt, d * 24 + f.zu);
   }
   const namen = TAGE;
   for(let i = 0; i < 7; i++){
-    const tg = (tag + i) % 7, f = fenster(tg);
+    const tg = (tag + i) % 7, f = fensterIn(i);
     if(f && !(i === 0 && jetzt >= f.auf)){
       const wann = i === 0 ? t("heute") : i === 1 ? t("morgen") : t("am {t}", {t:t(namen[tg])});
       const uhr = String(Math.floor(f.auf)).padStart(2,"0") + ":" +
@@ -16974,7 +17029,7 @@ SEITEN.cocktails = () => karteSeite("cocktails", COCKTAILS,
 /* ---------- Öffnungszeiten & Weg ---------- */
 SEITEN.kontakt = () => {
   const heute = new Date().getDay();
-  const reihen = ZEITEN.map((z,i) =>
+  const reihen = zeitenWoche().map((z,i) =>
     '<div class="zeile ' + (i === heute ? "heute" : "") + '"><span class="l">' +
     t(TAGE[i]) + '</span><span class="r">' + t(z) + '</span></div>').join("");
   return '<div class="seite"><h2>' + t("Öffnungszeiten & Weg") + '</h2>' +
@@ -17012,7 +17067,7 @@ SEITEN.haus = () => {
   const heute = new Date().getDay();
   /* C6b: morgen ist zusätzlich markiert (Wort, nicht nur Farbe). */
   const morgen = (heute + 1) % 7;
-  const reihen = ZEITEN.map((z,i) =>
+  const reihen = zeitenWoche().map((z,i) =>
     '<div class="zeile ' + (i === heute ? "heute" : i === morgen ? "morgen" : "") + '"><span class="l">' +
     t(TAGE[i]) + (i === morgen ? ' <small class="zl-morgen">' + hs(t("morgen")) + '</small>' : "") + '</span><span class="r">' + t(z) + '</span></div>').join("");
   const sicht = sichtbareKacheln();
@@ -17737,18 +17792,12 @@ function heuteISO(){
 
 /* ══ C6b (08.11.): Reservieren — mögliche Zeiten aus den ÖFFNUNGSZEITEN (die Belegung kennt der Hub nicht, das sagt
    die Beschriftung), Anlass in die Anmerkung, nach dem Senden ein Kalender-Eintrag (.ics, Ortszeit ohne Zone). */
-function zeitSpanne(z){
-  const m = String(z || "").match(/(\d{1,2}):(\d{2})\s*[–-]\s*(\d{1,2}):(\d{2})/);
-  if(!m) return null;
-  const von = +m[1] * 60 + +m[2]; let bis = +m[3] * 60 + +m[4];
-  if(bis <= von) bis += 24 * 60;
-  return { von, bis };
-}
 function resZeitVorschlaege(){
   const jetzt = new Date(), aus = [];
   for(let d = 0; d < 2 && aus.length < 3; d++){
     const tag = new Date(jetzt.getFullYear(), jetzt.getMonth(), jetzt.getDate() + d);
-    const sp = zeitSpanne(ZEITEN[tag.getDay()]); if(!sp) continue;
+    const f = fensterAm(tag, wirksameZeiten(), wirksamHeute()); if(!f) continue;
+    const sp = { von: Math.round(f.auf * 60), bis: Math.round(f.zu * 60) };
     const ab = d === 0 ? jetzt.getHours() * 60 + jetzt.getMinutes() + 30 : 0;
     /* Auf die nächste halbe Stunde, spätestens eine Stunde vor Schluss, nicht über Mitternacht. */
     for(let m = Math.max(sp.von, Math.ceil(ab / 30) * 30); m <= sp.bis - 60 && m < 24 * 60 && aus.length < 3; m += 30){
