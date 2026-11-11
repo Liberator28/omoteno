@@ -137,11 +137,14 @@ async function board(br){
         el.scrollIntoView({ block:"center" });
         const r = el.getBoundingClientRect();
         const mx = r.left + r.width / 2, my = r.top + r.height / 2;
-        const trifft = y => {
-          const t = document.elementFromPoint(mx, y);
+        const trifft = (y, x = mx) => {
+          const t = document.elementFromPoint(x, y);
           return !!t && (t === el || el.contains(t));
         };
-        const breit = r.width >= 44;
+        /* Auch die Breite über den Treffer: „Speichern“ steht seit 10.11.
+           in der Leiste oben als 36-px-Kreis mit 44-px-Tippfläche
+           (`::after`) — das Rechteck allein sagt dort nichts. */
+        const breit = r.width >= 44 || (trifft(my, mx - 21) && trifft(my, mx + 21));
         const hoch  = trifft(my - 21) && trifft(my + 21);
         if(!breit || !hoch)
           zu.push((el.id || el.textContent.trim()) + " " +
