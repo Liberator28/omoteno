@@ -113,7 +113,8 @@ const TEILEN = `window.__geteilt = []; window.__kopiert = [];
   console.log("\n══ 4 · Service ══");
   {
     const h = await auf({ haus: "blend", hash: "#/service", sprache: "en" });
-    const r = await h.p.evaluate(() => ({ ids: SERVICE.rufe.map(x => x.id), texte: [...document.querySelectorAll("[data-ruf]")].map(b => b.textContent.trim()) }));
+    /* Sichtbare Gründe (11.11.: „rest“ steht in SERVICE.rufe, erscheint aber nur mit hub_stil.restMitnehmen — pruef-rest-mitnehmen). */
+    const r = await h.p.evaluate(() => ({ ids: [...document.querySelectorAll("[data-ruf]")].map(b => b.dataset.ruf), texte: [...document.querySelectorAll("[data-ruf]")].map(b => b.textContent.trim()) }));
     pruef(r.ids.join() === "zahlen,runde,kommen,wasser,besteck" && r.texte.some(x => /Some water, please/.test(x)) && r.texte.some(x => /Cutlery or napkins, please/.test(x)),
       "zwei neue Gründe, übersetzt", r);
     await h.ctx.close();
