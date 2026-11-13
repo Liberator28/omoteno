@@ -19,7 +19,8 @@
          die Seite rollt nie waagerecht.
      2 · Aufeinander: keine zwei Bedienelemente überdecken sich (> 2 px in beiden Richtungen).
      3 · Gequetscht: kein Wort ist breiter als seine Box (gemessen mit der berechneten Schrift, 2 px Spiel), kein Text
-         ist ohne „…“ abgeschnitten, eine kurze Beschriftung (≤ 24 Zeichen) braucht höchstens zwei Zeilen.
+         ist ohne „…“ abgeschnitten, eine kurze Beschriftung (≤ 24 Zeichen) braucht höchstens zwei Zeilen und endet nicht
+         mit „…“ (lange Zusammenfassungen dürfen).
      4 · Kante an Kante: zwei gerahmte Bedienelemente nebeneinander/übereinander haben ≥ 4 px Luft — Ausnahme:
          Segmente einer Leiste (gemeinsamer Elternteil, Kanten bündig, d. h. ≤ 2 px überlappend).
      5 · Gleichmäßig: Geschwister derselben Art in einer Spalte (≥ 3) haben Abstände, die sich um ≤ 4 px unterscheiden.
@@ -122,6 +123,8 @@ function messen(arg){
     if(wort.b > innen + 2 && s.hyphens !== "auto") out.quetsch.push(name(e) + " Wort „" + wort.w + "“ " + Math.round(wort.b) + " px in " + Math.round(innen) + " px");
     /* Abgeschnitten = weggeschnitten ohne „…“. Ein Bereich, der seitlich rollt (auto/scroll), schneidet nicht ab. */
     else if((s.overflowX === "hidden" || s.overflowX === "clip") && s.textOverflow !== "ellipsis" && e.scrollWidth > e.clientWidth + 1 && !e.children.length) out.quetsch.push(name(e) + " abgeschnitten");
+    /* Eine KURZE Beschriftung (Name, Titel) endet nicht mit „…“ — „Speiseka…“ war der Anlass. Lange Zusammenfassungen dürfen. */
+    else if(s.textOverflow === "ellipsis" && text.length <= 24 && e.scrollWidth > e.clientWidth + 1 && !e.closest("[data-luft-kurz]")) out.quetsch.push(name(e) + " mit „…“ gekürzt");
     else if(text.length <= 24 && text.indexOf(" ") > 0){
       /* Zeilen am gesetzten Text gezählt (Range), nicht an der Höhe: ein 44-px-Knopf mit kleiner Schrift ist EINE Zeile. */
       const zeilen = new Set();
