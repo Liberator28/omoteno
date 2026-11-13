@@ -53,6 +53,9 @@ const MUSS_LOCH = ["Sprache und Licht", "Suchen", "Kategorien", "Gericht ansehen
 /* „Bestellstand“: in einem klassischen Haus ohne laufende Bestellung gibt es nichts zu zeigen (keine Navigation unten, keine Pille) —
    der Satz spricht deshalb von der Startseite, nicht von „hier“ (13.11.; vorher leuchtete der ganze Schnellzugriff als Ersatz). */
 const OHNE_ZIEL_OK = ["Willkommen", "Bestellstand"];
+/* Schritte, deren Ziel bewusst eine GRUPPE von Bedienelementen ist (der Satz erklärt die Gruppe) — namentlich, kein Muster (§8.1g D).
+   Alles andere zeigt auf genau ein Bedienelement; ein Behälter (der ganze Schnellzugriff, 13.11.) wird so rot. */
+const GRUPPE_OK = ["Sprache und Licht", "Suchen", "Kategorien", "Gericht ansehen", "Menge und Extras", "Die Auswahl-Leiste", "Foodroulette"];
 /* Wörterbuch: gleich dem Deutschen ist erlaubt, wo die Sprache dasselbe Wort hat (namentlich, kein Muster — §8.1g D) */
 const GLEICH_OK = { "Start": ["pl", "nl"], "Bestellen": ["nl"], "Foodroulette": SPRACHEN };
 
@@ -86,7 +89,12 @@ const fremdImLicht = (b, s, quelle) => `(() => { const st = ${quelle}().bereiche
     const cx = Math.max(L.left + 1, Math.min(L.right - 1, r.left + r.width / 2)), cy = Math.max(L.top + 1, Math.min(L.bottom - 1, r.top + r.height / 2));
     const o = document.elementFromPoint(cx, cy); if(!o || !(o === e || e.contains(o))) return;
     fremd.push((e.id ? "#" + e.id : e.tagName.toLowerCase() + "." + [...e.classList].slice(0, 2).join(".")) + " " + (e.textContent || "").trim().slice(0, 16)); });
-  w.style.visibility = ""; pe.remove(); return fremd; })()`;
+  /* Wie viele sichtbare Bedienelemente stecken IM Ziel? Mehr als eins heißt: das Ziel ist ein Behälter (§3.18) — die Regel oben sieht
+     das nicht, weil sie das Innere des Ziels ausnimmt. */
+  const innen = [ziel, ...ziel.querySelectorAll("button, a[href], input, select, textarea, summary, [role=button], [role=switch], [role=tab], [role=checkbox]")]
+    .filter(e => e.matches("button, a[href], input, select, textarea, summary, [role=button], [role=switch], [role=tab], [role=checkbox]"))
+    .filter(e => { const r = e.getBoundingClientRect(); return r.width > 2 && r.height > 2 && getComputedStyle(e).visibility !== "hidden"; }).length;
+  w.style.visibility = ""; pe.remove(); return { fremd, innen }; })()`;
 /* Das Ziel eines Schritts, unabhängig vom Block gesucht (eigene Sichtbarkeitsregel) */
 const zielRect = (b, s) => `(() => { const st = tourDef().bereiche[${b}].schritte[${s}]; for(const sel of [].concat(st.ziel || [])){ let e = null; try{ e = document.querySelector(sel); }catch(x){}
   if(!e) continue; const r = e.getBoundingClientRect(), cs = getComputedStyle(e); if(r.width > 0 && r.height > 0 && cs.visibility !== "hidden" && cs.display !== "none") return { l: r.left, t: r.top, r: r.right, b: r.bottom, sel }; } return null; })()`;
@@ -236,8 +244,9 @@ async function schrittProbe(browser, haus){
         /* Eng: höchstens 8 px Rand auf jeder Seite (ein Ziel schmaler als 24 px bekommt das Mindestmaß des Lichts) */
         const rand = Math.max(t.l - m.loch.l, m.loch.r - t.r, t.t - m.loch.t, m.loch.b - t.b);
         pruef(rand <= 8 || (m.loch.w <= 25 || m.loch.h <= 25), "das Licht sitzt eng: höchstens 8 px Rand" + tag, Math.round(rand) + " px");
-        const fremd = await p.evaluate(fremdImLicht(b, s, "tourDef"));
+        const fl = await p.evaluate(fremdImLicht(b, s, "tourDef")), fremd = fl && fl.fremd;
         pruef(Array.isArray(fremd) && fremd.length === 0, "kein fremdes Bedienelement im Licht" + tag, JSON.stringify(fremd));
+        if(fl && fl.innen > 1) pruef(GRUPPE_OK.includes(st.titel), "ein Ziel mit mehreren Bedienelementen ist eine namentlich vorgesehene Gruppe" + tag, fl.innen + " Bedienelemente");
         pruef(!schneidet(m.loch, m.karte, 2), "die Karte liegt nicht auf dem Loch" + tag);
         if(st.demo) pruef(m.geste.length > 1, "die Geste steht als Wort in der Karte" + tag, m.geste);
         else pruef(m.geste === "", "ohne Geste kein Gesten-Wort" + tag, m.geste);

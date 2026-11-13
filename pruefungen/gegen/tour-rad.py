@@ -18,7 +18,7 @@ SABOTAGEN = [
      "pruef-tour.js", {"TEIL": "block,schritt", "HAEUSER": "chocolamour"}, "das Licht sitzt eng"),
     ("T2 Schnellzugriff wieder als ganzer Behälter", [(H, """{ ziel:['.schnellzeile a[href="' + kartenHash + '"]', ...zu(karte)], demo:"tippen", titel:"Direkt zur Karte\"""",
                                                         """{ ziel:[".schnellzeile"], demo:"tippen", titel:"Direkt zur Karte\"""", 1)],
-     "pruef-tour.js", {"TEIL": "schritt", "HAEUSER": "chocolamour"}, "kein fremdes Bedienelement im Licht [Start / Direkt zur Karte]"),
+     "pruef-tour.js", {"TEIL": "schritt", "HAEUSER": "chocolamour"}, "namentlich vorgesehene Gruppe [Start / Direkt zur Karte]"),
     ("T3 Karte durchsichtig", [(H, "background:var(--tour-karte,#fff);color:var(--tour-schrift,#111)", "background:transparent;color:var(--tour-schrift,#111)", 1)],
      "pruef-tour.js", {"TEIL": "farbe", "HAEUSER": "chocolamour"}, "die Karte ist undurchsichtig"),
     ("T4 ein Wisch geht zwei Schritte", [(H, "if(Math.abs(dy) >= 48 && Math.abs(dx) <= 70 && dt < 900) schritt(dy < 0 ? 1 : -1);",
