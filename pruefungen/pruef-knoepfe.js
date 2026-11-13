@@ -2,7 +2,7 @@
    PRÜFUNG · Jeder Knopf antwortet — sofort, knapp, groß genug
 
      NODE_PATH=/opt/node22/lib/node_modules node pruefungen/pruef-knoepfe.js
-     (braucht dist/; Gegenbeweise: HUB_DIST= ADMIN_DATEI= SEITEN_DIR= — Kopien)
+     (braucht dist/; Gegenbeweise: HUB_DIST= ADMIN_DATEI= SEITEN_DIR= KUECHE_DATEI= — Kopien, KNOPF_TEIL= schränkt ein)
 
    Anlass 13.11. (Nutzer, Bild „20 Principles of UX & Animation“): „Scanne
    alle Button-Animationen und Funktionen nach diesen Punkten“. Was davon an
@@ -299,13 +299,14 @@ async function seiten(br){
 }
 
 (async () => {
+  /* KNOPF_TEIL=hub,board,kueche,seiten,ruhig — für Gegenbeweise nur den Teil, den die Sabotage trifft. */
+  const TEIL = (process.env.KNOPF_TEIL || "hub,board,kueche,seiten,ruhig").split(",");
   const br = await chromium.launch();
-  await hub(br, false);
-  await board(br, false);
-  await kueche(br);
-  await seiten(br);
-  await hub(br, true);
-  await board(br, true);
+  if(TEIL.includes("hub")) await hub(br, false);
+  if(TEIL.includes("board")) await board(br, false);
+  if(TEIL.includes("kueche")) await kueche(br);
+  if(TEIL.includes("seiten")) await seiten(br);
+  if(TEIL.includes("ruhig")){ await hub(br, true); await board(br, true); }
   await br.close();
   console.log("\n" + (f ? "✗ " + f + " von " + n + " Proben rot" : "✓ alle " + n + " Proben grün"));
   process.exit(f ? 1 : 0);
