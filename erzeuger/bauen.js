@@ -150,6 +150,9 @@ if(fs.existsSync(DIST)){
     if(!fs.existsSync(datei)) continue;
     ordner(path.join(ZIEL, "h", slug));
     fs.copyFileSync(datei, path.join(ZIEL, "h", slug, "index.html"));
+    /* Öffnungszeiten des Hubs für das Board (Grundeinstellung der Bestellzeiten). */
+    const zeiten = path.join(DIST, slug, "zeiten.json");
+    if(fs.existsSync(zeiten)) fs.copyFileSync(zeiten, path.join(ZIEL, "h", slug, "zeiten.json"));
     console.log("   " + slug.padEnd(22) + " → /h/" + slug + "/");
     hubs++;
   }
