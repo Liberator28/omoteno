@@ -164,13 +164,25 @@ async function hub(browser, haus, uhr, hubstil, extra){
 
   console.log("\n══ Board ══");
   const GRUND = ["10:00 – 18:00", "Ruhetag", "11:00 – 22:00", "11:00 – 22:00", "11:00 – 22:00", "11:00 – 23:00", "10:00 – 23:00"];
-  async function board(breite, licht, stil){
+  /* opt.grund: Kopie in der Datenbank (markenblatt.zeiten; null = keine), opt.hubZeiten: was /h/<slug>/zeiten.json liefert
+     (undefined = keine Quelle eingerichtet, null = 404), opt.safari: Zeitfelder mit Safaris eigener Mindestbreite (12.11.) —
+     als Kaskaden-Ebene, damit sie wie die Regel des Browsers hinter jeder Regel der Seite zurücksteht. */
+  async function board(breite, licht, stil, opt){
+    opt = opt || {};
     const ctx = await browser.newContext({ viewport: { width: breite, height: 900 } });
     const p = await ctx.newPage();
     const fehler = [];
     p.on("pageerror", e => fehler.push(String(e).slice(0, 160)));
     await p.clock.setFixedTime(new Date("2026-10-10T14:00:00"));
-    await p.route("**/*", r => r.request().url().startsWith("file://") ? r.continue() : r.abort());
+    if(opt.hubZeiten !== undefined) await p.addInitScript(() => { window.HUB_VORSCHAU_BASIS = "https://hub.test/h/"; });
+    if(opt.safari) await p.addInitScript(() => { document.addEventListener("DOMContentLoaded", () => { const st = document.createElement("style");
+      st.textContent = "@layer safari{input[type=time],input[type=date]{min-width:180px}}"; document.head.appendChild(st); }); });
+    await p.route("**/*", r => {
+      const u = r.request().url();
+      if(u.startsWith("file://")) return r.continue();
+      if(u === "https://hub.test/h/blend/zeiten.json") return opt.hubZeiten ? r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(opt.hubZeiten) }) : r.fulfill({ status: 404, body: "" });
+      return r.abort();
+    });
     await p.goto("file://" + ADMIN);
     await p.waitForTimeout(600);
     await p.evaluate(() => { const sc = document.getElementById("scharf"); if(sc) sc.hidden = true; });
@@ -184,7 +196,7 @@ async function hub(browser, haus, uhr, hubstil, extra){
             const sel = (ruf.schritte.find(s => s[0] === "select") || [0, [""]])[1][0] || "";
             const upd = ruf.schritte.find(s => s[0] === "update");
             if(tab === "betrieb_mitglieder") d = { data: [{ rolle: "inhaber", betriebe: { id: "b1", slug: "blend", name: "Blend", bestell_pause: false, hub_texte: {},
-              markenblatt: { zeiten: z.grund }, hub_stil: JSON.parse(JSON.stringify(z.stil)) } }], error: null };
+              markenblatt: z.grund ? { zeiten: z.grund } : {}, hub_stil: JSON.parse(JSON.stringify(z.stil)) } }], error: null };
             else if(tab === "betriebe" && upd){
               window.__schreib.push(JSON.parse(JSON.stringify(upd[1][0])));
               if(window.__nullZeilen) d = { data: [], error: null };
@@ -201,7 +213,7 @@ async function hub(browser, haus, uhr, hubstil, extra){
         auth: { getSession: async () => ({ data: { session: null } }), getUser: async () => ({ data: { user: { id: "u1" } } }),
                 onAuthStateChange: () => ({ data: { subscription: { unsubscribe(){} } } }) } };
       demo = false;
-    }, { stil: stil || { fremd: "x" }, grund: GRUND });
+    }, { stil: stil || { fremd: "x" }, grund: opt.grund === undefined ? GRUND : opt.grund });
     await p.evaluate(async () => { document.getElementById("tor").hidden = true; await betriebWaehlen(); });
     if(licht) await p.evaluate(l => { EINST.licht = l; lichtAnwenden(); }, licht);
     await p.waitForTimeout(300);
@@ -285,6 +297,71 @@ async function hub(browser, haus, uhr, hubstil, extra){
     const w = await b.p.evaluate(() => [document.querySelector('[data-bz-tag="1"] [data-bz-ruhe]').getAttribute("aria-pressed"), document.getElementById("bzHerkunft").textContent]);
     pruef(w[0] === "true" && /Grundeinstellung/.test(w[1]), "ungültige gespeicherte Woche → Grundeinstellung", w);
     await b.ctx.close();
+  }
+
+  {
+    /* Grundeinstellung (12.11., Foto: jeder Tag „Ruhetag“): Quelle ist ZUERST der Hub (zeiten.json), dann die Kopie in der
+       Datenbank, sonst unbekannt — und unbekannt ist nie „Ruhetag“. */
+    const HUB = ["10:30 – 00:30", "10:30 – 23:00", "10:30 – 23:00", "10:30 – 23:00", "10:30 – 23:00", "10:30 – 23:00", "10:30 – 00:30"];
+    const woche = p => p.evaluate(() => [...document.querySelectorAll("#bzWoche [data-bz-tag]")].map(r => r.dataset.bzTag + ":" +
+      (r.querySelector("[data-bz-ruhe]").getAttribute("aria-pressed") === "true" ? "Ruhe" : r.querySelector("[data-bz-von]").value + "-" + r.querySelector("[data-bz-bis]").value)).join());
+    const oeffne = async p => { await p.evaluate(() => document.querySelector('[data-tafel="einstellungen"]').click()); await gruppeZu(p, "#bzWoche"); await p.waitForTimeout(250); };
+    {
+      const a = await board(390, null, null, { hubZeiten: HUB });
+      await oeffne(a.p);
+      const w = await woche(a.p);
+      pruef(w === "1:10:30-23:00,2:10:30-23:00,3:10:30-23:00,4:10:30-23:00,5:10:30-23:00,6:10:30-00:30,0:10:30-00:30",
+        "zeiten.json des Hubs schlägt die Kopie in der Datenbank", w);
+      const t = await a.p.evaluate(() => [document.getElementById("bzKurzText").textContent, btHeuteText(new Date("2026-10-10T14:00:00"))]);
+      pruef(/10:30 – 00:30/.test(t[0]) && /Samstag: 10:30 – 00:30/.test(t[1]), "Zeile unter dem Bestellstopp und „Betrieb · heute geöffnet“ nehmen dieselbe Quelle", t);
+      pruef(await a.p.isDisabled("#bzSichern"), "unverändert: „Speichern“ gesperrt");
+      await a.ctx.close();
+    }
+    for(const [name, grund] of [["ohne Kopie in der Datenbank", null], ["Kopie mit „—“ (wie das Gerüst)", Array(7).fill("—")]]){
+      const a = await board(390, null, null, { grund, hubZeiten: null });
+      await oeffne(a.p);
+      const w = await woche(a.p);
+      const z = await a.p.evaluate(() => [document.getElementById("bzHerkunft").textContent, document.getElementById("bzKurzText").textContent,
+        document.getElementById("bzHeuteStand").textContent, btHeuteText(new Date("2026-10-10T14:00:00"))]);
+      pruef(!/Ruhe/.test(w) && w.split(",").every(x => /:-$/.test(x)), name + ": kein Tag als „Ruhetag“, alle Felder leer und offen", w);
+      pruef(/ließen sich nicht lesen/.test(z[0]) && !/Ruhetag/.test(z[1] + z[2] + z[3]), name + ": Satz statt „Ruhetag“ (Herkunft, Zeile, Nur heute, Betrieb)", z);
+      /* Speichern erst, wenn die ganze Woche steht */
+      await a.p.fill('[data-bz-tag="1"] [data-bz-von]', "10:00"); await a.p.fill('[data-bz-tag="1"] [data-bz-bis]', "20:00");
+      const halb = await a.p.isDisabled("#bzSichern");
+      for(const t of [2, 3, 4, 5, 6]){ await a.p.fill('[data-bz-tag="' + t + '"] [data-bz-von]', "10:00"); await a.p.fill('[data-bz-tag="' + t + '"] [data-bz-bis]', "20:00"); }
+      await a.p.click('[data-bz-tag="0"] [data-bz-ruhe]');
+      const voll = await a.p.isDisabled("#bzSichern");
+      pruef(halb === true && voll === false, name + ": „Speichern“ erst, wenn jeder Tag eine Zeit oder „Ruhetag“ hat", { halb, voll });
+      await a.ctx.close();
+    }
+    {
+      /* „Ruhetag“ blendet die Felder aus und sagt es; Safari-Modell: nichts ragt aus der Karte, nichts liegt aufeinander */
+      const a = await board(360, null, null, { safari: true });
+      await oeffne(a.p);
+      const r = await a.p.evaluate(() => {
+        const zeile = document.querySelector('#bzWoche [data-bz-tag="1"]');
+        const zu = { felder: getComputedStyle(zeile.querySelector(".bzfelder")).display, satz: !zeile.querySelector(".bzzu").hidden };
+        const karte = document.getElementById("bzGruppe").getBoundingClientRect(), cs = getComputedStyle(document.getElementById("bzGruppe"));
+        const l = karte.left + parseFloat(cs.paddingLeft) - 1, rr = karte.right - parseFloat(cs.paddingRight) + 1;
+        const els = [...document.querySelectorAll("#bzGruppe input, #bzGruppe button")].filter(e => e.getClientRects().length);
+        const raus = els.filter(e => { const q = e.getBoundingClientRect(); return q.left < l || q.right > rr; }).map(e => e.id || e.getAttribute("aria-label"));
+        const auf = [];
+        for(let i = 0; i < els.length; i++) for(let j = i + 1; j < els.length; j++){
+          const x = els[i].getBoundingClientRect(), y = els[j].getBoundingClientRect();
+          if(Math.min(x.right, y.right) - Math.max(x.left, y.left) > 1 && Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top) > 1) auf.push((els[i].id || els[i].getAttribute("aria-label")) + " × " + (els[j].id || els[j].getAttribute("aria-label")));
+        }
+        const zeitbreite = Math.round(document.querySelector('[data-bz-tag="2"] [data-bz-von]').getBoundingClientRect().width);
+        return { zu, raus, auf, zeitbreite, n: els.length };
+      });
+      pruef(r.zu.felder === "none" && r.zu.satz, "„Ruhetag“ (Montag): keine leeren Felder, ein Satz", r.zu);
+      pruef(r.n >= 20 && !r.raus.length && !r.auf.length, "Safari-Modell (Zeitfeld ≥ 180 px) bei 360 px: nichts ragt aus der Karte, nichts liegt aufeinander", { raus: r.raus, auf: r.auf, zeitbreite: r.zeitbreite });
+      /* Überschrift der Unterseite: Fokus ja, Ring nein — auch nach einer Taste (Chromium zeigt den Ring dann wie Safari) */
+      await a.p.keyboard.press("Shift");
+      const ring = await a.p.evaluate(() => { const h = document.querySelector("#bzGruppe h2.etitel"); h.tabIndex = -1; h.focus(); const s = getComputedStyle(h);
+        return { fokus: document.activeElement === h, outline: s.outlineStyle, schatten: s.boxShadow, fv: h.matches(":focus-visible") }; });
+      pruef(ring.fokus && ring.fv && (ring.outline === "none" || ring.outline === "") && ring.schatten === "none", "Überschrift nach dem Öffnen: Fokus ja, kein Ring", ring);
+      await a.ctx.close();
+    }
   }
   {
     /* Maße und Kontrast */

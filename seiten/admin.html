@@ -376,6 +376,9 @@ button{cursor:pointer;border:none;background:none}
 /* Zweifarbig: heller Innenring + dunkler Außenring. Einfarbig Messing war
    auf .knopf (Hintergrund ebenfalls Messing) schlicht unsichtbar. */
 :focus{outline:none}
+/* Was nur ein Skript fokussiert (Überschrift einer geöffneten Unterseite, tabindex=-1), bekommt keinen Ring:
+   Safari malte ihn um „BESTELLZEITEN“ (Foto 12.11.). Der Fokus bleibt — für Vorleser —, er wird nur nicht gezeichnet. */
+[tabindex="-1"]:focus-visible{outline:none;box-shadow:none}
 :focus-visible{
   outline:2px solid var(--kreide);
   outline-offset:3px;
@@ -2271,7 +2274,7 @@ body.hell .eo-vor[aria-pressed=true]{color:var(--flaeche)}
 .eo-weg{min-width:44px;min-height:44px;border-radius:10px;border:1px solid var(--linie);background:none;color:var(--kreide);font-size:18px;cursor:pointer}
 .eo-fuss{display:flex;flex-wrap:wrap;gap:8px}
 .eo-vorlagen{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
-#frOhneWahl{grid-template-columns:repeat(auto-fill,minmax(110px,1fr))}
+#frOhneWahl{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr))}
 #frOhneWahl button{min-width:0;overflow-wrap:anywhere}
 .wo-beispiele{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .wo-beispiele button{min-height:44px;padding:6px 12px;border:1px solid var(--linie);border-radius:var(--ecke-pille);background:transparent;
@@ -2494,11 +2497,15 @@ label{display:block;margin-bottom:14px}
    ausdrücklicher Farbe, unabhängig vom color-scheme des Geräts. */
 input[type=text],input[type=number],input[type=email],input[type=password],
 input[type=date],input[type=time],input[type=tel],textarea,select{
-  width:100%;padding:12px 13px;
+  width:100%;max-width:100%;min-width:0;padding:12px 13px;
   background:var(--nacht);border:1px solid var(--linie);
   border-radius:9px;color:var(--kreide);-webkit-text-fill-color:var(--kreide);
   font-size:16px;
 }
+/* Datum und Uhrzeit (12.11.): Safari gibt diesen Feldern eine eigene Mindestbreite und Höhe — ohne diese Zeilen ragten
+   sie über die Karte und lagen auf dem Nachbarn (Foto „Bestellzeiten“). */
+input[type=date],input[type=time]{display:block;-webkit-appearance:none;appearance:none;min-height:46px}
+input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value{text-align:left}
 input[type=email]::placeholder,input[type=password]::placeholder,
 input[type=text]::placeholder,input[type=tel]::placeholder{
   color:var(--gedaempft);-webkit-text-fill-color:var(--gedaempft);opacity:1;
@@ -2515,7 +2522,8 @@ textarea{resize:vertical;min-height:66px}
 /* Von–Bis nebeneinander, solange Platz ist. Darunter untereinander:
    Zwei Uhrzeitfelder in einer 390px-Spalte sind zwei Felder, die
    beide zu schmal sind (§3.6). */
-.lfzeit{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.lfzeit{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.lfzeit > *{min-width:0}
 @media (max-width:420px){ .lfzeit{grid-template-columns:1fr} }
 .lf-zu-neu{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
 .lf-zu-neu .feld{flex:1 1 180px}
@@ -2537,12 +2545,20 @@ textarea{resize:vertical;min-height:66px}
 }
 /* Bestellzeiten (11.11.): eine Zeile je Tag, Beschriftung über der Bedienung (§3.6). */
 .bzwoche{display:grid;gap:12px;margin-top:6px}
-.bzzeile{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:end}
-.bzzeile .bzname{grid-column:1 / -1;font-size:14px}
-.bzzeile .lfzeit .feld{margin-bottom:0}
-.bzzeile .tagknopf{min-height:44px}
+/* Bestellzeiten (12.11., Foto): Tag und „Ruhetag“ in einer Kopfzeile, darunter Von | Bis nebeneinander in zwei Spalten,
+   die schrumpfen dürfen (minmax(0,1fr)) — Safari gibt Zeitfeldern eine eigene Mindestbreite, und die schob das Feld
+   über die Karte und „Ruhetag“ auf das Feld. Bei „Ruhetag“ gibt es keine leeren Felder, sondern einen Satz. */
+.bzwoche{display:flex;flex-direction:column}
+.bzzeile{display:grid;gap:8px;padding:12px 0;border-top:1px solid var(--linie)}
+.bzzeile:first-child{border-top:0;padding-top:4px}
+.bzkopf{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px}
+.bzkopf .bzname{font-size:15px;min-width:0}
+.bzkopf .tagknopf{min-height:44px;flex:none}
+.bzfelder{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.bzfelder .feld{min-width:0;margin:0}
+.bzzu{margin:0;font-size:14px;color:var(--gedaempft)}
 .bzkurz{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:44px;
-  margin:8px 0 0;padding:6px 14px;border:1px solid var(--linie);border-radius:12px;background:transparent;
+  margin:8px 0 12px;padding:6px 14px;border:1px solid var(--linie);border-radius:12px;background:transparent;
   color:var(--kreide);font:inherit;font-size:14px;text-align:left;cursor:pointer}
 .bzkurz-tun{color:var(--messing);font-weight:600;white-space:nowrap}
 .schaltertext{font-size:14.5px}
@@ -2649,7 +2665,10 @@ body.hell .katchip[aria-selected=true]{color:var(--flaeche)}
    dem Schieber auf dunklem Grund stehen — gemessen 1,07:1. */
 .segment:has(> button:nth-of-type(2):last-of-type) .segmentschieber{width:calc((100% - 8px) / 2)}
 /* Reihe fester Werte ohne Schieber (mehr als drei Werte, C3a). Gewählt: Messing mit gerechneter Schrift wie im Segment. */
-.wahlreihe{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:6px}
+/* Gleich breite Wahl, solange jedes Wort hineinpasst; sonst bricht die REIHE um, nicht das Wort (12.11.: „Freundlich“
+   stand bei 390 px in 58 px). */
+.wahlreihe{display:flex;flex-wrap:wrap;gap:6px}
+.wahlreihe > button{flex:1 1 0;min-width:max-content}
 .wahlreihe button{min-height:44px;padding:6px 8px;border:1px solid var(--linie);border-radius:10px;background:var(--flaeche-2);
   color:var(--kreide);font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;
   transition:transform var(--t-druck) var(--ease-out)}
@@ -2761,7 +2780,7 @@ label.afb-bildwahl{display:flex;align-items:center;justify-content:center;margin
 .kbfelder textarea{width:100%;padding:10px 11px;border-radius:9px;border:1px solid var(--linie);background:var(--flaeche-2);
   color:var(--kreide);-webkit-text-fill-color:var(--kreide);font:inherit;font-size:16px;line-height:1.4;resize:vertical;
   -webkit-appearance:none;scroll-margin-top:96px}
-.kbliste{display:flex;flex-direction:column;gap:12px;margin:6px 0 18px}
+.kbliste,#avListe{display:flex;flex-direction:column;gap:12px;margin:6px 0 18px}
 .kbzeile{
   border:1px solid var(--linie);border-radius:12px;padding:12px;
   background:var(--flaeche);display:flex;flex-direction:column;gap:11px;
@@ -2960,7 +2979,15 @@ label.afb-bildwahl{display:flex;align-items:center;justify-content:center;margin
 .kbpfeil:disabled{opacity:.3;cursor:default}
 .kbpfeil:focus-visible{outline:2px solid var(--messing);outline-offset:-2px}
 .kbkopftext{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.kbkopftext b{font-size:15px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Der Name darf zweizeilig stehen statt nach vier Buchstaben mit „…“ zu enden; am Telefon fällt dafür der Pfeil
+   „aufklappen“ weg — die ganze Zeile ist der Knopf (12.11.: „Speiseka…“, „Musikwu…“ bei 390 px). */
+.kbkopftext b{font-size:15px;font-weight:700;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;
+  overflow-wrap:break-word;line-height:1.25}
+@media (max-width:520px){ .kbkopf .kbkopfknopf .chevron{display:none} .kbkopf{gap:8px;padding-right:10px} .kbkopfknopf{gap:9px} }
+/* Sehr schmal: das Farbfeld etwas kleiner und lange Wörter mit Trennstrich statt mitten im Wort (lang="de"). */
+@media (max-width:400px){ .kbkopf{gap:6px;padding-left:4px} .kbkopfknopf{gap:7px;padding:0 2px}
+  .kbkopf .kbmini{width:28px;height:28px;flex-basis:28px;border-radius:8px} .kbkopf .kbmini svg{width:15px;height:15px}
+  .kbkopftext b{font-size:14px;overflow-wrap:break-word;-webkit-hyphens:auto;hyphens:auto} }
 .kbkopftext i{font-style:normal;font-size:12.5px;color:var(--gedaempft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .kbmini{width:36px;height:36px;flex:0 0 36px;border-radius:10px;display:flex;align-items:center;justify-content:center;
   background:rgba(201,162,39,.14);color:var(--messing)}
@@ -3199,7 +3226,7 @@ label.afb-bildwahl{display:flex;align-items:center;justify-content:center;margin
   stroke:var(--kreide-leise);stroke-width:2;stroke-linecap:round;pointer-events:none}
 .txsuchfeld .suche{margin:0;padding-left:42px}
 /* Filter nach Seite: eine Reihe zum Wischen, jeder Chip mit seiner Zahl. */
-.txchips{display:flex;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;padding:2px 2px 6px;margin:0 -2px;
+.txchips{display:flex;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;padding:2px 2px 6px;margin:0;
   scrollbar-width:none;scroll-snap-type:x proximity}
 .txchips::-webkit-scrollbar{display:none}
 .txchip{flex:none;scroll-snap-align:start;display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 15px;
@@ -3707,9 +3734,14 @@ body.kompakt .karten{gap:7px}
 .klang b{display:block;font-size:14px;font-weight:600}
 .klang i{display:block;font-size:11.5px;font-style:normal;color:var(--gedaempft);margin-top:2px}
 .klang[aria-checked="true"] b{color:var(--messing)}
+/* Sehr schmal (12.11.): drei Spalten tragen „Automatisch“ nur mit etwas weniger Rand und Schrift — sonst stand das Wort
+   breiter als sein Feld. */
+@media (max-width:380px){ .klang{padding:9px 3px} .klang b{font-size:13px} .klang i{font-size:11px} }
 
 .eknoepfe{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}
-.eknoepfe .knopf{flex:1;min-width:150px}
+/* Zwei Knöpfe stehen nebeneinander, solange beide ihre Beschriftung in einer bis zwei Zeilen tragen; sonst untereinander
+   (12.11.: „Neu laden und Zwischenspeicher leeren“ stand bei 390 px dreizeilig in 127 px). */
+.eknoepfe .knopf{flex:1 1 190px;min-width:0}
 /* ── Anleitung (Wiki zum Board): ein Abschnitt je Funktion, aufklappbar, durchsuchbar. Farben nur aus den Rollen der Seite (§5.1). ── */
 .an-lead{margin:0 0 4px;color:var(--gedaempft);font-size:14.5px;line-height:1.5}
 .an-zahl{margin:2px 0 8px;color:var(--gedaempft);font-size:13px}
@@ -6119,7 +6151,7 @@ function lichtKlassen(licht){
         dieselben Zeiten als Öffnungszeiten (oben unter dem Logo und unter „Alles über uns“).</p>
       <div class="ezeile senkrecht">
         <span><b>Nur heute</b><i id="bzHeuteStand">Wird geladen …</i></span>
-        <div class="lfzeit">
+        <div class="bzfelder">
           <label class="feld"><span>Ab</span>
             <input id="bzHeuteVon" type="time" autocomplete="off"></label>
           <label class="feld"><span>Bis</span>
@@ -13565,7 +13597,7 @@ const euKlang = { ruhig:"Ruhig", moderat:"Moderat", stark:"Stark", puls:"Puls", 
 const EU_BEREICHE = [
   { titel:"Melden", sym:"glocke", ton:"var(--messing)",
     satz:"Ton, Vibration, Mitteilungen",
-    stand:() => EINST.ton ? "Ton an · " + (euKlang[EINST.klang] || EINST.klang) + " · " + EINST.lautstaerke + " %" : "Ton aus",
+    stand:() => EINST.ton ? "Ton an · " + (euKlang[EINST.klang] || EINST.klang) + " · " + EINST.lautstaerke + "\u00a0%" : "Ton aus",
     bild:() => {
       const n = !EINST.ton ? 0 : EINST.klang === "stark" || EINST.klang === "puls" ? 3 : EINST.klang === "ruhig" ? 1 : 2;
       return '<g class="eu-strich">' + EU_SYMBOL.glocke.replace(/<path/g, '<path transform="translate(8 8)"') + '</g>' +
@@ -13635,7 +13667,7 @@ const EU_BEREICHE = [
       ? '<g class="eu-strich" transform="translate(4 0) scale(1.7)">' + AV_ICONS[AVATARSTAND.figur].replace(/^<svg[^>]*>|<\/svg>$/g, "") + '</g>' : "" },
   { titel:"Bildschirm", sym:"schirm", ton:"var(--telefon)",
     satz:"Hell oder dunkel, Schriftgröße",
-    stand:() => ({auto:"Automatisch", hell:"Hell", dunkel:"Dunkel", schwarz:"Ganz schwarz", weiss:"Ganz weiß"}[EINST.licht] || EINST.licht) + " · " + Math.round(EINST.skala * 100) + " %",
+    stand:() => ({auto:"Automatisch", hell:"Hell", dunkel:"Dunkel", schwarz:"Ganz schwarz", weiss:"Ganz weiß"}[EINST.licht] || EINST.licht) + " · " + Math.round(EINST.skala * 100) + "\u00a0%",
     bild:() => '<rect class="eu-rahmen" x="4" y="8" width="40" height="28" rx="4"/>' +
       '<path class="eu-hell" d="M5 9h19v26H9a4 4 0 0 1-4-4z"/><path class="eu-dunkel" d="M24 9h16a4 4 0 0 1 4 4v18a4 4 0 0 1-4 4H24z"/>' +
       (EINST.licht === "hell" || EINST.licht === "weiss" ? '<path class="eu-wahl" d="M8 40h13"/>' : EINST.licht === "dunkel" || EINST.licht === "schwarz" ? '<path class="eu-wahl" d="M27 40h13"/>' : '<path class="eu-wahl" d="M8 40h32"/>') },
@@ -14573,6 +14605,7 @@ function demoStarten(){
   $("#betriebName").textContent = "Blend · Beispieldaten";
   beispieldaten();
   saalLaden();
+  try{ bzLaden(null); }catch(e){}
   // Nach 9 Sekunden kommt eine Telefonbestellung rein — damit du siehst,
   // wie sich das Board im Betrieb verhält.
   setTimeout(()=>{
@@ -22131,27 +22164,66 @@ function fensterAm(datum, zeiten, heute){
 /* ══ Ende BESTELLZEITEN ══ */
 
 /* Bestellzeiten im Board (11.11.): „Nur heute“ und „Jede Woche“. Geschrieben wird über hubStilTeilSichern (frisch gelesen,
-   zusammengeführt, Zeilen gezählt). BZW ist null, bis der Stand gelesen ist (§8.1m). Die Grundeinstellung ist das
-   Markenblatt des Hauses (betriebe.markenblatt.zeiten); steht dort nichts, gilt jeder Tag als Ruhetag. */
+   zusammengeführt, Zeilen gezählt). BZW ist null, bis der Stand gelesen ist (§8.1m).
+   Grundeinstellung (12.11., Foto: jeder Tag „Ruhetag“, obwohl das Haus täglich offen hat): ZUERST die Zeiten, die der Hub
+   wirklich eingebrannt hat (/h/<slug>/zeiten.json, vom Erzeuger), dann die Kopie in der Datenbank
+   (betriebe.markenblatt.zeiten), sonst UNBEKANNT. Unbekannt ist nie „Ruhetag“ — ein „Speichern“ hätte das Haus sonst für
+   die ganze Woche geschlossen (§7). */
 const BZ_TAGE = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
 const BZ_REIHE = [1, 2, 3, 4, 5, 6, 0];
-let BZW = null, BZW_GESP = null, BZ_HEUTE_GERUEHRT = false;
+let BZW = null, BZW_GESP = null, BZ_HEUTE_GERUEHRT = false, BZ_UNBEKANNT = false;
+const BZ_HAUS = { slug: null, zeiten: null };
 function bzBetrieb(){ return meineBetriebe.find(x => x.id === betriebId) || null; }
 function bzStil(){ const bb = bzBetrieb(); return bb && bb.hub_stil && typeof bb.hub_stil === "object" && !Array.isArray(bb.hub_stil) ? bb.hub_stil : {}; }
+/* Sieben Zeilen in die Form der Gästeseite („HH:MM – HH:MM“ / „Ruhetag“) — oder null, wenn auch nur eine nicht lesbar ist. */
+function bzNormal(a){
+  if(!Array.isArray(a) || a.length !== 7) return null;
+  return bestellzeitenSauber(a.map(z => {
+    const s = String(z == null ? "" : z).trim();
+    if(/^ruhe/i.test(s)) return "Ruhetag";
+    const m = s.match(/^(\d{1,2}):(\d{2})\s*[–—-]\s*(\d{1,2}):(\d{2})$/);
+    return m ? m[1].padStart(2, "0") + ":" + m[2] + " – " + m[3].padStart(2, "0") + ":" + m[4] : "?";
+  }));
+}
+/* Vorführmodus ohne Betrieb: eine glaubhafte Woche statt „unbekannt“ (dort gibt es keinen Hub, aus dem sie käme). */
+const BZ_DEMO = ["11:00 – 22:00", "Ruhetag", "11:00 – 22:00", "11:00 – 22:00", "11:00 – 22:00", "11:00 – 23:00", "11:00 – 23:00"];
 function bzGrund(){
-  const bb = bzBetrieb(); const z = bb && bb.markenblatt && Array.isArray(bb.markenblatt.zeiten) && bb.markenblatt.zeiten.length === 7 ? bb.markenblatt.zeiten : null;
-  return z ? z.map(x => String(x == null ? "" : x)) : null;
+  const bb = bzBetrieb(); if(!bb && !demo) return null;
+  if(!bb) return BZ_DEMO.slice();
+  if(bb && BZ_HAUS.zeiten && BZ_HAUS.slug === bb.slug) return BZ_HAUS.zeiten.slice();
+  return bzNormal(bb && bb.markenblatt && bb.markenblatt.zeiten);
+}
+/* Holt die Zeiten des Hubs einmal je Haus. Gelingt es, rechnet das Board die Woche neu — solange niemand getippt hat. */
+function bzGrundLaden(bb){
+  if(!bb || !bb.slug || BZ_HAUS.slug === bb.slug) return;
+  const q = typeof hvQuelle === "function" ? hvQuelle() : "";
+  BZ_HAUS.slug = bb.slug; BZ_HAUS.zeiten = null;
+  if(!q || q === "lokal") return;
+  let url; try{ url = new URL("zeiten.json", q).href; }catch(e){ return; }
+  fetch(url, { cache: "no-cache" }).then(a => a.ok ? a.json() : null).then(j => {
+    const z = bzNormal(j); if(!z || BZ_HAUS.slug !== bb.slug) return;
+    BZ_HAUS.zeiten = z;
+    const unberuehrt = BZW && JSON.stringify(BZW) === JSON.stringify(BZW_GESP);
+    if(unberuehrt && bzBetrieb() === bb) bzLaden(bb); else bzZeichnen();
+    if(typeof btZeichnen === "function") try{ btZeichnen(); }catch(e){}
+  }).catch(() => {});
 }
 function bzZeileAus(z){
-  const m = String(z || "").match(/(\d{1,2}):(\d{2})\s*[–-]\s*(\d{1,2}):(\d{2})/);
-  return m && !/^\s*ruhe/i.test(String(z)) ? { ruhe:false, von:m[1].padStart(2, "0") + ":" + m[2], bis:m[3].padStart(2, "0") + ":" + m[4] }
-           : { ruhe:true, von:"", bis:"" };
+  if(/^\s*ruhe/i.test(String(z || ""))) return { ruhe:true, von:"", bis:"" };
+  const m = String(z || "").match(/(\d{1,2}):(\d{2})\s*[–—-]\s*(\d{1,2}):(\d{2})/);
+  /* Was sich nicht lesen lässt, bleibt LEER und offen — nie „Ruhetag“. */
+  return m ? { ruhe:false, von:m[1].padStart(2, "0") + ":" + m[2], bis:m[3].padStart(2, "0") + ":" + m[4] }
+           : { ruhe:false, von:"", bis:"" };
 }
 /* Was die Gästeseite gerade als Woche nimmt: eigene Wochenzeiten, sonst die Grundeinstellung. */
 function bzWocheJetzt(){ return bestellzeitenSauber(bzStil().bestellzeiten) || bzGrund(); }
 function bzLaden(bb){
   if(!bb && !demo){ BZW = BZW_GESP = null; }
-  else { BZW_GESP = (bzWocheJetzt() || Array(7).fill("Ruhetag")).map(bzZeileAus); BZW = JSON.parse(JSON.stringify(BZW_GESP)); }
+  else {
+    const w = bzWocheJetzt(); BZ_UNBEKANNT = !w;
+    BZW_GESP = (w || Array(7).fill("")).map(bzZeileAus); BZW = JSON.parse(JSON.stringify(BZW_GESP));
+    bzGrundLaden(bb);
+  }
   BZ_HEUTE_GERUEHRT = false;
   bzZeichnen();
 }
@@ -22165,14 +22237,16 @@ function bzKurzZeichnen(){
   const t = $("#bzKurzText"); if(!t) return;
   const h = bzHeuteAusnahme(), n = bzHeuteNormal();
   t.textContent = h ? "Bestellungen heute: " + bzSpanne(h.von, h.bis) + " · geändert"
-    : n ? "Bestellungen heute: " + bzSpanne(n.von, n.bis) : "Bestellungen heute: Ruhetag";
+    : n ? "Bestellungen heute: " + bzSpanne(n.von, n.bis)
+    : bzWocheJetzt() ? "Bestellungen heute: Ruhetag" : "Bestellungen heute: Zeiten eintragen";
 }
 function bzZeichnen(){
   bzKurzZeichnen();
   const st = $("#bzHeuteStand"); if(!st) return;
   const h = bzHeuteAusnahme(), n = bzHeuteNormal(), gelesen = !!BZW;
   st.textContent = !gelesen ? "Wird geladen …" : h ? "Heute geändert: " + bzSpanne(h.von, h.bis)
-    : n ? "Heute wie immer: " + bzSpanne(n.von, n.bis) : "Heute ist laut Wochenzeiten Ruhetag.";
+    : n ? "Heute wie immer: " + bzSpanne(n.von, n.bis)
+    : bzWocheJetzt() ? "Heute ist laut Wochenzeiten Ruhetag." : "Die üblichen Zeiten ließen sich nicht lesen — tragen Sie „Ab“ und „Bis“ ein.";
   const v = $("#bzHeuteVon"), b = $("#bzHeuteBis");
   if(!BZ_HEUTE_GERUEHRT){ const q = h || n || { von:"", bis:"" }; v.value = q.von; b.value = q.bis; }
   [v, b, $("#bzFrueher"), $("#bzLaenger"), $("#bzHeuteSetzen")].forEach(x => { if(x) x.disabled = !gelesen; });
@@ -22180,24 +22254,27 @@ function bzZeichnen(){
   /* Die Woche: Zeilen einmal bauen, danach nur Werte (der Fokus bleibt, §4.3). */
   const box = $("#bzWoche");
   if(box && !box.children.length) box.innerHTML = BZ_REIHE.map(i =>
-    '<div class="bzzeile" data-bz-tag="' + i + '"><b class="bzname">' + BZ_TAGE[i] + '</b>' +
-    '<div class="lfzeit"><label class="feld"><span>Von</span><input type="time" autocomplete="off" data-bz-von aria-label="' + BZ_TAGE[i] + ' von"></label>' +
+    '<div class="bzzeile" data-bz-tag="' + i + '"><div class="bzkopf"><b class="bzname">' + BZ_TAGE[i] + '</b>' +
+    '<button type="button" class="tagknopf" data-bz-ruhe aria-pressed="false" aria-label="' + BZ_TAGE[i] + ' Ruhetag">Ruhetag</button></div>' +
+    '<div class="bzfelder"><label class="feld"><span>Von</span><input type="time" autocomplete="off" data-bz-von aria-label="' + BZ_TAGE[i] + ' von"></label>' +
     '<label class="feld"><span>Bis</span><input type="time" autocomplete="off" data-bz-bis aria-label="' + BZ_TAGE[i] + ' bis"></label></div>' +
-    '<button type="button" class="tagknopf" data-bz-ruhe aria-pressed="false" aria-label="' + BZ_TAGE[i] + ' Ruhetag">Ruhetag</button></div>').join("");
+    '<p class="bzzu" hidden>Geschlossen — an diesem Tag nimmt die Gästeseite keine Bestellung an.</p></div>').join("");
   if(box) box.querySelectorAll("[data-bz-tag]").forEach(r => {
     const z = (BZW || [])[+r.dataset.bzTag] || { ruhe:true, von:"", bis:"" };
     const vv = r.querySelector("[data-bz-von]"), bb = r.querySelector("[data-bz-bis]"), k = r.querySelector("[data-bz-ruhe]");
     if(document.activeElement !== vv) vv.value = z.von;
     if(document.activeElement !== bb) bb.value = z.bis;
     vv.disabled = bb.disabled = !gelesen || z.ruhe;
+    r.querySelector(".bzfelder").hidden = !!z.ruhe; r.querySelector(".bzzu").hidden = !z.ruhe;
     k.setAttribute("aria-pressed", String(z.ruhe)); k.disabled = !gelesen;
   });
   const eigen = !!bestellzeitenSauber(bzStil().bestellzeiten);
   const hk = $("#bzHerkunft");
   if(hk) hk.textContent = !gelesen ? "Wird geladen …" : eigen ? "Ihre eigenen Zeiten." : bzGrund() ? "Die Zeiten der Grundeinstellung Ihres Hauses."
-    : "Noch keine Zeiten eingetragen — die Gästeseite nimmt bis dahin keine Bestellung an.";
+    : "Die Grundzeiten Ihres Hauses ließen sich nicht lesen. Bitte tragen Sie alle sieben Tage ein — Speichern geht, sobald jeder Tag eine Zeit oder „Ruhetag“ hat.";
   const geaendert = gelesen && JSON.stringify(BZW) !== JSON.stringify(BZW_GESP);
-  $("#bzSichern").disabled = !geaendert;
+  /* Unbekannte Grundzeiten: erst speichern, wenn die ganze Woche steht (nie eine halbe Woche, die als „zu“ gilt). */
+  $("#bzSichern").disabled = !geaendert || (BZ_UNBEKANNT && !bzWocheRoh().liste);
   $("#bzZurueck").disabled = !gelesen || !eigen;
 }
 function bzFehler(e){ return /Nur der Besitzer/.test(e.satz || "") ? "Nur der Besitzer kann die Bestellzeiten ändern." : e.satz; }
@@ -26910,14 +26987,17 @@ function btHeuteText(jetzt){
   const b = meineBetriebe.find(x => x.id === betriebId) || {};
   /* Seit 11.11. aus den Bestellzeiten des Boards, sonst aus dem Markenblatt — dasselbe, was die Gästeseite zeigt. */
   const stil = b.hub_stil && typeof b.hub_stil === "object" && !Array.isArray(b.hub_stil) ? b.hub_stil : {};
-  const z = bestellzeitenSauber(stil.bestellzeiten) ||
+  /* Seit 12.11.: eigene Woche, sonst die Zeiten des Hubs (zeiten.json), sonst die Kopie in der Datenbank — hier zur ANZEIGE
+     Tag für Tag (ein unlesbarer Tag nimmt den anderen nicht ihre Zeile; der Editor bleibt streng, bzGrund). */
+  const z = bestellzeitenSauber(stil.bestellzeiten) || (BZ_HAUS.zeiten && BZ_HAUS.slug === b.slug ? BZ_HAUS.zeiten : null) ||
     (b.markenblatt && Array.isArray(b.markenblatt.zeiten) && b.markenblatt.zeiten.length === 7 ? b.markenblatt.zeiten : null);
   const d = jetzt || new Date(), tag = d.toLocaleDateString("de-DE", {weekday:"long"});
   const h = heuteSauber(stil.heute);
   if(h && h.tag === bzTag(d)) return tag + ": " + h.von + " – " + h.bis + " (heute geändert)";
   if(!z) return "Die Öffnungszeiten stehen in der Grundeinstellung Ihres Hauses — eigene Zeiten tragen Sie unter „Bestellzeiten“ ein.";
   const w = String(z[d.getDay()] ?? "").replace(/[<>"]/g, "").trim().slice(0, 40);
-  return !w || /^ruhe/i.test(w) || w === "—" ? tag + ": Ruhetag" : tag + ": " + w;
+  /* Nur ein ausdrückliches „Ruhetag“ heißt zu; leer oder „—“ heißt unbekannt (12.11., §7). */
+  return /^ruhe/i.test(w) ? tag + ": Ruhetag" : !w || w === "—" ? tag + ": keine Zeit hinterlegt — bitte unter „Bestellzeiten“ eintragen" : tag + ": " + w;
 }
 function btZeichnen(){
   const a = btAdresse(), el = $("#btAdresse"); if(!el) return;

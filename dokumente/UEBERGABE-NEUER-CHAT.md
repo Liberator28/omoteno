@@ -121,6 +121,11 @@ Verzeichnis.
   Bestellen UND Anzeige (Pille, Haus-Seite, Reservieren); ohne Wahl weiter das
   Markenblatt. Zeile unter dem Bestellstopp springt hin. Keine Migration; der
   Server prüft die Uhrzeit weiterhin nicht (`pruef-bestellzeiten.js`).
+  Seit 12.11.: Grundzeiten kommen zuerst aus `/h/<slug>/zeiten.json` (Erzeuger +
+  `bauen.js`), dann aus `betriebe.markenblatt.zeiten` — unbekannt ist nie „Ruhetag“.
+- **Board-Luft (12.11.):** `pruef-board-luft.js` misst jede Unterseite und die
+  Hauptreiter auf Überstand, Überlappung, gequetschte Texte und ungleiche Abstände,
+  auch mit Safaris Mindestbreite für Zeitfelder (nachgestellt).
 - **11.11.:** Landingpage-Abschnitt „Neu im Haus“, Aufdeck-Fehler der Landingpage
   behoben (siehe §5), Tippflächen im Board auf 44 px, Reiterleiste oben und
   unten mit denselben Namen.

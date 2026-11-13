@@ -984,6 +984,15 @@ function erzeuge(slug, nurPruefen){
   const ordner = path.join(ZIEL, slug);
   fs.mkdirSync(ordner, {recursive:true});
   fs.writeFileSync(path.join(ordner, "index.html"), aus);
+  /* Die Öffnungszeiten, die DIESER Hub eingebrannt hat, als eigene kleine Datei (12.11.): Das Board
+     liest sie als Grundeinstellung der Bestellzeiten. Vorher nahm es nur die Kopie in der Datenbank
+     (betriebe.markenblatt) — fehlte dort `zeiten`, zeigte es jeden Tag als „Ruhetag“, und ein
+     „Speichern“ hätte das Haus für die ganze Woche geschlossen. Gibt es keine sieben Einträge, gibt es
+     keine Datei (lieber „unbekannt“ als eine erfundene Woche). */
+  const zDatei = path.join(ordner, "zeiten.json");
+  if(Array.isArray(mb.zeiten) && mb.zeiten.length === 7)
+    fs.writeFileSync(zDatei, JSON.stringify(mb.zeiten.map(z => String(z == null ? "" : z))) + "\n");
+  else if(fs.existsSync(zDatei)) fs.unlinkSync(zDatei);
 
   console.log("   → dist/" + slug + "/index.html  (" +
     aus.split("\n").length + " Zeilen" +
