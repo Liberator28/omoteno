@@ -140,7 +140,7 @@ const LESBAR = () => {
         await p.waitForTimeout(stil === "liste" ? 1300 : 350);
         const m = await p.evaluate(LESBAR);
         const z = await p.evaluate(() => ({ n: document.querySelectorAll("#inhalt .gericht").length,
-          stil: document.body.dataset.kartenstil, ueber: document.documentElement.scrollWidth - innerWidth }));
+          stil: document.body.dataset.kartenrad === "1" ? "rad" : document.body.dataset.kartenstil, ueber: document.documentElement.scrollWidth - innerWidth }));
         if(stil === "liste") soll = z.n;
         pruef(z.stil === stil && z.n === soll && z.n > 0 && z.ueber <= 0 && m.gezaehlt > 10 && !m.schlecht.length,
           haus + " · " + stil + " · " + breite + " px " + licht + ": " + z.n + " Gerichte, kein Überlauf, Schrift ≥ 4,5:1",
@@ -204,7 +204,7 @@ const LESBAR = () => {
         scrollTo(0, ziel(g));
         return g.dataset.gruppe; });
       await p.waitForTimeout(500);
-      if(gr){
+      if(gr && stil !== "rad"){   /* „rad“ hat keine Chips — sein Rad prüft Abschnitt 2b */
         const an = await p.evaluate(() => { const c = document.querySelector("#inhalt .chips .chip.an"); return c ? c.dataset.g : null; });
         pruef(an === gr, haus + " · " + stil + ": die Leiste folgt dem Rollen bis „" + gr + "“", an);
       }
@@ -214,6 +214,73 @@ const LESBAR = () => {
       pruef(tap.length && tap.every(x => x >= 44), haus + " · " + stil + ": Filterknopf und Bahnkarten ≥ 44 px", tap.join(","));
     }
     if(fehler.length) pruef(false, haus + ": keine Seitenfehler", fehler.join(" | "));
+    await ctx.close();
+  }
+
+  console.log("══ 2b · Stil „rad“: das Kategorien-Rad ══");
+  for(const haus of HAEUSER){
+    for(const [breite, licht] of [[390, "hell"], [360, "schwarz"], [1280, "dunkel"]]){
+      const { ctx, p, fehler } = await hub(browser, haus, { breite });
+      const cdp = await ctx.newCDPSession(p);
+      await stilSetzen(p, "rad", licht); await p.waitForTimeout(500);
+      const tag = haus + " · rad · " + breite + " px " + licht;
+      const a = await p.evaluate(() => { const r = document.querySelector("#inhalt .ks-rad .wortrad, #inhalt .ks-rad.wortrad");
+        return { da: !!r, woerter: r ? [...r.querySelectorAll(".wr-wort")].map(w => w.textContent) : [], chips: document.querySelectorAll("#inhalt .chip[data-g]").length,
+          soll: ["Alle"].concat(SPEISEKARTE.some(x => x.eintraege.some(e => e.top)) ? ["Beliebt"] : []).concat(SPEISEKARTE.map(x => x.gruppe)).map(g => t(g)),
+          n: document.querySelectorAll("#inhalt .gericht").length, h: r ? r.getBoundingClientRect().height : 0, filter: filter.speisekarte }; });
+      pruef(a.da && a.chips === 0, tag + ": statt der Chips steht das Rad", JSON.stringify({ da: a.da, chips: a.chips }));
+      pruef(JSON.stringify(a.woerter) === JSON.stringify(a.soll) && a.woerter[0] === a.soll[0], tag + ": die Wörter sind „Alle“ und die Kategorien der Karte (zweite Quelle: SPEISEKARTE)", a.woerter.join(" · "));
+      pruef(a.filter === "Alle" && a.h >= 88, tag + ": zu Beginn „Alle“, das Rad ist hoch genug für drei Wörter", a.filter + " / " + Math.round(a.h));
+      /* Lesbar: das gewählte Wort auf der Fläche des Rads, voll deckend, nicht abgeschnitten */
+      const k = await p.evaluate(() => { const w = document.querySelector('#inhalt .ks-rad [aria-selected="true"]'), rad = w.closest(".ks-rad");
+        const cs = getComputedStyle(w); return { f: cs.color, g: getComputedStyle(rad).backgroundColor, o: +cs.opacity, ab: w.scrollWidth > w.clientWidth + 1 }; });
+      const farbe = x => { let m = /rgba?\(([\d.]+)[, ]+([\d.]+)[, ]+([\d.]+)(?:[, /]+([\d.]+))?/.exec(x); if(m) return [+m[1], +m[2], +m[3], m[4] === undefined ? 1 : +m[4]];
+        m = /color\(srgb ([\d.e-]+) ([\d.e-]+) ([\d.e-]+)(?: \/ ([\d.]+))?/.exec(x); return m ? [m[1] * 255, m[2] * 255, m[3] * 255, m[4] === undefined ? 1 : +m[4]] : null; };
+      const lum = c => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * f(c[0]) + .7152 * f(c[1]) + .0722 * f(c[2]); };
+      const fa = farbe(k.f), ga = farbe(k.g);
+      const kr = fa && ga ? (Math.max(lum(fa), lum(ga)) + .05) / (Math.min(lum(fa), lum(ga)) + .05) : 0;
+      pruef(ga && ga[3] === 1 && k.o === 1 && kr >= 4.5 && !k.ab, tag + ": das gewählte Wort ≥ 4,5:1 auf fester Fläche, nicht abgeschnitten", kr.toFixed(2) + " · Grund " + k.g + " · Deckkraft " + k.o);
+      /* Finger: nach oben wischen → nächste Kategorie, darunter NUR sie */
+      const r = await p.evaluate(() => { const b = document.querySelector("#inhalt .ks-rad").getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; });
+      const yVor = await p.evaluate(() => scrollY);
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: r.x, y: r.y + 18 }] });
+      for(let i = 1; i <= 6; i++) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: r.x, y: r.y + 18 - i * 6 }] });
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await p.waitForTimeout(500);
+      const b = await p.evaluate(() => ({ f: filter.speisekarte, gr: [...new Set([...document.querySelectorAll("#inhalt .gruppe[data-gruppe]")].map(g => g.dataset.gruppe))],
+        n: document.querySelectorAll("#inhalt .gericht").length, gleich: !!document.querySelector("#inhalt .ks-rad .wr-wort"), y: scrollY,
+        soll: (() => { const g = filter.speisekarte; if(g === "Beliebt") return SPEISEKARTE.reduce((s, x) => s + x.eintraege.filter(e => e.top).length, 0);
+          const x = SPEISEKARTE.find(x => x.gruppe === g); return x ? x.eintraege.length : -1; })() }));
+      const zweites = await p.evaluate(() => { const g = ["Alle"].concat(SPEISEKARTE.some(x => x.eintraege.some(e => e.top)) ? ["Beliebt"] : []).concat(SPEISEKARTE.map(x => x.gruppe)); return g[1]; });
+      pruef(b.f === zweites && b.gleich, tag + ": nach oben wischen wählt genau das nächste Wort, das Rad bleibt stehen", b.f + " / " + zweites);
+      pruef(b.f !== "Alle" && b.n === b.soll && b.n > 0 && (b.n < a.n || a.soll.length === 2), tag + ": darunter stehen genau die Gerichte dieser Kategorie", b.n + " / " + b.soll + " (von " + a.n + ")");
+      pruef(b.y === yVor, tag + ": der Fingerzug auf dem Rad rollt die Seite nicht", yVor + " → " + b.y);
+      /* „+“ in der gewählten Kategorie legt genau dieses Gericht hinein */
+      const plus = await p.evaluate(() => { merk = {}; const g = document.querySelector("#inhalt .gericht .gplus[data-merk]"); return g ? decodeURIComponent(g.dataset.merk) : null; });
+      await p.click('#inhalt .gericht .gplus[data-merk="' + encodeURIComponent(plus) + '"]'); await p.waitForTimeout(300);
+      const imKorb = await p.evaluate(() => Object.keys(merk));
+      pruef(imKorb.length === 1 && imKorb[0] === plus, tag + ": „+“ legt genau „" + plus + "“ in die Auswahl", imKorb.join(","));
+      /* Pfeiltaste hoch und Tipp: zurück zu „Alle“ zeigt wieder alles */
+      await p.focus("#inhalt .ks-rad"); await p.keyboard.press("ArrowUp"); await p.waitForTimeout(400);
+      const c = await p.evaluate(() => ({ f: filter.speisekarte, n: document.querySelectorAll("#inhalt .gericht").length }));
+      pruef(c.f === "Alle" && c.n === a.n, tag + ": Pfeil hoch → wieder „Alle“, alle Gerichte da (nichts verschwindet ohne Weg zurück, §7)", JSON.stringify(c));
+      /* Gerollt: das Rad klebt oben und bleibt antippbar */
+      /* Der Streifen „Top-Runner“ (#aktionsruf) legt sich beim Start einer Aktion 6 s über den oberen Rand und geht von selbst —
+         er deckt die Chip-Leiste genauso; hier zählt das Rad, nicht dieser Augenblick. */
+      await p.evaluate(() => { const a = document.getElementById("aktionsruf"); if(a){ a.classList.remove("an"); a.hidden = true; } scrollTo(0, 900); }); await p.waitForTimeout(400);
+      const kl = await p.evaluate(() => { const r = document.querySelector("#inhalt .ks-rad").getBoundingClientRect(); const o = document.elementFromPoint(r.left + r.width / 2, r.top + 20);
+        return { t: r.top, b: r.bottom, vh: innerHeight, oben: !!o && !!o.closest(".ks-rad"), y: scrollY }; });
+      pruef(kl.y > 200 && kl.t >= -1 && kl.b < kl.vh / 2 && kl.oben, tag + ": gerollt klebt das Rad oben und liegt obenauf", JSON.stringify(kl));
+      pruef(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), tag + ": kein Seitenüberlauf");
+      if(fehler.length) pruef(false, tag + ": keine Seitenfehler", fehler.join(" | "));
+      await ctx.close();
+    }
+  }
+  {
+    const { ctx, p } = await hub(browser, HAEUSER[0]);
+    for(const w of ["Rad", "rad ", "RAD"]){
+      const r = await p.evaluate(w => { HUBSTIL = { karte:w }; zeichne(); location.hash = "#/speisekarte"; return new Promise(ok => setTimeout(() => ok({ rad: document.body.dataset.kartenrad || "", stil: document.body.dataset.kartenstil, chips: document.querySelectorAll("#inhalt .chip[data-g]").length }), 300)); }, w);
+      pruef(r.rad === "" && r.stil === "liste" && r.chips > 0, "unbekannter Wert " + JSON.stringify(w) + " → liste mit Chips, kein Rad", JSON.stringify(r));
+    }
     await ctx.close();
   }
 

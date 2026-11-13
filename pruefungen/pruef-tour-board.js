@@ -13,7 +13,9 @@
    2 · Das Wiki bedient sich mit echten Tipps: Kachel „Anleitung“ öffnet die Gruppe, Suche, Kapitel, Aufklappen (≥ 44 px), „Dorthin
        springen“ öffnet GENAU die genannte Gruppe, „Im Board zeigen“ startet die Tour im richtigen Bereich; ohne Treffer ein Satz.
    3 · Die Tour: jeder Schritt jedes Bereichs — Loch um das Ziel, Karte ganz im Bild und nicht auf dem Loch, Leiste nicht auf dem
-       Ziel; Wischen mit Maus und Finger; Escape; nach dem Ende wieder am Ausgangsort (und in der offenen Gruppe).
+       Ziel, höchstens 8 px Rand und kein fremdes Bedienelement im Licht (13.11.: vorher 22 px und ganze Behälter als Ziel — die Liste der
+       Tische mit 760 px Höhe, der Rahmen der Reservierungen außerhalb des Bildes); das Wörter-Rad zeigt den Schritt; Hoch-/Runterwischen
+       mit dem Finger; Escape; nach dem Ende wieder am Ausgangsort (und in der offenen Gruppe).
    4 · Farben, Bewegung (nur transform/opacity, reduzierte Bewegung), 390 und 1280 px, keine Skriptfehler.
    Ehrliche Grenze: kopfloses Chromium, kein Gerät; Vorführmodus des Boards (gestellte Beispieldaten), nicht gegen die echte Datenbank.
    ═══════════════════════════════════════════════════════════════ */
@@ -32,9 +34,11 @@ const pruef = (b, t, d) => { n++; if(!b) f++; console.log((b ? "  ok   " : "  FE
 const OHNE_EINTRAG = ["Einstellungen", "Gästeseite gestalten", "Anleitung", "Dieses Gerät"];
 /* Schritte, bei denen es im Vorführboard ein Ziel geben MUSS (zweite Quelle: so sieht das Board aus, nicht die Tour). Ein falscher Selektor ließe sonst
    den Schritt still ohne Loch stehen — und die Prüfung maße das Ziel mit demselben falschen Selektor (§8.1g C). */
-const MUSS_LOCH = ["Bestellstopp", "Team-Modus", "Alle oder Außer Haus", "Woher sie kommen", "Wie weit sie sind", "Bestellung annehmen", "Welche Karte", "Karte aktiv", "Anlegen und einlesen",
-  "Suchen", "Verfügbar", "Top-Runner", "Gericht finden", "Alle wieder an", "Am Tisch · jetzt", "Zeitraum", "Auf einen Blick", "Was in die Liste soll", "Datei oder Druck", "Alles, was Gäste sehen",
-  "Einstellungen", "Die Anleitung", "Einkauf & Kosten"];
+const MUSS_LOCH = ["Bestellstopp", "Bestellungen verteilen", "Alle oder Außer Haus", "Woher sie kommen", "Wie weit sie sind", "Bestellung annehmen", "Weiterschalten", "Welche Karte", "Karte aktiv",
+  "Anlegen und einlesen", "Suchen", "Heute verfügbar", "Aktion des Tages", "Gericht finden", "Alle wieder an", "Am Tisch · jetzt", "Der Saalplan", "Reservierungen", "Zeitraum", "Auf einen Blick",
+  "Gerichte", "Was in die Liste soll", "Datei oder Druck", "Alles, was Gäste sehen", "Einstellungen", "Die Anleitung", "Einkauf & Kosten"];
+/* Ziele, die als Ganzes die Funktion SIND und groß sein dürfen (der Saalplan selbst) — namentlich, kein Muster (§8.1g D) */
+const GROSS_OK = ["Der Saalplan"];
 
 const farbe = s => { let m = /rgba?\(([\d.]+)[, ]+([\d.]+)[, ]+([\d.]+)(?:[, /]+([\d.]+))?/.exec(s); if(m) return [+m[1], +m[2], +m[3], m[4] === undefined ? 1 : +m[4]];
   m = /color\(srgb ([\d.e-]+) ([\d.e-]+) ([\d.e-]+)(?: \/ ([\d.]+))?/.exec(s); if(m) return [m[1] * 255, m[2] * 255, m[3] * 255, m[4] === undefined ? 1 : +m[4]]; return null; };
@@ -42,13 +46,27 @@ const schneidet = (a, b, tol) => a && b && a.l < b.r - (tol || 0) && a.r > b.l +
 const szene = () => {
   const r = e => { if(!e) return null; const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom, w: b.width, h: b.height }; };
   const w = document.getElementById("tourWurzel"); if(!w) return null;
-  const karte = w.querySelector(".tour-karte");
-  return { loch: r(w.querySelector(".tour-loch")), karte: r(karte), zeile: r(w.querySelector(".tour-zeile")), punkte: r(w.querySelector(".tour-punkte")),
-    hand: w.querySelector(".tour-hand") ? 1 : 0, ohneLoch: w.dataset.ohneloch === "1", kopf: w.dataset.kopf,
-    kopfWeg: (() => { const k = getComputedStyle(w.querySelector(".tour-kopf")); return +k.opacity < .05 && k.pointerEvents === "none"; })(), pos: w.dataset.pos,
+  const karte = w.querySelector(".tour-karte"), sel = w.querySelector('.wr-wort[aria-selected="true"]');
+  return { loch: r(w.querySelector(".tour-loch")), karte: r(karte), ohneLoch: w.dataset.ohneloch === "1", pos: w.dataset.pos,
     geste: (() => { const g = w.querySelector(".tour-geste"); return g && !g.hidden ? g.textContent : ""; })(),
-    ueber: karte.scrollHeight > karte.clientHeight + 1, titel: w.querySelector("#tourTitel").textContent, vw: innerWidth, vh: innerHeight, breite: document.documentElement.scrollWidth };
+    ueber: karte.scrollHeight > karte.clientHeight + 1, titel: sel ? sel.textContent : "", titelAb: sel ? sel.scrollWidth > sel.clientWidth + 1 : true,
+    stand: w.querySelector("#tourWo").textContent, vw: innerWidth, vh: innerHeight, breite: document.documentElement.scrollWidth };
 };
+/* Fremde Bedienelemente im Licht (dieselbe Regel wie pruef-tour.js): sichtbar, liegt mindestens zur Hälfte im Loch, liegt dort oben, steckt
+   nicht im Ziel, enthält es nicht und umschließt es nicht (dann ist es der Grund, auf dem das Ziel sitzt). */
+const fremdImLicht = (b, s) => `(() => { const st = boardTourDef().bereiche[${b}].schritte[${s}]; let ziel = null;
+  for(const sel of [].concat(st.ziel || [])){ let e = null; try{ e = document.querySelector(sel); }catch(x){} if(e && e.getBoundingClientRect().width > 0){ ziel = e; break; } }
+  const w = document.getElementById("tourWurzel"), l = w && w.querySelector(".tour-loch"); if(!ziel || !l || w.dataset.ohneloch === "1") return null;
+  const L = l.getBoundingClientRect(), Z0 = ziel.getBoundingClientRect(); w.style.visibility = "hidden"; const pe = document.createElement("style"); pe.textContent = "*{pointer-events:auto !important}"; document.head.appendChild(pe); const fremd = [];   /* gemalt zählt, nicht antippbar (§3.11) */
+  document.querySelectorAll("button, a[href], input, select, textarea, summary, [role=button], [role=switch], [role=tab], [role=checkbox]").forEach(e => {
+    if(ziel.contains(e) || e.contains(ziel)) return; const r = e.getBoundingClientRect(); if(r.width < 2 || r.height < 2) return;
+    if(r.left <= Z0.left + 1 && r.right >= Z0.right - 1 && r.top <= Z0.top + 1 && r.bottom >= Z0.bottom - 1) return;
+    const ix = Math.max(0, Math.min(r.right, L.right) - Math.max(r.left, L.left)), iy = Math.max(0, Math.min(r.bottom, L.bottom) - Math.max(r.top, L.top));
+    if(ix * iy < .5 * r.width * r.height) return;   /* nur, was mindestens zur Hälfte im Licht liegt — ein Rand, der hereinragt, ist kein Nachbar */
+    const cx = Math.max(L.left + 1, Math.min(L.right - 1, r.left + r.width / 2)), cy = Math.max(L.top + 1, Math.min(L.bottom - 1, r.top + r.height / 2));
+    const o = document.elementFromPoint(cx, cy); if(!o || !(o === e || e.contains(o))) return;
+    fremd.push((e.id ? "#" + e.id : e.tagName.toLowerCase() + "." + [...e.classList].slice(0, 2).join(".")) + " " + (e.textContent || "").trim().slice(0, 16)); });
+  w.style.visibility = ""; pe.remove(); return fremd; })()`;
 const zielRect = (b, s) => `(() => { const st = boardTourDef().bereiche[${b}].schritte[${s}]; for(const sel of [].concat(st.ziel || [])){ let e = null; try{ e = document.querySelector(sel); }catch(x){}
   if(!e) continue; const r = e.getBoundingClientRect(), cs = getComputedStyle(e); if(r.width > 0 && r.height > 0 && cs.visibility !== "hidden" && cs.display !== "none") return { l: r.left, t: r.top, r: r.right, b: r.bottom, sel }; } return null; })()`;
 
@@ -174,7 +192,7 @@ async function wikiProbe(browser, breite){
   /* Im Board zeigen → Tour im richtigen Bereich */
   await p.evaluate(() => { tafelZeigen("einstellungen"); euOeffnen("anGruppe"); }); await p.waitForTimeout(300);
   await p.evaluate(() => { document.getElementById("an-zahlen").open = true; }); await p.click("#an-zahlen [data-an-zeigen]"); await ruhe(p);
-  const akt = await p.evaluate(() => TOUR.laeuft() ? document.querySelector(".tour-chip[aria-current=step]").textContent : null);
+  const akt = await p.evaluate(() => TOUR.laeuft() ? boardTourDef().bereiche[TOUR.stand().bereich].titel : null);
   pruef(akt === "Zahlen", "„Im Board zeigen“ bei „Zahlen“ startet die Tour im Bereich „Zahlen“", String(akt));
   await p.keyboard.press("Escape"); await p.waitForTimeout(700);
   const zurueck = await p.evaluate(() => ({ tafel: document.querySelector(".tafel:not([hidden])").id, offen: document.getElementById("t-einstellungen").dataset.euOffen || "" }));
@@ -189,16 +207,19 @@ async function schrittProbe(browser, breite){
   const b = await oeffnen(browser, breite), p = b.p;
   await p.evaluate(() => boardTourStarten("bestellungen")); await ruhe(p);
   const def = await p.evaluate(() => boardTourDef().bereiche.map(x => ({ id: x.id, titel: x.titel, schritte: x.schritte.map(s => ({ titel: s.titel, demo: s.demo || "" })) })));
-  const chips = await p.evaluate(() => [...document.querySelectorAll(".tour-chip")].map(c => c.textContent));
-  pruef(JSON.stringify(chips) === JSON.stringify(def.map(x => x.titel)), "die Chips oben sind die Bereiche, in dieser Reihenfolge", chips.join(" · "));
-  let loecher = 0, schritte = 0;
+  const flach = def.flatMap(x => x.schritte.map(s => s.titel));
+  const rad = await p.evaluate(() => [...document.querySelectorAll("#tourRad .wr-wort")].map(c => c.textContent));
+  pruef(JSON.stringify(rad) === JSON.stringify(flach), "die Wörter im Rad sind alle Schritte, in dieser Reihenfolge", rad.length + " / " + flach.length);
+  let loecher = 0, schritte = 0, i = -1;
   for(let bi = 0; bi < def.length; bi++) for(let s = 0; s < def[bi].schritte.length; s++){
+    i++;
     const st = def[bi].schritte[s], tag = " [" + def[bi].titel + " / " + st.titel + "]";
     await p.evaluate(([bi, s]) => TOUR.gehe(bi, s), [bi, s]); await ruhe(p);
     const m = await p.evaluate(szene), z = await p.evaluate(zielRect(bi, s));
     schritte++;
     if(!m){ pruef(false, "Tour läuft noch" + tag); continue; }
-    pruef(m.titel === st.titel && !m.ueber, "Karte zeigt den Titel und schneidet nichts ab" + tag, m.titel);
+    pruef(m.titel === st.titel && !m.titelAb && !m.ueber, "oben im Rad steht dieser Schritt, nichts abgeschnitten" + tag, m.titel);
+    pruef(m.stand.indexOf((i + 1) + "/" + flach.length) >= 0, "die Ortszeile nennt den Schritt" + tag, m.stand);
     pruef(m.karte.l >= 0 && m.karte.r <= m.vw + .5 && m.karte.t >= 0 && m.karte.b <= m.vh + .5, "Karte ganz im Bild" + tag, [m.karte.l, m.karte.t, m.karte.r, m.karte.b].map(Math.round).join(","));
     pruef(m.breite <= m.vw, "kein Seitenüberlauf" + tag, m.breite + " / " + m.vw);
     if(MUSS_LOCH.includes(st.titel)) pruef(!!z, "Voraussetzung: das Ziel gibt es im Board" + tag, z ? z.sel : "kein Ziel gefunden");
@@ -206,22 +227,23 @@ async function schrittProbe(browser, breite){
       loecher++;
       pruef(!m.ohneLoch, "Loch da, weil es ein Ziel gibt" + tag, z.sel);
       if(!m.ohneLoch){
-        const t = { l: Math.max(z.l, 4), t: Math.max(z.t, 4), r: Math.min(z.r, m.vw - 4), b: Math.min(z.b, m.vh - 4) };
+        const t = { l: Math.max(z.l, 2), t: Math.max(z.t, 2), r: Math.min(z.r, m.vw - 2), b: Math.min(z.b, m.vh - 2) };
+        pruef(t.b - t.t > 8 && t.r - t.l > 8, "das Ziel liegt im Bild" + tag, [z.l, z.t, z.r, z.b].map(Math.round).join(","));
         pruef(m.loch.l <= t.l + 1 && m.loch.t <= t.t + 1 && m.loch.r >= t.r - 1 && m.loch.b >= t.b - 1, "Loch umschließt das Ziel" + tag, "Loch " + [m.loch.l, m.loch.t, m.loch.r, m.loch.b].map(Math.round) + " Ziel " + [t.l, t.t, t.r, t.b].map(Math.round));
-        /* Füllt das Ziel mehr als die Hälfte des Schirms, bleibt für die Karte kein freier Platz: sie liegt dann über dem Ziel — namentlich zugelassen */
+        const rand = Math.max(t.l - m.loch.l, m.loch.r - t.r, t.t - m.loch.t, m.loch.b - t.b);
+        pruef(rand <= 8 || m.loch.w <= 25 || m.loch.h <= 25, "das Licht sitzt eng: höchstens 8 px Rand" + tag, Math.round(rand) + " px");
+        pruef(m.loch.h <= m.vh * .6 || GROSS_OK.includes(st.titel), "das Licht zeigt eine Funktion, keinen ganzen Bereich (≤ 60 % der Höhe)" + tag, Math.round(m.loch.h) + " von " + m.vh);
+        const fremd = await p.evaluate(fremdImLicht(bi, s));
+        pruef(Array.isArray(fremd) && fremd.length === 0, "kein fremdes Bedienelement im Licht" + tag, JSON.stringify(fremd));
         const gross = m.loch.h > m.vh * .5;
         if(!gross) pruef(!schneidet(m.loch, m.karte, 2), "die Karte liegt nicht auf dem Loch" + tag);
-        else pruef(true, "Ziel füllt über die Hälfte des Schirms: die Karte darf darüber liegen (zugelassen)" + tag, Math.round(m.loch.h) + " von " + m.vh);
-        /* Seit 31.10. springt die Leiste nicht mehr nach unten: liegt das Ziel darunter, tritt sie zurück (durchsichtig, fängt nichts). */
-        pruef(m.kopf === "weg" ? m.kopfWeg : (!schneidet(m.loch, m.zeile, 2) && !schneidet(m.loch, m.punkte, 2)), "die Bereichsleiste liegt nicht auf dem Ziel (oder tritt zurück)" + tag, "Leiste " + m.kopf);
-        /* Lichtkegel (31.10.): keine Hand, kein Ring — die Geste steht als Wort in der Karte. */
-        pruef(m.hand === 0, "keine Hand-Zeichnung am Licht" + tag);
+        else pruef(GROSS_OK.includes(st.titel), "Ziel füllt über die Hälfte des Schirms: nur namentlich zugelassen" + tag, Math.round(m.loch.h) + " von " + m.vh);
         if(st.demo) pruef(m.geste.length > 1, "die Geste steht als Wort in der Karte" + tag, m.geste);
         else pruef(m.geste === "", "ohne Geste kein Gesten-Wort" + tag, m.geste);
       }
     } else pruef(m.ohneLoch && m.pos === "mitte", "ohne Ziel: Karte in der Mitte, kein Loch" + tag, m.pos + " (Ziele: " + JSON.stringify(await p.evaluate(([bi, s]) => boardTourDef().bereiche[bi].schritte[s].ziel || [], [bi, s])) + ")");
   }
-  pruef(loecher >= 22, "mindestens 22 Schritte haben ein echtes Loch", loecher + " von " + schritte);
+  pruef(loecher >= 26, "mindestens 26 Schritte haben ein echtes Loch", loecher + " von " + schritte);
   pruef(b.fehler.length === 0, "keine Skriptfehler", b.fehler.join(" | "));
   await b.ctx.close();
 }
@@ -239,35 +261,40 @@ async function bedienProbe(browser){
   await p.click("#mehrTour"); await ruhe(p);
   pruef(await p.evaluate(() => TOUR.laeuft()), "ein Tipp darauf startet die Tour");
   pruef((await p.evaluate(() => document.getElementById("mehrfach").hidden)), "das Menü „Mehr“ ist dabei zu");
-  const finger = async (x0, x1) => { await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: x0, y: 330 }] });
-    for(let i = 1; i <= 6; i++) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x0 + (x1 - x0) * i / 6, y: 332 }] });
-    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); };
   const stand = () => p.evaluate(() => TOUR.laeuft() ? TOUR.stand() : null);
-  await finger(320, 90); await ruhe(p); let st = await stand();
-  pruef(st && st.bereich === 1, "Wischen nach links mit dem Finger → nächster Bereich (Karte)", String(st && st.bereich));
-  await finger(90, 320); await ruhe(p); st = await stand();
-  pruef(st && st.bereich === 0, "Wischen nach rechts → voriger Bereich", String(st && st.bereich));
+  const nr = st => p.evaluate(st => { let i = 0; const b = boardTourDef().bereiche; for(let x = 0; x < st.bereich; x++) i += b[x].schritte.length; return i + st.schritt; }, st);
+  /* Hoch/runter mit dem Finger: im Raum außerhalb der Karte */
+  const raumY = () => p.evaluate(() => { const k = document.querySelector(".tour-karte").getBoundingClientRect(); return k.top > innerHeight / 2 ? 140 : innerHeight - 200; });
+  const finger = async (dy) => { const y = await raumY(); await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: 200, y: y + (dy < 0 ? 60 : -40) }] });
+    for(let i = 1; i <= 6; i++) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: 201, y: y + (dy < 0 ? 60 : -40) + dy * i / 6 }] });
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); };
+  let st = await stand(); const n0 = await nr(st);
+  await finger(-100); await ruhe(p); st = await stand();
+  pruef(st && await nr(st) === n0 + 1, "nach oben wischen mit dem Finger → nächster Schritt", JSON.stringify(st && [st.bereich, st.schritt]));
+  await finger(100); await ruhe(p); st = await stand();
+  pruef(st && await nr(st) === n0, "nach unten wischen → voriger Schritt", JSON.stringify(st && [st.bereich, st.schritt]));
   await p.evaluate(() => TOUR.gehe(0, 0)); await ruhe(p);
-  for(let i = 0; i < 4; i++) await finger(320, 90);
+  for(let i = 0; i < 4; i++) await finger(-100);
   await ruhe(p); st = await stand();
-  pruef(st && st.bereich === 4, "vier schnelle Wischer enden im fünften Bereich", String(st && st.bereich));
-  const titelOk = await p.evaluate(() => document.getElementById("tourTitel").textContent === boardTourDef().bereiche[TOUR.stand().bereich].schritte[0].titel);
-  pruef(titelOk, "und die Karte zeigt genau dessen ersten Schritt");
-  await p.click('.tour-chip:nth-child(2)'); await ruhe(p); st = await stand();
-  pruef(st && st.bereich === 1 && st.schritt === 0, "Tipp auf einen Chip springt in den Bereich");
-  await p.keyboard.press("ArrowRight"); await ruhe(p); st = await stand();
-  pruef(st && st.schritt === 1, "Pfeil rechts = weiter");
-  const taps = await p.evaluate(() => [...document.querySelectorAll(".tour-chip, .tour-zu, .tour-knopf")].map(e => Math.min(e.getBoundingClientRect().height, e.getBoundingClientRect().width || 99)));
+  pruef(st && await nr(st) === 4, "vier schnelle Wischer enden im fünften Schritt", JSON.stringify(st && [st.bereich, st.schritt]));
+  const titelOk = await p.evaluate(() => document.querySelector('#tourRad [aria-selected="true"]').textContent === boardTourDef().bereiche[TOUR.stand().bereich].schritte[TOUR.stand().schritt].titel);
+  pruef(titelOk, "und das Rad zeigt genau diesen Schritt");
+  /* Tipp auf das zweite Wort im Rad */
+  const zw = await p.evaluate(() => { const b = document.getElementById("tourRad").getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + 56 }; });
+  await p.mouse.click(zw.x, zw.y); await ruhe(p); st = await stand();
+  pruef(st && await nr(st) === 5, "Tipp auf das zweite Wort geht einen Schritt weiter", JSON.stringify(st && [st.bereich, st.schritt]));
+  await p.keyboard.press("ArrowDown"); await ruhe(p); st = await stand();
+  pruef(st && await nr(st) === 6, "Pfeil runter = weiter");
+  const taps = await p.evaluate(() => [...document.querySelectorAll(".tour-zu, .tour-knopf")].map(e => Math.min(e.getBoundingClientRect().height, e.getBoundingClientRect().width || 99)));
   pruef(taps.every(t => t >= 44), "jede Bedienfläche ≥ 44 px", Math.min(...taps).toFixed(0));
   /* Farben im Board: hell und dunkel */
   for(const licht of ["dunkel", "hell"]){
     await p.evaluate(l => { document.body.classList.toggle("hell", l === "hell"); }, licht); await p.waitForTimeout(300);
     const m = await p.evaluate(() => { const w = document.getElementById("tourWurzel"), c = e => { const cs = getComputedStyle(e); return { f: cs.color, g: cs.backgroundColor }; };
-      const aktiv = w.querySelector(".tour-chip[aria-current=step]"), inaktiv = [...w.querySelectorAll(".tour-chip")].find(e => e !== aktiv);
-      return { karte: c(w.querySelector(".tour-karte")), h2: c(w.querySelector("h2")), text: c(w.querySelector("#tourText")), stand: c(w.querySelector(".tour-stand")), haupt: c(w.querySelector(".tour-knopf.haupt")),
-        neben: c(w.querySelector(".tour-knopf:not(.haupt)")), aktiv: c(aktiv), inaktiv: c(inaktiv), zu: c(w.querySelector(".tour-zu")) }; });
+      return { karte: c(w.querySelector(".tour-karte")), h2: c(w.querySelector('.wr-wort[aria-selected="true"]')), text: c(w.querySelector("#tourText")), stand: c(w.querySelector("#tourWo")), haupt: c(w.querySelector(".tour-knopf.haupt")),
+        neben: c(w.querySelector(".tour-knopf:not(.haupt)")), zu: c(w.querySelector(".tour-zu")) }; });
     const par = (name, a, g) => { const fa = farbe(a), ga = farbe(g); return { name, r: fa && ga ? kontrast(fa, ga) : 0 }; };
-    const k = m.karte.g, paare = [par("Titel", m.h2.f, k), par("Text", m.text.f, k), par("Stand", m.stand.f, k), par("Weiter", m.haupt.f, m.haupt.g), par("Zurück", m.neben.f, k), par("aktiver Chip", m.aktiv.f, m.aktiv.g), par("Chip", m.inaktiv.f, m.inaktiv.g), par("Kreuz", m.zu.f, m.zu.g)];
+    const k = m.karte.g, paare = [par("gewähltes Wort", m.h2.f, k), par("Text", m.text.f, k), par("Stand", m.stand.f, k), par("Weiter", m.haupt.f, m.haupt.g), par("Zurück", m.neben.f, k), par("Kreuz", m.zu.f, k)];
     pruef(paare.every(x => x.r >= 4.5), licht + ": jede Schrift der Tour ≥ 4,5:1", paare.map(x => x.name + " " + x.r.toFixed(2)).join(" · "));
     pruef(farbe(k) && farbe(k)[3] === 1, licht + ": die Karte ist undurchsichtig", k);
   }
