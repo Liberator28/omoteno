@@ -33,10 +33,9 @@ SABOTAGEN = [
      "pruef-kartenstil.js", {}, "rollt die Seite nicht"),
     ("T8 Board: ganze Liste der Tische als Ziel", [(A, '{ ziel:["#spListe .sp-tz", "#spListeBlock"]', '{ ziel:["#spListeBlock"]', 1)],
      "pruef-tour-board.js", {"TEIL": "schritt"}, "[Tische / Am Tisch · jetzt]"),
-    # Tragend ist die Bedingung: ohne kopfFrei rückt der Saalplan bei 1280 px unter die Reiterleiste. Die Begrenzung des Weges (d)
-    # allein trägt heute nichts mehr — seit das Ziel nur so weit rückt, wie die Karte braucht (§8.1g E, erster Lauf grün).
-    ("T9 hochrücken ohne Blick auf die Kopfleisten", [(A, "innerHeight - r.height - 2 * RAND - 10 - kopfFrei(r) >= noetig", "innerHeight - r.height - 2 * RAND - 10 >= noetig", 1)],
-     "pruef-tour-board.js", {"TEIL": "schritt"}, "kein fremdes Bedienelement im Licht [Tische / Der Saalplan]"),
+    # Kein T9: kopfFrei (Hochrücken nie unter eine Kopfleiste) ist VORSORGE. Beide Stellen zusammen entfernt, blieb pruef-tour-board
+    # grün (13.11.) — seit das Ziel nur so weit rückt, wie die Karte braucht, erreicht in keinem gemessenen Schritt (Hub fünf Häuser
+    # 390 px, Board 390/1280 px) ein Hochrücken eine Kopfleiste. So steht es auch in CLAUDE.md §3.18 (§8.1g E: nicht wegerklärt).
 ]
 
 
