@@ -33,14 +33,19 @@ SABOTAGEN = [
      "pruef-kartenstil.js", {}, "rollt die Seite nicht"),
     ("T8 Board: ganze Liste der Tische als Ziel", [(A, '{ ziel:["#spListe .sp-tz", "#spListeBlock"]', '{ ziel:["#spListeBlock"]', 1)],
      "pruef-tour-board.js", {"TEIL": "schritt"}, "[Tische / Am Tisch · jetzt]"),
-    ("T9 hochrücken ohne Blick auf die Kopfleisten", [(A, "r.top - RAND - 10 - kopfFrei(r)", "r.top - RAND - 10", 1)],
+    # Tragend ist die Bedingung: ohne kopfFrei rückt der Saalplan bei 1280 px unter die Reiterleiste. Die Begrenzung des Weges (d)
+    # allein trägt heute nichts mehr — seit das Ziel nur so weit rückt, wie die Karte braucht (§8.1g E, erster Lauf grün).
+    ("T9 hochrücken ohne Blick auf die Kopfleisten", [(A, "innerHeight - r.height - 2 * RAND - 10 - kopfFrei(r) >= noetig", "innerHeight - r.height - 2 * RAND - 10 >= noetig", 1)],
      "pruef-tour-board.js", {"TEIL": "schritt"}, "kein fremdes Bedienelement im Licht [Tische / Der Saalplan]"),
 ]
 
 
 def main():
     rot = 0
+    nur = [x for x in os.environ.get("NUR", "").split(",") if x]
     for name, aenderungen, pruefung, umg, erwartet in SABOTAGEN:
+        if nur and name.split(" ")[0] not in nur:
+            continue
         tmp = tempfile.mkdtemp(prefix="tourrad-gegen-")
         wt = os.path.join(tmp, "wt")
         try:

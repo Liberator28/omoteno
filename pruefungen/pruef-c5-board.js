@@ -235,7 +235,7 @@ const zeilen = z => z.map(x => x.id === "g2" ? Object.assign({}, x, { preis: 8 }
     await p.click('[data-pj-diff="p1"]'); await p.waitForTimeout(300);
     const diff = await p.evaluate(() => [...document.querySelectorAll('[data-pj="p1"] .pj-uzeile')].map(z => [z.firstChild.textContent, z.classList.contains("anders")]));
     const m = Object.fromEntries(diff);
-    pruef(diff.length === 8 && m["Stil der Speisekarte"] === true && m["Texte"] === true && m["Farben"] === false && m["Kacheln"] === false && m["Übriges Aussehen (Kopf, Figur, Emojis, Willkommen …)"] === false,
+    pruef(diff.length === 8 && m["Stil der Speisekarte"] === true && m["Texte"] === true && m["Farben"] === false && m["Kacheln"] === false && m["Übriges Aussehen (Kopf, Figur, Emojis …)"] === false,
       "„Was ändert sich?“: Stil und Texte ändern sich, Farben, Kacheln und das übrige Aussehen bleiben", diff);
     pruef(await p.evaluate(() => window.__updates.length) === 0, "Vergleichen schreibt nichts");
     await p.click('[data-pj-diff="p1"]');
