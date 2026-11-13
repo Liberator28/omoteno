@@ -355,7 +355,9 @@ body[data-zierrat="tusche"] .bambus-kopf{display:block}
   display:flex;align-items:center;justify-content:center;
   position:relative;isolation:isolate;
   box-shadow:0 0 0 2px rgba(251,246,242,.92), 0 6px 18px rgba(0,0,0,.4);
-  transition:transform var(--kurz) var(--feder), box-shadow .9s ease;
+  /* box-shadow wird nicht animiert (13.11.): am Abend blendet der Schein (::before) über opacity ein, der Schatten
+     springt mit — ein 0,9-s-Übergang auf box-shadow malte jedes Bild neu. */
+  transition:transform var(--kurz) var(--feder);
 }
 .logo:active{transform:scale(.94)}
 .logo svg{display:block;width:58px;height:58px;border-radius:50%;position:relative;z-index:1}
@@ -1952,9 +1954,11 @@ html.textwahl body :is(h1,h2,h3,p,span,b,i,strong,a,button,label):hover{outline:
   background:var(--rot);color:var(--auf-rot);margin-bottom:10px;border:0;width:100%;
   font-family:inherit;cursor:pointer;letter-spacing:.1px;
   box-shadow:0 6px 16px var(--rot-schein);
-  transition:transform var(--kurz) var(--feder), opacity var(--kurz)
+  transition:transform var(--kurz) var(--feder), opacity var(--kurz), scale var(--kurz) var(--feder)
 }
-.knopf:active{transform:scale(.975)}
+/* scale statt transform (13.11.): im Detailblatt hält die Einblend-Animation (.oeffnet, fill both) transform fest —
+   ein transform-Eindrücken wirkte dort in den ersten 0,95 s gar nicht. Die eigene Eigenschaft scale bleibt frei. */
+.knopf:active{scale:.975;transition-duration:.09s}
 .knopf[disabled]{opacity:.45;box-shadow:none}
 .knopf.zweit{
   background:var(--flaeche);border:1px solid var(--linie-stark);
@@ -2813,6 +2817,8 @@ body.fest{position:fixed;left:0;right:0;width:100%;overflow:hidden}
   transition:transform var(--kurz) var(--feder)
 }
 .wzu:active{transform:scale(.9)}
+/* Fitts (13.11.): sichtbar 36 px, getroffen 44 — ein unsichtbarer Rand um den Kreis. */
+.wzu::after{content:"";position:absolute;inset:-4px;border-radius:50%}
 /* Über einem Foto braucht der Knopf einen eigenen Grund, sonst
    verschwindet er in einem hellen Bildbereich. */
 .wzu.aufbild{
@@ -3093,7 +3099,7 @@ body.fest{position:fixed;left:0;right:0;width:100%;overflow:hidden}
   padding:15px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;
   font-family:inherit;font-size:15px;font-weight:600;cursor:pointer;z-index:40;
   box-shadow:0 12px 30px rgba(42,26,20,.30);
-  transition:transform var(--mittel) var(--feder), opacity var(--kurz) ease;
+  transition:transform var(--mittel) var(--feder), opacity var(--kurz) ease, scale .18s var(--weich);
   opacity:0;pointer-events:none
 }
 .auswahlbalken.an{transform:translate3d(-50%,0,0);opacity:1;pointer-events:auto}
@@ -3166,7 +3172,7 @@ body.fest{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 /* Auf dem roten Verlauf reichte --tinte-leise nicht (gemessen 3,73:1, Choco hell). */
 .dazu-rad .dazu-grund{color:var(--tinte)}
 .dazu-rad .dazu-name{min-height:0;text-align:center}
-.dazu-rad:active{transform:scale(.97)}
+.dazu-rad:active{transform:scale(.97);transition-duration:.12s}  /* hinein knapp; zurück federt sie (--feder, .34 s) */
 /* Mach es komplett */
 /* Zwei Zeilen: Bilder und beide Namen ganz lesbar, darunter der breite
    Knopf mit Preis — nebeneinander brach der erste Name schon ab. */
@@ -4953,7 +4959,7 @@ body[data-nav="an"]{--nav-h:calc(64px + env(safe-area-inset-bottom))}
 .hauptnav::after{content:"";position:absolute;left:0;right:0;top:100%;height:140px;background:var(--flaeche);pointer-events:none}
 .hn-tab{flex:1 1 0;min-width:0;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
   border-radius:var(--p-ecke-klein,14px);color:var(--tinte-leise);text-decoration:none;font-size:12px;font-weight:650;line-height:1.1;
-  -webkit-tap-highlight-color:transparent;transition:background-color .2s ease,color .2s ease}
+  -webkit-tap-highlight-color:transparent;transition:background-color .2s ease,color .2s ease,scale .18s var(--weich)}
 .hn-tab:focus-visible{outline:2px solid var(--tinte);outline-offset:-2px}
 .hn-ico svg{display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .hn-text{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -5145,6 +5151,38 @@ body[data-beschreibung="kurz"]:not([data-kartenstil="raster"]) .tl-b{display:-we
 .pp button{min-width:44px;min-height:44px;border-radius:999px;border:1px solid color-mix(in srgb, var(--tinte) 25%, transparent);background:transparent;color:var(--tinte);font:inherit;font-size:18px;cursor:pointer}
 .pp-n{min-width:2ch;text-align:center;font-weight:600}
 .pp-b{flex:1 1 100%;color:var(--tinte)}
+
+/* ══ Drücken (13.11.) ═════════════════════════════════════════════
+   Anlass: die „20 Prinzipien“ (Rückmeldung, knappes Timing, Fitts). Der Scan pruef-knoepfe.js fand Knöpfe, die
+   beim Drücken NICHTS zeigten — Rechtslinks, Anleitung, Hauptnavigation, Filter, Zeit-Chips, Personen, Bereichsköpfe,
+   die Auswahl-Leiste. Der Gast weiß dann nicht, ob sein Tipp gezählt hat; die Antwort muss vor dem Ergebnis kommen
+   (Doherty). Gedrückt wird über die EIGENE Eigenschaft `scale`: sie setzt sich mit jedem transform zusammen, das das
+   Element schon trägt (der Filter steht mit translateY in der Suche, die Leiste fährt mit translate3d ein) — ein
+   `transform:scale()` hätte beide aus ihrer Lage geworfen. Hinein 90 ms, zurück 180 ms, beide ease-out (--weich).
+   Breite Flächen nur .98: dieselbe Zahl wirkt an 350 px Breite achtmal größer als an 44 px. Häufig Benutztes
+   (Navigation, Chips) bewegt sich nur so viel, dass man es merkt — kein Federn, kein Nachschwingen. */
+:where(.rechtlink,.tour-pille-los,.tour-pille-weg,.suche .sf-knopf,.rchip,button.mn,.sb-kopf,.st-link,.stepper button,.rueck-knopf,.pp button){transition:scale .18s var(--weich)}
+:where(.rechtlink,.tour-pille-los,.tour-pille-weg,.suche .sf-knopf,.rchip,.stepper button,.rueck-knopf,.pp button,.hn-tab):active{scale:.94;transition-duration:.09s}
+:where(button.mn,.sb-kopf,.st-link,.auswahlbalken.an):active{scale:.98;transition-duration:.09s}
+/* Fitts: zu kleine Tippflächen. Chips (Lust-Chips im Foodroulette, Kategorien im klassischen Haus) waren 39 px hoch,
+   die Personen-Tasten 38 × 36, die Mengentasten 40 breit, das Siegel auf der Unterseite 40 × 40. Sichtbar bleibt alles
+   wie es war; die Fläche, die der Finger trifft, wächst unsichtbar auf 44. Die Personen-Tasten liegen in einem
+   Rahmen mit overflow:hidden — dort wächst die Taste selbst. */
+.chip{position:relative}
+.chip::after{content:"";position:absolute;left:0;right:0;top:50%;height:max(100%,44px);translate:0 -50%;border-radius:inherit}
+.gmenge button{position:relative}
+.gmenge button::after{content:"";position:absolute;inset:0 -2px}
+.stepper button{width:44px;height:44px}
+body[data-ansicht="unter"] .logo::after{content:"";position:absolute;inset:-2px;border-radius:50%}
+@media (prefers-reduced-motion:reduce){
+  /* Ohne Bewegung bleibt die Rückmeldung — als kurze Tönung statt als Größe. Vorher zeigten .knopf, .gplus,
+     .antwort, Kacheltipps, Siegel und Sprachknopf unter „reduziert“ beim Drücken gar nichts mehr. */
+  :where(.rechtlink,.tour-pille-los,.tour-pille-weg,.suche .sf-knopf,.rchip,.stepper button,.rueck-knopf,.pp button,.hn-tab,
+    button.mn,.sb-kopf,.st-link,.auswahlbalken.an):active{scale:none;opacity:.72}
+  :where(.knopf,.antwort,a.tipp,.logo,.sprachknopf,.gplus,.chip,a.kachel,.sz,.zurueck,.ozeile,.rufknopf):active{opacity:.72;scale:none}
+  /* !important: die Leiste trägt opacity:1 als Angabe am Element (leisteZeigen) — ohne gewänne sie. */
+  .auswahlbalken.an:active{opacity:.78 !important}
+}
 </style>
 
 <script>
@@ -17091,10 +17129,10 @@ SEITEN.kontakt = () => {
        längst gezeichnet. */
     '<a class="knopf" href="' + LINKS.maps + '" target="_blank" rel="noopener">' +
     '<span class="kzeichen">' + ICONS.ort + '</span>' + t("Route starten") + '</a>' +
-    '<a class="knopf zweit" href="tel:' + BETRIEB.telefon.replace(/\s/g,"") + '">' +
-    '<span class="kzeichen">' + ICONS.telefon + '</span>' + BETRIEB.telefon + '</a>' +
-    '<a class="knopf zweit" href="mailto:' + BETRIEB.mail + '">' +
-    '<span class="kzeichen">' + ICONS.brief + '</span>' + BETRIEB.mail + '</a></div>';
+    (BETRIEB.telefon ? '<a class="knopf zweit" href="tel:' + BETRIEB.telefon.replace(/\s/g,"") + '">' +
+    '<span class="kzeichen">' + ICONS.telefon + '</span>' + BETRIEB.telefon + '</a>' : "") +
+    (BETRIEB.mail ? '<a class="knopf zweit" href="mailto:' + BETRIEB.mail + '">' +
+    '<span class="kzeichen">' + ICONS.brief + '</span>' + BETRIEB.mail + '</a>' : "") + '</div>';
 };
 
 /* ═══ Haus-Seite: alles über das Restaurant (Wunsch 11.10.) ═══════
@@ -17879,9 +17917,11 @@ function resIcs(st){
 SEITEN.reservieren = () =>
   '<div class="seite"><h2>' + t("Tisch reservieren") + '</h2>' +
   '<div class="resstand" id="resStand" hidden></div>' +
-  '<p class="unter">' + t("Am schnellsten geht es telefonisch – wir sind direkt dran.") + '</p>' +
+  /* Ohne Telefonnummer im Markenblatt stand hier ein LEERER Knopf (tel:, 32 px, kein Text) unter dem Satz
+     „am schnellsten telefonisch“ — ein Tipp ins Nichts (Knopf-Scan 13.11., Blend). Dann nur das Formular. */
+  (BETRIEB.telefon ? '<p class="unter">' + t("Am schnellsten geht es telefonisch – wir sind direkt dran.") + '</p>' +
   '<a class="knopf" href="tel:' + BETRIEB.telefon.replace(/\s/g,"") + '">' + BETRIEB.telefon + '</a>' +
-  '<div class="label">' + t("ODER ANFRAGE SCHREIBEN") + '</div>' +
+  '<div class="label">' + t("ODER ANFRAGE SCHREIBEN") + '</div>' : "") +
   '<div class="rzeile">' +
     '<label class="rfeld"><span>' + t("Datum") + '</span>' +
     '<input class="feld" type="date" id="rTag" min="' + heuteISO() + '"></label>' +
@@ -19297,6 +19337,9 @@ function druckEnde(){
   }
   druckWeg(false);
 }
+/* iOS setzt :active nur, wenn am Element oder darüber ein touchstart-Horcher hängt — sonst zeigt jeder Knopf mit
+   :active-Regel auf dem iPhone beim Drücken nichts (Knopf-Scan 13.11.). Ein leerer, passiver Horcher genügt. */
+document.addEventListener("touchstart", function(){}, { passive:true });
 document.addEventListener("pointerdown", druckStart, { passive:true });
 document.addEventListener("pointerup", druckEnde, { passive:true });
 document.addEventListener("pointercancel", () => druckWeg(true), { passive:true });

@@ -976,7 +976,7 @@ html{font-size:calc(16px * var(--skala,1))}
   padding:8px 14px;border-radius:var(--ecke-pille);
   border:1px solid var(--linie);background:var(--tresen);
   font-size:13.5px;font-weight:500;color:var(--gedaempft);
-  transition:border-color .15s,color .15s,background .15s;
+  transition:border-color .15s,color .15s,background .15s,scale .18s var(--weich);
 }
 /* .kasten wird gemeinsam mit .feld .kasten weiter unten gestaltet. */
 .chip[aria-pressed=true]{color:var(--kreide);background:var(--karte);border-color:var(--gedaempft)}
@@ -2812,7 +2812,7 @@ label.afb-bildwahl{display:flex;align-items:center;justify-content:center;margin
    knopf, keine sicherheitsrelevante Angabe wie bei den Allergenen). */
 .kbsymknopf{
   display:flex;align-items:center;justify-content:space-between;gap:10px;
-  width:100%;min-height:40px;text-align:left;
+  width:100%;min-height:44px;text-align:left;
   background:none;border:1px solid var(--linie);border-radius:9px;
   padding:8px 11px;margin:0 0 7px;font:inherit;font-size:13px;
   color:var(--gedaempft);cursor:pointer;
@@ -2828,7 +2828,7 @@ label.afb-bildwahl{display:flex;align-items:center;justify-content:center;margin
   color:var(--gedaempft)}
 .kbwahl{display:flex;flex-wrap:wrap;gap:6px}
 .kbwahl button{
-  width:40px;height:40px;border-radius:10px;
+  width:44px;height:44px;  /* 40 → 44 (13.11., Knopf-Scan: Fitts) */border-radius:10px;
   border:1px solid var(--linie);background:var(--flaeche-2);color:var(--kreide);
   display:flex;align-items:center;justify-content:center;
 }
@@ -2973,7 +2973,7 @@ label.afb-bildwahl{display:flex;align-items:center;justify-content:center;margin
    auf die volle Zeilenhöhe kommt (≥44px), ohne die Reihe darüber oder
    darunter mit einer unsichtbaren Tapfläche zu überlappen. */
 .kbreihenfolge{display:flex;gap:2px;flex:none}
-.kbpfeil{width:32px;min-height:44px;display:flex;align-items:center;justify-content:center;
+.kbpfeil{width:44px;min-height:44px;display:flex;align-items:center;justify-content:center;
   background:none;border:0;border-radius:8px;color:var(--gedaempft);cursor:pointer}
 .kbpfeil:hover:not(:disabled){background:var(--flaeche-2);color:var(--kreide)}
 .kbpfeil:disabled{opacity:.3;cursor:default}
@@ -4131,7 +4131,8 @@ body.kompakt .karten{gap:7px}
      an der Lage des Knopfs und an der Bahn, nicht an seiner Farbe. */
   background:var(--knopf-weiss);
   box-shadow:0 0 0 .5px rgba(0,0,0,.10),0 3px 8px rgba(0,0,0,.22);
-  transition:transform .32s var(--feder);
+  transition:transform .32s var(--feder),scale .14s var(--weich);
+  transform-origin:left center;
 }
 .wippe[aria-pressed=true],
 .kipp:checked{background:var(--messing);border-color:var(--messing)}
@@ -4399,6 +4400,38 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none}
    Gleiche Spezifität wie die Regel oben (die :not(#…) zählen als Kennungen) — deshalb steht diese danach. */
 @media (min-width:1180px){
   body[data-karte-ansicht="raster"] #t-speisekarte > #karteListe{max-width:none}
+}
+/* ══ Drücken (13.11.) ═════════════════════════════════════════════
+   Anlass: die „20 Prinzipien“ (Rückmeldung, knappes Timing, Quetschen & Dehnen). Der Scan pruef-knoepfe.js fand im
+   Board rund 200 Bedienelemente, die beim Drücken NICHTS zeigten: Klappköpfe (summary), Chips, Wochentage, Zeilen der
+   Anleitung, Werkzeuge des Saals, Kacheln der Karte, Schalter. Am Tresen tippt man mit dem Daumen zwischen zwei
+   Tischen — ob der Tipp gezählt hat, muss man SEHEN, bevor das Ergebnis da ist (Doherty).
+   Gedrückt wird über die eigene Eigenschaft `scale` (setzt sich mit jedem transform zusammen, das das Element trägt).
+   Hinein 90 ms, zurück 180 ms, ease-out. Breite Zeilen nur .985 — an 350 px wirkt .96 wie ein Sprung. Die Schalter
+   (Wippe/Kipp) dehnen beim Drücken ihren Knopf zur Seite, in die er gleich rollt — wie ein Finger, der ihn schiebt. */
+:where(.chip,.tagknopf,.sp-chip,.nlv-artknopf,.nzneu,.kr-fchip,.gs-fknopf,.sp-zone,.rabattoeffnen,.kr-mehr,.kr-haken,
+  .kted-neu,.kted-knopf,.kr-neu,.tmknopf,[data-kr-ansicht],[data-sp-wz],.aw-mini button,
+  .wo-beispiele button,.kbplan-neu,.kbfarbe,.kbpfeil,.kbwahl button,.afb-griff,.kbbildreihe button,
+  summary,.an-neu-zeile,.bklapp,.aw-gericht,.sp-tz,.sp-tr,.nlv-karte,.kr-karte,.bzkurz,button.feld,.swkopfknopf,.swwahl,.kbkopfknopf,.kbsymknopf){transition:scale .18s var(--weich)}
+:where(.chip,.tagknopf,.sp-chip,.nlv-artknopf,.nzneu,.kr-fchip,.gs-fknopf,.sp-zone,.rabattoeffnen,.kr-mehr,.kr-haken,
+  .kted-neu,.kted-knopf,.kr-neu,.tmknopf,[data-kr-ansicht],[data-sp-wz],.aw-mini button,
+  .wo-beispiele button,.kbplan-neu,.kbfarbe,.kbpfeil,.kbwahl button,.afb-griff,.kbbildreihe button):active{scale:.95;transition-duration:.09s}
+:where(summary,.an-neu-zeile,.bklapp,.aw-gericht,.sp-tz,.sp-tr,.nlv-karte,.kr-karte,.bzkurz,button.feld,.swkopfknopf,.swwahl,.kbkopfknopf,.kbsymknopf):active{scale:.985;transition-duration:.09s}
+.wippe:active::after,.kipp:active::after{scale:1.22 1}
+.kbbildreihe button{min-height:44px}   /* „Bild hochladen/entfernen“ war 38 hoch */
+/* Figuren-Rad: die Stücke folgen dem Finger Bild für Bild (KEINE Transition, siehe .avstueck) — gedrückt wird sofort. */
+.avstueck:active{scale:.95}
+.wippe[aria-pressed=true]::after,.kipp:checked::after{transform-origin:calc(100% + var(--schalter-w)) center}
+@media (prefers-reduced-motion:reduce){
+  /* Ohne Bewegung bleibt die Rückmeldung — als Tönung statt als Größe. Vorher zeigten .knopf, Chips, Segmente
+     und Schritte unter „reduziert“ beim Drücken gar nichts (transform:none, nichts an seiner Stelle). */
+  :where(.chip,.tagknopf,.sp-chip,.nlv-artknopf,.nzneu,.kr-fchip,.gs-fknopf,.sp-zone,.rabattoeffnen,.kr-mehr,.kr-haken,
+    .kted-neu,.kted-knopf,.kr-neu,.tmknopf,[data-kr-ansicht],[data-sp-wz],.aw-mini button,
+  .wo-beispiele button,.kbplan-neu,.kbfarbe,.kbpfeil,.kbwahl button,.afb-griff,.kbbildreihe button,
+    summary,.an-neu-zeile,.bklapp,.aw-gericht,.sp-tz,.sp-tr,.nlv-karte,.kr-karte,.bzkurz,button.feld,.swkopfknopf,.swwahl,.kbkopfknopf,.kbsymknopf):active{scale:none;opacity:.72}
+  .wippe:active::after,.kipp:active::after{scale:none}
+  .wippe:active,.kipp:active,.avstueck:active{opacity:.72;scale:none}
+  :where(.knopf,.schritt,.stoff,.spurwahl button,.katchip,.segment button,.wahlreihe button,.eu-kachel,.eu-reihe):active{opacity:.72}
 }
 </style>
 <script>
