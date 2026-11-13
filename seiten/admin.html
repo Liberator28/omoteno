@@ -26987,14 +26987,17 @@ function btHeuteText(jetzt){
   const b = meineBetriebe.find(x => x.id === betriebId) || {};
   /* Seit 11.11. aus den Bestellzeiten des Boards, sonst aus dem Markenblatt — dasselbe, was die Gästeseite zeigt. */
   const stil = b.hub_stil && typeof b.hub_stil === "object" && !Array.isArray(b.hub_stil) ? b.hub_stil : {};
-  /* EINE Stelle mit den Bestellzeiten (12.11.): eigene Woche, sonst die Zeiten des Hubs (zeiten.json), sonst die Kopie in der Datenbank. */
-  const z = bzWocheJetzt();
+  /* Seit 12.11.: eigene Woche, sonst die Zeiten des Hubs (zeiten.json), sonst die Kopie in der Datenbank — hier zur ANZEIGE
+     Tag für Tag (ein unlesbarer Tag nimmt den anderen nicht ihre Zeile; der Editor bleibt streng, bzGrund). */
+  const z = bestellzeitenSauber(stil.bestellzeiten) || (BZ_HAUS.zeiten && BZ_HAUS.slug === b.slug ? BZ_HAUS.zeiten : null) ||
+    (b.markenblatt && Array.isArray(b.markenblatt.zeiten) && b.markenblatt.zeiten.length === 7 ? b.markenblatt.zeiten : null);
   const d = jetzt || new Date(), tag = d.toLocaleDateString("de-DE", {weekday:"long"});
   const h = heuteSauber(stil.heute);
   if(h && h.tag === bzTag(d)) return tag + ": " + h.von + " – " + h.bis + " (heute geändert)";
   if(!z) return "Die Öffnungszeiten stehen in der Grundeinstellung Ihres Hauses — eigene Zeiten tragen Sie unter „Bestellzeiten“ ein.";
   const w = String(z[d.getDay()] ?? "").replace(/[<>"]/g, "").trim().slice(0, 40);
-  return !w || /^ruhe/i.test(w) || w === "—" ? tag + ": Ruhetag" : tag + ": " + w;
+  /* Nur ein ausdrückliches „Ruhetag“ heißt zu; leer oder „—“ heißt unbekannt (12.11., §7). */
+  return /^ruhe/i.test(w) ? tag + ": Ruhetag" : !w || w === "—" ? tag + ": keine Zeit hinterlegt — bitte unter „Bestellzeiten“ eintragen" : tag + ": " + w;
 }
 function btZeichnen(){
   const a = btAdresse(), el = $("#btAdresse"); if(!el) return;
