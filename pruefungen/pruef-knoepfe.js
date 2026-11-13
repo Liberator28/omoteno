@@ -166,9 +166,11 @@ async function flaeche(p, cdp, titel, wurzel, opt){
   return echte.length;
 }
 
-/* touchstart-Horcher auf document/window/html/body — vor der Seite eingehängt. */
+/* touchstart-Horcher auf document/html/body — vor der Seite eingehängt. NICHT window: ob iOS einen Horcher am
+   window für :active gelten lässt, ist nicht belegt (der Gegenbeweis G2 blieb grün, weil der Hub einen am window
+   für den Live-Abgleich hat). Verlangt wird die belegte Form. */
 const HORCHER = `(() => { window.__ts = 0; const o = EventTarget.prototype.addEventListener;
-  EventTarget.prototype.addEventListener = function(t, f, x){ if(t === "touchstart" && (this === document || this === window || this === document.documentElement || this === document.body)) window.__ts++; return o.call(this, t, f, x); }; })();`;
+  EventTarget.prototype.addEventListener = function(t, f, x){ if(t === "touchstart" && (this === document || this === document.documentElement || this === document.body)) window.__ts++; return o.call(this, t, f, x); }; })();`;
 
 /* ── 1 · Hub ───────────────────────────────────────────────────── */
 async function hub(br, reduziert){
