@@ -568,6 +568,10 @@ html{font-size:calc(16px * var(--skala,1))}
   display:block;font-size:12px;line-height:1.45;color:var(--gedaempft);
 }
 .feldhilfe.warn{color:var(--messing)}
+.sz-zeile{margin:0 0 14px}
+.sz-zeile .lname{display:block}
+.sz-zeile .feldhilfe{margin-top:6px;overflow-wrap:anywhere}
+.sz-zeile .feldhilfe a{color:inherit}
 
 /* Die Gastvorschau: der Kopf des Hubs in Telefonbreite. Bewusst mit
    fester Breite von 360px — das ist das schmalste Gerät, das wir
@@ -4972,6 +4976,7 @@ function lichtKlassen(licht){
         <a href="#gh-figur" data-gh-sprung="gh-figur">Figur</a>
         <a href="#gh-roulette" data-gh-sprung="gh-roulette">Foodroulette</a>
         <a href="#gh-emojis" data-gh-sprung="gh-emojis">Emojis</a>
+        <a href="#gh-sozial" data-gh-sprung="gh-sozial">Social</a>
       </div>
     </div>
     <div class="hvrahmen gh-vorschau" data-hv="gestalten"></div>
@@ -5739,6 +5744,17 @@ function lichtKlassen(licht){
         <div class="epruefung" id="emPruefung" aria-live="polite"></div>
       </div>
     </div>
+
+    <!-- Social-Kanäle (14.11.): hub_stil.sozial, Block SOZIAL. Gespeichert wird nur der Nutzername; den Link baut der Hub. -->
+    <div class="egruppe" data-nur-inhaber id="gh-sozial">
+      <h2 class="etitel">Social-Kanäle</h2>
+      <p class="ehilfe">Ganz unten auf der Startseite stehen Knöpfe zu Ihren Kanälen, jeder in der Farbe seiner Plattform.
+        Tragen Sie den Nutzernamen ein — oder fügen Sie den Link zu Ihrer Seite ein, der Name wird daraus gelesen.
+        Leere Felder erscheinen nicht.</p>
+      <div id="szFelder"></div>
+      <div class="eknoepfe"><button class="knopf" id="szSichern" disabled>Speichern</button></div>
+      <div class="epruefung" id="szSatz" aria-live="polite"></div>
+    </div>
   </section>
 
   <section class="tafel glasgrund" id="t-einstellungen" data-eu-kacheln hidden>
@@ -6344,6 +6360,27 @@ function lichtKlassen(licht){
       <div id="aeListe" class="ae-liste" aria-live="polite"><p class="ehilfe">Wird geladen …</p></div>
       <div class="eknoepfe"><button class="knopf leise" id="aeMehr" hidden>Ältere zeigen</button>
         <button type="button" class="knopf leise" id="aeCsv">Als CSV laden</button></div>
+    </div>
+
+    <!-- Was Personal und Manager sehen (14.11.): betriebe.team_modus.bereicheAus. Nur die Anzeige — was jemand ändern
+         oder abrufen darf, entscheidet weiter die Datenbank (Wachen, Rechte je Person). -->
+    <div class="egruppe" data-nur-inhaber id="e-bereiche">
+      <h2 class="etitel">Was Personal und Manager sehen</h2>
+      <p class="ehilfe">Sie als Besitzer sehen immer alles. Hier legen Sie fest, welche Bereiche des Boards <b>Personal</b>
+        (Team und Küche) und <b>Manager</b> in der Leiste sehen. Was ausgeblendet ist, steht dort nicht und lässt sich nicht öffnen.</p>
+      <p class="ehilfe">Das betrifft die Anzeige. Was jemand ändern darf, bleibt beim Besitzer, und welche Zahlen ein Manager
+        abrufen kann, stellen Sie je Person unter „Zugriffsrechte“ ein — das hält die Datenbank fest.</p>
+      <div class="auswahlfeld">
+        <span class="lname">Für wen?</span>
+        <div class="wahlreihe" id="rsbRolle" role="radiogroup" aria-label="Für wen?">
+          <button type="button" data-wahl="personal" role="radio" aria-checked="true">Personal</button>
+          <button type="button" data-wahl="manager" role="radio" aria-checked="false">Manager</button>
+        </div>
+      </div>
+      <div id="rsbListe"><p class="ehilfe">Wird geladen …</p></div>
+      <div class="epruefung" id="rsbSatz" aria-live="polite"></div>
+      <div class="eknoepfe"><button type="button" class="knopf leise" id="rsbRechte">Zugriffsrechte öffnen</button>
+        <button class="knopf" id="rsbSichern" disabled>Speichern</button></div>
     </div>
 
     <div class="egruppe" data-nur-inhaber>
@@ -11543,6 +11580,122 @@ $("#emSichern").onclick = async () => {
   melde("Bewegte Emojis übernommen"); emZeichnen();
 };
 
+/* ══ SOZIAL (14.11.) — geteilt zwischen hub.vorlage.html und admin.html, Zeichen für Zeichen gleich ══════════
+   Wunsch: „Alle sozialen Netzwerke unten am Ende der Startseite, in den Farben der Plattform; im Board nur den
+   Nutzernamen eintragen, der Link wird selbst gebaut — mit Link wäre es sicherer.“ Beides: Das Board nimmt den Namen
+   ODER einen Link und liest daraus den Namen (sozialName). Gespeichert wird NUR der Name (hub_stil.sozial); den Link
+   baut der Hub aus einer festen Vorlage auf die Adresse der Plattform. Ein eingefügter fremder Link wird abgewiesen,
+   und kein Knopf führt woandershin (§2.3a). Farbe: die Hausfarbe der Plattform; trägt weiße Schrift darauf keine
+   4,5:1, wird die Fläche Schritt für Schritt abgedunkelt — helle Farben bekommen dunkle Schrift (§5.1). Gezeigt wird
+   der Name als Schrift und ein eigenes, neutrales Zeichen — keine Logos der Plattformen (Markenrecht, §0.1). */
+const SOZIAL = [
+  { k:"instagram", name:"Instagram", farbe:"#E1306C", muster:/^[A-Za-z0-9._]{1,30}$/,  wirte:["instagram.com"],               link:n => "https://www.instagram.com/" + n + "/" },
+  { k:"tiktok",    name:"TikTok",    farbe:"#010101", muster:/^[A-Za-z0-9._]{2,24}$/,  wirte:["tiktok.com"],                  link:n => "https://www.tiktok.com/@" + n },
+  { k:"facebook",  name:"Facebook",  farbe:"#1877F2", muster:/^[A-Za-z0-9.]{5,50}$/,   wirte:["facebook.com", "fb.com"],      link:n => "https://www.facebook.com/" + n },
+  { k:"youtube",   name:"YouTube",   farbe:"#FF0000", muster:/^[A-Za-z0-9._-]{3,30}$/, wirte:["youtube.com"],                 link:n => "https://www.youtube.com/@" + n },
+  { k:"x",         name:"X",         farbe:"#000000", muster:/^[A-Za-z0-9_]{1,15}$/,   wirte:["x.com", "twitter.com"],        link:n => "https://x.com/" + n },
+  { k:"threads",   name:"Threads",   farbe:"#000000", muster:/^[A-Za-z0-9._]{1,30}$/,  wirte:["threads.net", "threads.com"],  link:n => "https://www.threads.net/@" + n },
+  { k:"pinterest", name:"Pinterest", farbe:"#E60023", muster:/^[A-Za-z0-9_]{3,30}$/,   wirte:["pinterest.com", "pinterest.de"], link:n => "https://www.pinterest.com/" + n + "/" },
+  { k:"linkedin",  name:"LinkedIn",  farbe:"#0A66C2", muster:/^[A-Za-z0-9-]{2,100}$/,  wirte:["linkedin.com"],                link:n => "https://www.linkedin.com/company/" + n + "/" }
+];
+/* Name aus Eingabe: "" = leer, null = unbrauchbar (fremde Adresse, Profil-Nummer, Zeichen außerhalb des Musters). */
+function sozialName(p, roh){
+  let s = String(roh == null ? "" : roh).trim();
+  if(!s) return "";
+  if(/^[a-z]+:/i.test(s) || /^www\./i.test(s) || s.indexOf("/") >= 0){
+    let u;
+    try{ u = new URL(/^https?:\/\//i.test(s) ? s : "https://" + s.replace(/^[a-z]+:\/*/i, "")); }catch(e){ return null; }
+    if(!/^https?:$/.test(u.protocol) || !/^https?:\/\//i.test(s) && /^[a-z]+:/i.test(s)) return null;
+    const wirt = u.hostname.toLowerCase();
+    if(!p.wirte.some(w => wirt === w || wirt.endsWith("." + w))) return null;
+    const teile = u.pathname.split("/").filter(Boolean);
+    if(p.k === "linkedin"){ if(teile[0] !== "company") return null; s = teile[1] || ""; }
+    else s = teile[0] || "";
+    if(/\.php$/i.test(s)) return null;
+  }
+  s = s.replace(/^@/, "");
+  try{ s = decodeURIComponent(s); }catch(e){ return null; }
+  return p.muster.test(s) ? s : null;
+}
+/* Nur gültige Einträge, in fester Reihenfolge — was sonst in der Spalte steht, fällt weg. */
+function sozialSauber(o){
+  const r = {};
+  if(!o || typeof o !== "object" || Array.isArray(o)) return r;
+  SOZIAL.forEach(p => { if(typeof o[p.k] === "string" && p.muster.test(o[p.k])) r[p.k] = o[p.k]; });
+  return r;
+}
+function sozialFarben(hex){
+  const zu = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const lum = c => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); };
+    return .2126 * f(c[0]) + .7152 * f(c[1]) + .0722 * f(c[2]); };
+  const hexAus = c => "#" + c.map(v => Math.round(v).toString(16).padStart(2, "0")).join("").toUpperCase();
+  let c = zu(hex);
+  if(lum(c) > .4 && 1.05 / (lum(c) + .05) < 4.5) return { grund: hexAus(c), schrift: "#141414" };
+  for(let i = 0; i < 20 && 1.05 / (lum(c) + .05) < 4.6; i++) c = c.map(v => v * .94);
+  return { grund: hexAus(c), schrift: "#FFFFFF" };
+}
+/* ══ Ende SOZIAL ══ */
+
+/* Social-Kanäle im Board: je Plattform ein Feld für Nutzername ODER Link (sozialName liest den Namen heraus). SZ ist
+   null, bis der Stand gelesen ist (§8.1m) — vorher schreibt „Speichern“ nichts. Ein unbrauchbarer Eintrag sperrt das
+   Speichern mit einem Satz, statt still wegzufallen. */
+let SZ = null, SZ_GERUEHRT = false;
+function szAus(bb){
+  const h = bb && bb.hub_stil && typeof bb.hub_stil === "object" && !Array.isArray(bb.hub_stil) ? bb.hub_stil : {};
+  return sozialSauber(h.sozial);
+}
+function szLaden(bb){ SZ = bb ? szAus(bb) : (demo ? {} : null); SZ_GERUEHRT = false; szAufbauen(); }
+function szAufbauen(){
+  const ziel = $("#szFelder"); if(!ziel) return;
+  const w = SZ || {};
+  ziel.innerHTML = SOZIAL.map(p =>
+    '<div class="sz-zeile"><label class="lname" for="sz-' + p.k + '">' + sicher(p.name) + '</label>' +
+    '<input type="text" id="sz-' + p.k + '" data-sz="' + p.k + '" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="200" placeholder="Nutzername oder Link" value="' + sicher(w[p.k] || "") + '">' +
+    '<p class="feldhilfe" data-sz-hilfe="' + p.k + '"></p></div>').join("");
+  SOZIAL.forEach(p => szPruefen(p.k));
+  szStand();
+}
+function szEntwurf(){
+  const r = {}; let kaputt = [];
+  SOZIAL.forEach(p => { const f = document.querySelector('[data-sz="' + p.k + '"]'); if(!f) return;
+    const n = sozialName(p, f.value); if(n === null) kaputt.push(p.name); else if(n) r[p.k] = n; });
+  return { werte: r, kaputt };
+}
+function szPruefen(k){
+  const p = SOZIAL.find(x => x.k === k), f = document.querySelector('[data-sz="' + k + '"]'), h = document.querySelector('[data-sz-hilfe="' + k + '"]');
+  if(!p || !f || !h) return;
+  const n = sozialName(p, f.value);
+  h.classList.toggle("warn", n === null);
+  if(n === ""){ h.textContent = ""; return; }
+  if(n === null){ h.textContent = "Das ist weder ein " + p.name + "-Nutzername noch ein Link zu einer " + p.name + "-Seite."; return; }
+  h.innerHTML = 'Führt zu: <a href="' + sicher(p.link(n)) + '" target="_blank" rel="noopener noreferrer">' + sicher(p.link(n)) + '</a>';
+}
+function szStand(){
+  const k = $("#szSichern"); if(!k) return;
+  const e = szEntwurf();
+  k.disabled = !SZ || !SZ_GERUEHRT || e.kaputt.length > 0;
+  const satz = $("#szSatz");
+  if(satz && e.kaputt.length) satz.textContent = "Bitte prüfen: " + e.kaputt.join(", ") + ". So würde der Knopf ins Leere führen.";
+  else if(satz && /^Bitte prüfen/.test(satz.textContent)) satz.textContent = "";
+}
+document.addEventListener("input", e => {
+  const f = e.target.closest && e.target.closest("[data-sz]"); if(!f || !SZ) return;
+  SZ_GERUEHRT = true; szPruefen(f.dataset.sz); szStand();
+  hvSenden("gestalten", { hub_stil: { sozial: szEntwurf().werte } }, "start");
+});
+$("#szSichern").onclick = async () => {
+  if(!SZ) return;
+  const raus = $("#szSatz"), e = szEntwurf();
+  if(e.kaputt.length){ szStand(); return; }
+  if(demo || !db){ raus.textContent = "Im Vorführmodus wird nichts gespeichert."; return; }
+  const k = $("#szSichern"); k.disabled = true; k.textContent = "Wird gespeichert …";
+  const r = await hubStilTeilSichern({ sozial: Object.keys(e.werte).length ? e.werte : undefined });
+  k.textContent = "Speichern";
+  if(!r.ok){ raus.textContent = r.satz; szStand(); return; }
+  SZ = e.werte; SZ_GERUEHRT = false; raus.textContent = "Übernommen. Gäste sehen die Knöpfe beim nächsten Öffnen.";
+  melde("Social-Kanäle übernommen"); szStand();
+};
+
 /* Figur: Größe des Begleiters, wo er steht, Stimmung am Abend (hub_stil.figur) — wie figurWahl() im Hub. */
 let FG = null, FG_GERUEHRT = false;
 function fgAus(bb){
@@ -13720,6 +13873,11 @@ const EU_BEREICHE = [
       return '<circle class="eu-bahn" cx="24" cy="24" r="' + r + '"/>' +
         '<circle class="eu-bogen" cx="24" cy="24" r="' + r + '" stroke-dasharray="' + (u * a).toFixed(1) + ' ' + u.toFixed(1) + '" transform="rotate(-90 24 24)"/>' +
         '<text class="eu-zahl dunkel" x="24" y="28" text-anchor="middle">' + (EINST.mahnungAb || "–") + '</text>'; } },
+  { titel:"Was Personal und Manager sehen", sym:"zugriff", ton:"var(--messing)",
+    satz:"Bereiche je Rolle ein- und ausblenden",
+    stand:() => { if(!RSB) return "…"; const p = RSB.personal.length, m = RSB.manager.length;
+      return !p && !m ? "Alles sichtbar" : [p ? "Personal: " + p + " aus" : "", m ? "Manager: " + m + " aus" : ""].filter(Boolean).join(" · "); },
+    bild:() => '<g class="eu-strich">' + EU_SYMBOL.zugriff.replace(/<(path|rect)/g, '<$1 transform="translate(6 4) scale(1.5)"') + '</g>' },
   { titel:"Zugriffsrechte", sym:"zugriff", ton:"var(--messing)",
     satz:"Wer welche Zahlen sieht",
     stand:() => { const n = ZR.liste ? ZR.liste.filter(m => m.rolle === "manager").length : 0; return n ? n + " Manager" : "Kein Manager"; },
@@ -13837,13 +13995,13 @@ function euEinrichten(){
 const EU_ABSCHNITTE = [
   ["Bestellen & Service", ["Bestellzeiten", "Lieferung", "Bestellstand beim Gast", "Nichts übersehen", "Bezahlen"]],
   ["Gäste gewinnen", ["Gäste-Newsletter", "Eigene Rabattcodes", "Gutscheine für Stammgäste"]],
-  ["Betrieb & Team", ["Betrieb", "Zugriffsrechte", "Wer hat was geändert"]],
+  ["Betrieb & Team", ["Betrieb", "Was Personal und Manager sehen", "Zugriffsrechte", "Wer hat was geändert"]],
   ["Nur dieses Gerät", ["Melden", "Bildschirm", "Dieses Gerät"]],
   ["Hilfe", ["Anleitung"]]
 ];
 const GH_ABSCHNITTE = [
   ["Aussehen", ["Farben", "Schrift", "Kopf & Logo", "Figur", "Bewegte Emojis"]],
-  ["Startseite", ["Aufbau", "Kacheln", "Banner"]],
+  ["Startseite", ["Aufbau", "Kacheln", "Banner", "Social-Kanäle"]],
   ["Speisekarte", ["Speisekarte", "Extras & Beläge", "Foodroulette"]],
   ["Texte", ["Ihre Worte", "Alle Texte"]],
   ["Projekte", ["Projekte"]]
@@ -13998,7 +14156,8 @@ const GH_BEREICHE = [
   { id:"gh-banner",  titel:"Banner",         sym:"banner",  ton:"var(--warn)",        satz:"Wischbares Karussell mit Angeboten" },
   { id:"gh-figur",   titel:"Figur",          sym:"figur",   ton:"var(--messing)",     satz:"Figur, Stimmung, Gesten je Bestellphase" },
   { id:"gh-roulette",titel:"Foodroulette",   sym:"wuerfel", ton:"var(--glut)",        satz:"Entscheidungshilfe an oder aus" },
-  { id:"gh-emojis",  titel:"Bewegte Emojis", sym:"smiley",  ton:"var(--telefon)",     satz:"Lebendige oder ruhige Zeichen" }
+  { id:"gh-emojis",  titel:"Bewegte Emojis", sym:"smiley",  ton:"var(--telefon)",     satz:"Lebendige oder ruhige Zeichen" },
+  { id:"gh-sozial",  titel:"Social-Kanäle",  sym:"blase",   ton:"var(--reservierung)",satz:"Ihre Kanäle unten auf der Startseite" }
 ];
 function ghEinrichten(){
   const tafel = $("#t-startseite"); if(!tafel || tafel.querySelector(".eu-uebersicht")) return;
@@ -14873,6 +15032,7 @@ async function betriebOeffnen(id){
   stilEmoji = stilEmojiAus(bb);
   stilZeichnen();
   emLaden(bb);
+  szLaden(bb);
   fgLaden(bb);
   rzZeigen = rzAus(bb);
   rzZeichnen();
@@ -19601,6 +19761,9 @@ window.addEventListener("orientationchange", filterHoeheMessen);
    können (CLAUDE.md §1.1a) — derselbe Grundsatz, der rabattZeile()
    schon von einem eigenen "Rechnungen"-Reiter abgehalten hat. */
 function tafelZeigen(ziel){
+  /* Was der Besitzer für diese Rolle ausgeblendet hat, öffnet sich auch über einen Link oder eine Meldung nicht. */
+  { const z = ziel === "lieferungen" ? "bestellungen" : ziel, aus = rsbAus();
+    if(aus.indexOf(z) >= 0){ const e = rsbErste(); if(e !== z) return tafelZeigen(e); } }
   /* „lieferungen“ bleibt als Ziel gültig (alte Links, Meldungen), hat
      aber keinen eigenen Knopf mehr — er schaltet Bestellungen auf den
      Umschalter „Lieferungen“. Markiert wird deshalb die echte Tafel. */
@@ -20306,6 +20469,10 @@ const AN_WIKI = [
     text:["Lebendige Zeichen auf Kacheln, Servicerufen und Kategorien, die beim Antippen reagieren — oder ruhige, gezeichnete Symbole für einen edlen Auftritt (Aus).",
       "Sind sie an, wählen Sie das Tempo (ruhig oder normal), wo sie sich bewegen (überall, nur auf den Kacheln, nur in der Speisekarte — anderswo stehen sie still; das Glücksrad bleibt immer bewegt) und ob jedes Zeichen nur einmal spielt. Ein Tipp des Gastes spielt es immer."],
     labels:["Bewegte Emojis", "Tempo", "Wo sie sich bewegen", "Nur einmal abspielen"], gruppe:"Bewegte Emojis" },
+  { id:"gh-sozial", kapitel:"Gästeseite gestalten", titel:"Social-Kanäle", ort:"Gästeseite → Social",
+    text:["Ganz unten auf der Startseite stehen Knöpfe zu Ihren Kanälen — Instagram, TikTok, Facebook, YouTube, X, Threads, Pinterest, LinkedIn —, jeder in der Farbe seiner Plattform.",
+      "Tragen Sie je Plattform den Nutzernamen ein, oder fügen Sie den Link zu Ihrer Seite ein: Der Name wird daraus gelesen, und unter dem Feld steht, wohin der Knopf führt. Ein Link zu einer anderen Adresse wird nicht angenommen. Leere Felder erscheinen beim Gast nicht."],
+    labels:["Social-Kanäle"], gruppe:"Social-Kanäle" },
 
   /* ── Einstellungen ── */
   { id:"e-melden", kapitel:"Einstellungen", titel:"Melden", ort:"Einstellungen → Melden",
@@ -20360,6 +20527,10 @@ const AN_WIKI = [
     text:["Jede Änderung an Karte, Startseite, Aktionen und Gutscheinen — mit Namen und Uhrzeit, neueste zuerst. Bestellungen stehen hier nicht. „Ältere zeigen“ blättert weiter.",
       "Mit „Person“ und „Bereich“ (Karte, Aktionen, Gutscheine, Rabattcodes, Betrieb & Gästeseite, Team) sehen Sie nur, was Sie suchen. „Als CSV laden“ gibt die gezeigte Liste als Tabelle aus."],
     labels:["Ältere zeigen", "Als CSV laden", "Alle Personen", "Alle Bereiche"], gruppe:"Wer hat was geändert" },
+  { id:"e-bereiche", kapitel:"Einstellungen", titel:"Was Personal und Manager sehen", ort:"Einstellungen → Was Personal und Manager sehen",
+    text:["Wählen Sie oben „Personal“ (Team und Küche) oder „Manager“ und schalten Sie je Bereich der Leiste — Bestellungen, Karte, Tische, Tagesliste, Was gerade aus ist, Zahlen, Gästeseite, Einstellungen — ein oder aus. „Speichern“ übernimmt es für alle Geräte.",
+      "Mindestens ein Bereich bleibt sichtbar. Ausgeblendet heißt: Der Bereich steht nicht in der Leiste und lässt sich nicht öffnen. Was jemand ändern darf, bleibt beim Besitzer; welche Zahlen ein Manager abrufen kann, legen Sie unter „Zugriffsrechte“ je Person fest."],
+    labels:["Was Personal und Manager sehen", "Für wen?", "Zugriffsrechte öffnen"], gruppe:"Was Personal und Manager sehen" },
   { id:"e-zugriff", kapitel:"Einstellungen", titel:"Zugriffsrechte im Detail", ort:"Einstellungen → Zugriffsrechte",
     text:["Hier schalten Sie je Person frei, was ein Manager sehen darf (zum Beispiel Kosten oder den Finanzexport). Jede Zeile sagt, ob es fest gesperrt oder nur ausgeblendet ist — die Bestellungen selbst bleiben für Mitglieder lesbar, weil Küche und Board die Bons brauchen.",
       "Darunter steht der „Verlauf der Änderungen“ an den Rechten, mit Namen.",
@@ -27798,18 +27969,21 @@ function tmModusAus(roh){
   return { an: roh.an === true, art, dienst: [...new Set(dienst)].sort((a, b) => a - b) };
 }
 async function teamLaden(id){
+  RSB = null; RSB_ENTWURF = null; rsbAnwenden(); rsbZeichnen();
   TM.geladen = false; TM.fehlt = false; TM.modus = null; TM.nummern = [];
   try{ const g = localStorage.getItem(tmSchluessel()); TM.geraet = g ? Number(g) : null; }catch(_){ TM.geraet = null; }
   if(demo || !db){
     TM.nummern = [{ nummer:1, name:"Inhaber", rolle:"inhaber", ich:true }, { nummer:2, name:"Ali", rolle:"team", ich:false },
                   { nummer:3, name:"Mia", rolle:"team", ich:false }];
     TM.modus = TM.modus || { an:false, art:"fair", dienst:[1, 2, 3] };
+    RSB = rsbSauber(null);
   }else{
     const [m, n] = await Promise.all([
       db.from("betriebe").select("team_modus").eq("id", id).maybeSingle(),
       db.rpc("team_nummern", { p_betrieb: id })
     ]);
     if(id !== betriebId) return;
+    RSB = rsbSauber(!m.error && m.data && m.data.team_modus && m.data.team_modus.bereicheAus);
     if(m.error || n.error){ TM.fehlt = true; }
     else{
       TM.modus = tmModusAus(m.data && m.data.team_modus);
@@ -27818,6 +27992,7 @@ async function teamLaden(id){
   }
   if(TM.geraet == null){ const ich = TM.nummern.find(x => x.ich); if(ich) TM.geraet = Number(ich.nummer); }
   TM.geladen = true;
+  RSB_ENTWURF = null; rsbAnwenden(); rsbZeichnen();
   tmZeichnen();
   zeichneBoard();
 }
@@ -27907,7 +28082,14 @@ $("#teamSichern").addEventListener("click", async () => {
   }
   const neu = { an: e.an, art: e.art, dienst: e.dienst };
   if(!demo && db){
-    const {error} = await db.from("betriebe").update({ team_modus: neu }).eq("id", betriebId);
+    /* team_modus trägt auch „Was Personal und Manager sehen“ (bereicheAus): frisch lesen und zusammenführen, sonst
+       löschte das Verteilen die Bereiche. Scheitert das Lesen, gilt der zuletzt geladene Stand. */
+    let alt = null;
+    try{ const f = await db.from("betriebe").select("team_modus").eq("id", betriebId).maybeSingle();
+      if(!f.error && f.data && f.data.team_modus && typeof f.data.team_modus === "object" && !Array.isArray(f.data.team_modus)) alt = f.data.team_modus; }catch(_){}
+    const schreib = Object.assign({}, alt || {}, neu);
+    if(!alt && RSB && (RSB.personal.length || RSB.manager.length)) schreib.bereicheAus = RSB;
+    const {error} = await db.from("betriebe").update({ team_modus: schreib }).eq("id", betriebId);
     if(error){ $("#teamStand").textContent = /nur_inhaber|42501/.test(String(error.message || error.code)) ? "Nur der Besitzer kann das ändern." : "Nicht gespeichert — bitte Verbindung prüfen."; return; }
   }
   TM.modus = neu;
@@ -27916,6 +28098,102 @@ $("#teamSichern").addEventListener("click", async () => {
   blattFortAnimieren($("#teamBlatt"), () => { $("#teamBlatt").hidden = true; });
 });
 $("#nurMeine").addEventListener("click", () => { TM.nurMeine = !TM.nurMeine; tmZeichnen(); zeichneBoard(); });
+
+/* ═══ WAS PERSONAL UND MANAGER SEHEN (14.11.) ═══
+   Wunsch: „Der Betreiber soll einstellen können, welche Bereiche das Personal sehen darf und welche der Manager.“
+   Gespeichert in betriebe.team_modus.bereicheAus = { personal:[Reiter], manager:[Reiter] } — die Spalte liest jedes
+   Mitglied, aber nicht anon, und nur der Besitzer schreibt sie (Wache, migration-teammodus.sql); keine Migration.
+   Gespeichert wird, was AUSGEBLENDET ist: Ein Reiter, der später dazukommt, ist sichtbar, und ein unlesbarer Stand
+   blendet nichts aus (§7 — wer arbeiten muss, wird nicht ausgesperrt). Mindestens ein Reiter bleibt sichtbar.
+   Ehrliche Grenze: Das ist die Anzeige. Die Daten schützen weiter die Wachen und Rechte der Datenbank.
+   var statt let: tafelZeigen() fragt rsbAus() schon beim Aufbau der Seite (§8.1l). */
+var RSB = null, RSB_ENTWURF = null, RSB_ROLLE = "personal";
+var RSB_TAFELN = [
+  { id:"bestellungen", name:"Bestellungen" }, { id:"speisekarte", name:"Karte" }, { id:"reservierungen", name:"Tische" },
+  { id:"ausgabe", name:"Tagesliste" }, { id:"verfuegbar", name:"Was gerade aus ist" }, { id:"auswertung", name:"Zahlen" },
+  { id:"startseite", name:"Gästeseite" }, { id:"einstellungen", name:"Einstellungen" } ];
+function rsbSauber(roh){
+  const o = roh && typeof roh === "object" && !Array.isArray(roh) ? roh : {}, r = {};
+  ["personal", "manager"].forEach(g => {
+    const l = Array.isArray(o[g]) ? o[g] : [];
+    const aus = RSB_TAFELN.map(t => t.id).filter(id => l.indexOf(id) >= 0);
+    r[g] = aus.length >= RSB_TAFELN.length ? [] : aus;
+  });
+  return r;
+}
+function rsbGruppe(){ return ROLLE === "manager" ? "manager" : (ROLLE === "team" || ROLLE === "kueche") ? "personal" : null; }
+function rsbAus(){ if(!RSB) return []; const g = rsbGruppe(); return g ? RSB[g] : []; }
+function rsbErste(){ const aus = rsbAus(), t = RSB_TAFELN.find(x => aus.indexOf(x.id) < 0); return t ? t.id : "bestellungen"; }
+function rsbAnwenden(){
+  const aus = rsbAus();
+  $$("[data-tafel]").forEach(b => { if(RSB_TAFELN.some(t => t.id === b.dataset.tafel)) b.hidden = aus.indexOf(b.dataset.tafel) >= 0; });
+  const jetzt = document.querySelector('nav[role=tablist] [data-tafel][aria-selected="true"]');
+  if(jetzt && aus.indexOf(jetzt.dataset.tafel) >= 0) tafelZeigen(rsbErste());
+  else if(typeof leistePilleBewegen === "function") leistePilleBewegen();
+}
+function rsbZeichnen(){
+  const ziel = $("#rsbListe"); if(!ziel) return;
+  wahlZeigen("rsbRolle", RSB_ROLLE);
+  if(!RSB){ ziel.innerHTML = '<p class="ehilfe">Wird geladen …</p>'; rsbStand(); return; }
+  if(!RSB_ENTWURF) RSB_ENTWURF = { personal: RSB.personal.slice(), manager: RSB.manager.slice() };
+  const aus = RSB_ENTWURF[RSB_ROLLE];
+  ziel.innerHTML = RSB_TAFELN.map(t => '<label class="ezeile"><span><b>' + sicher(t.name) + '</b><i data-rsb-wort="' + t.id + '">' +
+    (aus.indexOf(t.id) >= 0 ? "Ausgeblendet" : "Sichtbar") + '</i></span><input type="checkbox" class="kipp" data-rsb="' + t.id + '"' +
+    (aus.indexOf(t.id) >= 0 ? "" : " checked") + '></label>').join("");
+  rsbStand();
+}
+function rsbStand(){
+  const k = $("#rsbSichern"); if(!k) return;
+  k.disabled = !RSB || !RSB_ENTWURF || JSON.stringify(RSB_ENTWURF) === JSON.stringify(RSB);
+}
+$("#rsbRolle").addEventListener("click", e => {
+  const b = e.target.closest("[data-wahl]"); if(!b) return;
+  RSB_ROLLE = b.dataset.wahl === "manager" ? "manager" : "personal";
+  $("#rsbSatz").textContent = ""; rsbZeichnen();
+});
+$("#rsbListe").addEventListener("change", e => {
+  const f = e.target.closest("[data-rsb]"); if(!f || !RSB_ENTWURF || !istInhaberRolle()) return;
+  const id = f.dataset.rsb, l = RSB_ENTWURF[RSB_ROLLE].filter(x => x !== id);
+  if(!f.checked) l.push(id);
+  if(l.length >= RSB_TAFELN.length){
+    f.checked = true;
+    $("#rsbSatz").textContent = "Mindestens ein Bereich bleibt sichtbar — sonst sähe " + (RSB_ROLLE === "manager" ? "ein Manager" : "das Personal") + " ein leeres Board.";
+    return;
+  }
+  RSB_ENTWURF[RSB_ROLLE] = RSB_TAFELN.map(t => t.id).filter(x => l.indexOf(x) >= 0);
+  const w = document.querySelector('[data-rsb-wort="' + id + '"]'); if(w) w.textContent = f.checked ? "Sichtbar" : "Ausgeblendet";
+  $("#rsbSatz").textContent = ""; rsbStand();
+});
+$("#rsbRechte").addEventListener("click", () => {
+  const g = [...document.querySelectorAll("#t-einstellungen > .egruppe")].find(x => { const h = x.querySelector("h2.etitel"); return h && h.textContent.trim() === "Zugriffsrechte"; });
+  if(g && g.id) euOeffnen(g.id);
+});
+$("#rsbSichern").addEventListener("click", async () => {
+  if(!RSB || !RSB_ENTWURF || !istInhaberRolle()) return;
+  const satz = $("#rsbSatz"), k = $("#rsbSichern");
+  const neu = { personal: RSB_ENTWURF.personal.slice(), manager: RSB_ENTWURF.manager.slice() };
+  if(!demo && db){
+    k.disabled = true; k.textContent = "Wird gespeichert …";
+    let grund = "";
+    try{
+      const f = await db.from("betriebe").select("team_modus").eq("id", betriebId).maybeSingle();
+      if(f.error) throw f.error;
+      const alt = f.data && f.data.team_modus && typeof f.data.team_modus === "object" && !Array.isArray(f.data.team_modus) ? f.data.team_modus : {};
+      const tm = Object.assign({}, alt);
+      if(neu.personal.length || neu.manager.length) tm.bereicheAus = neu; else delete tm.bereicheAus;
+      const u = await db.from("betriebe").update({ team_modus: tm }).eq("id", betriebId).select("id");
+      if(u.error) throw u.error;
+      if(!Array.isArray(u.data) || !u.data.length) grund = "Nur der Besitzer kann das ändern.";
+    }catch(f){
+      grund = /nur_inhaber|42501/.test(String(f && (f.message || f.code))) ? "Nur der Besitzer kann das ändern." : "Nicht gespeichert — bitte Verbindung prüfen.";
+    }
+    k.textContent = "Speichern";
+    if(grund){ satz.textContent = grund; rsbStand(); return; }
+  }
+  RSB = neu; RSB_ENTWURF = { personal: neu.personal.slice(), manager: neu.manager.slice() };
+  satz.textContent = "Gespeichert. Personal und Manager sehen es beim nächsten Öffnen des Boards.";
+  melde("Sichtbare Bereiche gespeichert"); rsbStand(); euBald();
+});
 
 /* ═══════════════════════════════════════════════════════════════
    WISCHEN AUF DER BESTELLKARTE (Wunsch 11.10.)

@@ -5200,6 +5200,20 @@ body[data-ansicht="unter"] .logo::after{content:"";position:absolute;inset:-2px;
   .auswahlbalken.an:active{opacity:.78 !important}
 }
 
+/* ═══ SOZIAL · Social-Zeile unten auf der Startseite (14.11.) ═══════
+   Fläche und Schrift kommen je Plattform aus sozialFarben() (Hausfarbe, notfalls abgedunkelt, Schrift ≥ 4,5:1). */
+.sozial{margin:28px 0 6px;text-align:center}
+.sozial-titel{margin:0 0 12px;font-size:14px;font-weight:600;letter-spacing:.02em;color:var(--tinte-leise)}
+.sozial-reihe{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.sozial-knopf{display:inline-flex;align-items:center;gap:8px;min-height:44px;max-width:100%;padding:8px 16px 8px 12px;
+  border-radius:999px;background:var(--s-grund);color:var(--s-schrift);text-decoration:none;font-size:15px;line-height:1.2;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),0 8px 18px -12px rgba(0,0,0,.55);transition:scale .18s cubic-bezier(.16,1,.3,1)}
+.sozial-knopf:active{scale:.95;transition-duration:.09s}
+.sozial-zeichen{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sozial-name{font-weight:700}
+.sozial-nutzer{font-weight:500;overflow-wrap:anywhere;min-width:0}
+@media (prefers-reduced-motion:reduce){ .sozial-knopf:active{scale:1;opacity:.85} }
+
 /* ═══ FLÜSSIGGLAS für alles, was über der Seite schwebt (13.11.) ═════
    Wunsch (Foto, Speisekarte im Teller-Stil): „Die Glass Buttons reagieren nicht so wie die aktuellen Glass Looks … der
    Hintergrund soll klar zu sehen sein, nur verzerrt und verschwommen vom Glas; Reflexion von Farben, als ob ein Licht darauf
@@ -6791,6 +6805,62 @@ const LINKS = {
   website:      ""
 };
 
+/* ══ SOZIAL (14.11.) — geteilt zwischen hub.vorlage.html und admin.html, Zeichen für Zeichen gleich ══════════
+   Wunsch: „Alle sozialen Netzwerke unten am Ende der Startseite, in den Farben der Plattform; im Board nur den
+   Nutzernamen eintragen, der Link wird selbst gebaut — mit Link wäre es sicherer.“ Beides: Das Board nimmt den Namen
+   ODER einen Link und liest daraus den Namen (sozialName). Gespeichert wird NUR der Name (hub_stil.sozial); den Link
+   baut der Hub aus einer festen Vorlage auf die Adresse der Plattform. Ein eingefügter fremder Link wird abgewiesen,
+   und kein Knopf führt woandershin (§2.3a). Farbe: die Hausfarbe der Plattform; trägt weiße Schrift darauf keine
+   4,5:1, wird die Fläche Schritt für Schritt abgedunkelt — helle Farben bekommen dunkle Schrift (§5.1). Gezeigt wird
+   der Name als Schrift und ein eigenes, neutrales Zeichen — keine Logos der Plattformen (Markenrecht, §0.1). */
+const SOZIAL = [
+  { k:"instagram", name:"Instagram", farbe:"#E1306C", muster:/^[A-Za-z0-9._]{1,30}$/,  wirte:["instagram.com"],               link:n => "https://www.instagram.com/" + n + "/" },
+  { k:"tiktok",    name:"TikTok",    farbe:"#010101", muster:/^[A-Za-z0-9._]{2,24}$/,  wirte:["tiktok.com"],                  link:n => "https://www.tiktok.com/@" + n },
+  { k:"facebook",  name:"Facebook",  farbe:"#1877F2", muster:/^[A-Za-z0-9.]{5,50}$/,   wirte:["facebook.com", "fb.com"],      link:n => "https://www.facebook.com/" + n },
+  { k:"youtube",   name:"YouTube",   farbe:"#FF0000", muster:/^[A-Za-z0-9._-]{3,30}$/, wirte:["youtube.com"],                 link:n => "https://www.youtube.com/@" + n },
+  { k:"x",         name:"X",         farbe:"#000000", muster:/^[A-Za-z0-9_]{1,15}$/,   wirte:["x.com", "twitter.com"],        link:n => "https://x.com/" + n },
+  { k:"threads",   name:"Threads",   farbe:"#000000", muster:/^[A-Za-z0-9._]{1,30}$/,  wirte:["threads.net", "threads.com"],  link:n => "https://www.threads.net/@" + n },
+  { k:"pinterest", name:"Pinterest", farbe:"#E60023", muster:/^[A-Za-z0-9_]{3,30}$/,   wirte:["pinterest.com", "pinterest.de"], link:n => "https://www.pinterest.com/" + n + "/" },
+  { k:"linkedin",  name:"LinkedIn",  farbe:"#0A66C2", muster:/^[A-Za-z0-9-]{2,100}$/,  wirte:["linkedin.com"],                link:n => "https://www.linkedin.com/company/" + n + "/" }
+];
+/* Name aus Eingabe: "" = leer, null = unbrauchbar (fremde Adresse, Profil-Nummer, Zeichen außerhalb des Musters). */
+function sozialName(p, roh){
+  let s = String(roh == null ? "" : roh).trim();
+  if(!s) return "";
+  if(/^[a-z]+:/i.test(s) || /^www\./i.test(s) || s.indexOf("/") >= 0){
+    let u;
+    try{ u = new URL(/^https?:\/\//i.test(s) ? s : "https://" + s.replace(/^[a-z]+:\/*/i, "")); }catch(e){ return null; }
+    if(!/^https?:$/.test(u.protocol) || !/^https?:\/\//i.test(s) && /^[a-z]+:/i.test(s)) return null;
+    const wirt = u.hostname.toLowerCase();
+    if(!p.wirte.some(w => wirt === w || wirt.endsWith("." + w))) return null;
+    const teile = u.pathname.split("/").filter(Boolean);
+    if(p.k === "linkedin"){ if(teile[0] !== "company") return null; s = teile[1] || ""; }
+    else s = teile[0] || "";
+    if(/\.php$/i.test(s)) return null;
+  }
+  s = s.replace(/^@/, "");
+  try{ s = decodeURIComponent(s); }catch(e){ return null; }
+  return p.muster.test(s) ? s : null;
+}
+/* Nur gültige Einträge, in fester Reihenfolge — was sonst in der Spalte steht, fällt weg. */
+function sozialSauber(o){
+  const r = {};
+  if(!o || typeof o !== "object" || Array.isArray(o)) return r;
+  SOZIAL.forEach(p => { if(typeof o[p.k] === "string" && p.muster.test(o[p.k])) r[p.k] = o[p.k]; });
+  return r;
+}
+function sozialFarben(hex){
+  const zu = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const lum = c => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); };
+    return .2126 * f(c[0]) + .7152 * f(c[1]) + .0722 * f(c[2]); };
+  const hexAus = c => "#" + c.map(v => Math.round(v).toString(16).padStart(2, "0")).join("").toUpperCase();
+  let c = zu(hex);
+  if(lum(c) > .4 && 1.05 / (lum(c) + .05) < 4.5) return { grund: hexAus(c), schrift: "#141414" };
+  for(let i = 0; i < 20 && 1.05 / (lum(c) + .05) < 4.6; i++) c = c.map(v => v * .94);
+  return { grund: hexAus(c), schrift: "#FFFFFF" };
+}
+/* ══ Ende SOZIAL ══ */
+
 /*  WLAN
     Eine Webseite kann ein Handy technisch nicht selbst ins WLAN bringen.
     Deshalb: Passwort groß anzeigen + Kopierknopf. Der Gast tippt nichts ab.
@@ -7737,7 +7807,7 @@ function figurWahl(){
 }
 /* Fingerabdruck dessen, was ein Neuzeichnen braucht, wenn es sich ändert. */
 function aussehenFp(){ return JSON.stringify([bewegteZeichenAn(), emojiWahl(), figurWahl(), preisKurzAn(), beschreibungWahl(),
-  frOhneListe(), frBeliebtAn(), frStartWahl(), wirksameZeiten(), wirksamHeute()]); }
+  frOhneListe(), frBeliebtAn(), frStartWahl(), wirksameZeiten(), wirksamHeute(), sozialSauber(HUBSTIL && HUBSTIL.sozial)]); }
 /* Bestellzeiten aus dem Board (11.11.): gelten für Bestellen UND Anzeige (Pille, Haus-Seite, Reservieren). Ohne
    gültige Wahl das Markenblatt; das Vorführhaus bleibt rund um die Uhr offen. */
 function wirksameZeiten(){
@@ -11718,6 +11788,7 @@ const TEXTE = {
 "Wer weiß mehr? Fünf Fragen, kurze Runde":{en:"Who knows more? Five questions per round",tr:"Kim daha çok biliyor? Turda beş soru",ru:"Кто знает больше? Пять вопросов",fr:"Qui en sait le plus ? Cinq questions par manche",es:"¿Quién sabe más? Cinco preguntas por ronda",it:"Chi ne sa di più? Cinque domande a round",pl:"Kto wie więcej? Pięć pytań na rundę",ar:"من يعرف أكثر؟ خمسة أسئلة في الجولة",uk:"Хто знає більше? П'ять питань у раунді",nl:"Wie weet meer? Vijf vragen per ronde",ro:"Cine știe mai multe? Cinci întrebări pe rundă"},
 "Trinkgeld fürs Team":{en:"Tip for the team",tr:"Ekip için bahşiş",ru:"Чаевые команде",fr:"Pourboire pour l'équipe",es:"Propina para el equipo",it:"Mancia per il team",pl:"Napiwek dla zespołu",ar:"إكرامية للفريق",uk:"Чайові команді",nl:"Fooi voor het team",ro:"Bacșiș pentru echipă"},
 "Danke sagen, ganz ohne Bargeld":{en:"Say thanks without cash",tr:"Nakit olmadan teşekkür edin",ru:"Спасибо без наличных",fr:"Merci, sans espèces",es:"Gracias, sin efectivo",it:"Grazie, senza contanti",pl:"Podziękuj bez gotówki",ar:"شكراً دون نقود",uk:"Подяка без готівки",nl:"Bedanken zonder contant geld",ro:"Mulțumiri fără numerar"},
+"Folgen Sie uns":{en:"Follow us",tr:"Bizi takip edin",ru:"Подписывайтесь на нас",fr:"Suivez-nous",es:"Síganos",it:"Seguiteci",pl:"Zapraszamy do obserwowania",ar:"تابعونا",uk:"Стежте за нами",nl:"Volg ons",ro:"Urmăriți-ne"},
 "Uns bewerten":{en:"Rate us",tr:"Bizi değerlendirin",ru:"Оценить нас",fr:"Nous évaluer",es:"Valórenos",it:"Recensiscici",pl:"Oceń nas",ar:"قيّمونا",uk:"Оцінити нас",nl:"Beoordeel ons",ro:"Evaluați-ne"},
 "Ihre Meinung bedeutet uns viel":{en:"Your opinion means a lot to us",tr:"Görüşünüz bizim için çok değerli",ru:"Ваше мнение очень важно для нас",fr:"Votre avis compte beaucoup pour nous",es:"Su opinión significa mucho para nosotros",it:"La vostra opinione conta molto per noi",pl:"Państwa opinia wiele dla nas znaczy",ar:"رأيكم يعني لنا الكثير",uk:"Ваша думка дуже важлива для нас",nl:"Uw mening betekent veel voor ons",ro:"Părerea dvs. înseamnă mult pentru noi"},
 "Tisch reservieren":{en:"Book a table",tr:"Masa ayırtın",ru:"Забронировать столик",fr:"Réserver une table",es:"Reservar mesa",it:"Prenota un tavolo",pl:"Zarezerwuj stolik",ar:"حجز طاولة",uk:"Забронювати столик",nl:"Tafel reserveren",ro:"Rezervați o masă"},
@@ -13702,7 +13773,7 @@ function start(){
             (offen ? "" : " hidden") + '>' +
             alleK.map(kachelHTML).join("") + '</div></section>';
   };
-  if(BLOECKE.length) return bloeckeHTML(alle, bereicheBilden(), bereichHTML) + gesehenHTML();
+  if(BLOECKE.length) return bloeckeHTML(alle, bereicheBilden(), bereichHTML) + gesehenHTML() + sozialHTML();
 
   const werbung = bannerRadHTML() + nochmalHTML() + empfehlungHTML();
   const laeuft = !VORSCHAU && offeneVorgaenge().length > 0;
@@ -13715,7 +13786,7 @@ function start(){
     if(i === 0 && laeuft) html += werbung;
   });
   if(!bereiche.length && laeuft) html += werbung;
-  return html + gesehenHTML();
+  return html + gesehenHTML() + sozialHTML();
 }
 
 /* ── Startseite aus Blöcken (hub_bloecke) ─────────────────────────
@@ -16501,6 +16572,19 @@ function gesehenMerken(n){
   if(VORSCHAU || DEMO || typeof n !== "string" || !findeGericht(n)) return;
   const l = gesehenLaden().filter(x => x !== n); l.unshift(n);
   try{ sessionStorage.setItem(GESEHEN_SCHL, JSON.stringify(l.slice(0, 4))); }catch(e){}
+}
+/* Social-Zeile ganz unten auf der Startseite (hub_stil.sozial, Block SOZIAL). Ohne Eintrag: nichts — die Startseite
+   bleibt Zeichen für Zeichen, wie sie war. Name nur als geprüfter Text, Link nur aus der Vorlage der Plattform. */
+function sozialHTML(){
+  const s = sozialSauber(HUBSTIL && HUBSTIL.sozial);
+  const da = SOZIAL.filter(p => s[p.k]);
+  if(!da.length) return "";
+  return '<section class="sozial" aria-label="' + hs(t("Folgen Sie uns")) + '"><p class="sozial-titel">' + hs(t("Folgen Sie uns")) + '</p>' +
+    '<div class="sozial-reihe">' + da.map(p => { const f = sozialFarben(p.farbe);
+      return '<a class="sozial-knopf" data-sozial="' + p.k + '" href="' + hs(p.link(s[p.k])) + '" target="_blank" rel="noopener noreferrer" style="--s-grund:' + f.grund + ';--s-schrift:' + f.schrift + '">' +
+        '<svg class="sozial-zeichen" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M9.5 14.5l5-5M10.5 9.5h4v4"/></svg>' +
+        '<span class="sozial-name">' + hs(p.name) + '</span><span class="sozial-nutzer">@' + hs(s[p.k]) + '</span></a>'; }).join("") +
+    '</div></section>';
 }
 function gesehenHTML(){
   if(VORSCHAU) return "";
