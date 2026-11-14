@@ -141,6 +141,14 @@ body{
    Element bleibt stehen — der schwerste Vorfall dieses Projekts
    (§8.1). Die Gegenregel kostet eine Zeile. */
 [hidden]{display:none !important}
+/* Tippen ohne Warten (13.11., Foto vom Nutzer: „wenn man länger auf einen Button tippt, kommt man langsamer auf die Seite“). iOS hält
+   einen längeren Druck für den Anfang eines Langdrucks: auf einem Link startet Safari seine Link-Vorschau, auf Text die Auswahl —
+   der Tipp kommt erst an, wenn beides aufgegeben ist. Bedienelemente schalten beides ab; „manipulation“ nimmt das Warten auf einen
+   Doppeltipp (Zoomen mit zwei Fingern bleibt). Eingabefelder bleiben auswählbar. pruefungen/pruef-tippen-sofort.js */
+html{touch-action:manipulation}
+a,button,summary,[role=button],[role=tab],[role=switch],[role=option],[role=radio],[role=checkbox]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+input,textarea,select,[contenteditable="true"]{-webkit-touch-callout:default;-webkit-user-select:text;user-select:text}
+:is(p,li,address,dd,td) > a[href]{-webkit-touch-callout:default;-webkit-user-select:text;user-select:text}   /* Links im Fließtext (E-Mail im Impressum) bleiben kopierbar */
 
 /* ---------- Glaskarte ---------- */
 .card{
@@ -228,9 +236,12 @@ input:focus-visible, select:focus-visible{border-color:var(--amber); box-shadow:
 
 button{
   font-family:var(--font-body); cursor:pointer;
-  transition:transform .28s var(--ease), box-shadow .28s var(--ease),
+  /* box-shadow nicht animiert (13.11.): beim Drücken springt der Schatten mit, statt 280 ms lang jedes Bild neu zu malen. */
+  transition:transform .28s var(--ease),
              background .28s var(--ease), border-color .28s var(--ease);
 }
+/* Drücken (13.11.): hinein 90 ms — vorher brauchte jeder Knopf 280 ms, bis er gedrückt aussah. Zurück wie gehabt. */
+button:active{transition-duration:.09s}
 .btn-primary{
   width:100%; height:60px; border:0; border-radius:var(--r);
   background:linear-gradient(180deg,#F5B87C,#E4913F);
@@ -3244,5 +3255,6 @@ function pinSchirm(rufen, s){
   });
 })();
 </script>
+<script>/* iOS zeigt :active nur mit einem touchstart-Horcher darüber — sonst bleibt jeder Druck-Effekt auf dem iPhone unsichtbar (Knopf-Scan 13.11.). */document.addEventListener("touchstart",function(){},{passive:true});</script>
 </body>
 </html>

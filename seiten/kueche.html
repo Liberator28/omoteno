@@ -220,6 +220,14 @@ button{font:inherit;color:inherit;cursor:pointer;border:none;background:none;
 button:active{transform:scale(.96)}
 input{-webkit-user-select:text;user-select:text}
 [hidden]{display:none !important}
+/* Tippen ohne Warten (13.11., Foto vom Nutzer: „wenn man länger auf einen Button tippt, kommt man langsamer auf die Seite“). iOS hält
+   einen längeren Druck für den Anfang eines Langdrucks: auf einem Link startet Safari seine Link-Vorschau, auf Text die Auswahl —
+   der Tipp kommt erst an, wenn beides aufgegeben ist. Bedienelemente schalten beides ab; „manipulation“ nimmt das Warten auf einen
+   Doppeltipp (Zoomen mit zwei Fingern bleibt). Eingabefelder bleiben auswählbar. pruefungen/pruef-tippen-sofort.js */
+html{touch-action:manipulation}
+a,button,summary,[role=button],[role=tab],[role=switch],[role=option],[role=radio],[role=checkbox]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+input,textarea,select,[contenteditable="true"]{-webkit-touch-callout:default;-webkit-user-select:text;user-select:text}
+:is(p,li,address,dd,td) > a[href]{-webkit-touch-callout:default;-webkit-user-select:text;user-select:text}   /* Links im Fließtext (E-Mail im Impressum) bleiben kopierbar */
 ::selection{background:var(--messing);color:var(--nacht)}
 ::-webkit-scrollbar{width:10px;height:10px}
 ::-webkit-scrollbar-track{background:var(--nacht)}
@@ -379,8 +387,11 @@ body.hell .bon-kopf{background:rgba(0,0,0,.02)}
   flex:none; padding:calc(8px * var(--skala)) calc(15px * var(--skala));
   border-radius:var(--ecke-pille); border:1px solid var(--linie); color:var(--gedaempft);
   font-size:calc(13px * var(--skala)); font-weight:700; letter-spacing:.04em;
-  transition:all .16s;
+  /* Nicht mehr „all“ (13.11., Knopf-Scan): nur, was sich wirklich ändert — Fläche, Rand, Schrift; 44 px hoch (Fitts). */
+  min-height:44px;
+  transition:background .16s ease,border-color .16s ease,color .16s ease,scale .18s cubic-bezier(.16,1,.3,1);
 }
+.spuren button:active{scale:.95;transition-duration:.09s}
 .spuren button.an{background:var(--kreide);border-color:var(--kreide);color:var(--nacht)}
 /* Im Hellen hell mit dunkler Schrift statt schwarzem Balken (Wunsch
    des Betreibers) — Wahl erkennbar an Tönung und Rand, 15,6:1. */
@@ -3106,5 +3117,6 @@ if(sitzung && sitzung.access_token){
 }
 })();
 </script>
+<script>/* iOS zeigt :active nur mit einem touchstart-Horcher darüber — sonst bleibt jeder Druck-Effekt auf dem iPhone unsichtbar (Knopf-Scan 13.11.). */document.addEventListener("touchstart",function(){},{passive:true});</script>
 </body>
 </html>

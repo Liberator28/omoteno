@@ -78,7 +78,10 @@ const HAEUSER = fs.readdirSync(DIST).filter(d => fs.existsSync(path.join(DIST, d
         const c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
         const g = c.getContext("2d"); g.drawImage(img, 0, 0);
         const d = g.getImageData(0, 0, c.width, c.height).data;
-        const soll = farbe.match(/[\d.]+/g).slice(0, 3).map(Number);
+        /* Seit dem Flüssigglas (13.11.) ist die Leiste durchscheinend: Chromium meldet „color(srgb 1 1 1 / 0.78)“ (Anteile
+           0–1). Gemessen wird gegen ihren Farbton (die Deckkraft hängt an der Seite darunter) — die Schürze trägt ihn deckend. */
+        const zahl = farbe.match(/[\d.]+/g).slice(0, 3).map(Number);
+        const soll = /^color\(srgb/.test(farbe) ? zahl.map(x => Math.round(x * 255)) : zahl;
         let abweich = 0, groesste = 0;
         for(let i = 0; i < d.length; i += 4){ const m = Math.max(Math.abs(d[i] - soll[0]), Math.abs(d[i + 1] - soll[1]), Math.abs(d[i + 2] - soll[2])); if(m > 3){ abweich++; if(m > groesste) groesste = m; } }
         return { pixel:d.length / 4, abweich, groesste, hoehe:img.height };

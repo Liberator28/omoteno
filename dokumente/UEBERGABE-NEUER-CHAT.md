@@ -123,6 +123,10 @@ Verzeichnis.
   Server prüft die Uhrzeit weiterhin nicht (`pruef-bestellzeiten.js`).
   Seit 12.11.: Grundzeiten kommen zuerst aus `/h/<slug>/zeiten.json` (Erzeuger +
   `bauen.js`), dann aus `betriebe.markenblatt.zeiten` — unbekannt ist nie „Ruhetag“.
+- **Knöpfe (13.11.):** `pruef-knoepfe.js` misst jeden Knopf in Gästeseite, Board,
+  Küche und den statischen Seiten: Rückmeldung beim Drücken (über `scale`, nicht
+  `transform`), knappes Timing, keine lineare Kurve, 44-px-Tippfläche, touchstart-
+  Horcher für iOS. Gegenbeweise: `pruefungen/gegen/knoepfe.py`. CLAUDE.md §4.8.
 - **Board-Luft (12.11.):** `pruef-board-luft.js` misst jede Unterseite und die
   Hauptreiter auf Überstand, Überlappung, gequetschte Texte und ungleiche Abstände,
   auch mit Safaris Mindestbreite für Zeitfelder (nachgestellt).

@@ -46,7 +46,12 @@ const zeilen = z => z.map(x => x.id === "g2" ? Object.assign({}, x, { preis: 8 }
 (async () => {
   const browser = await chromium.launch();
   const auf = o => oeffneHub(browser, Object.assign({ dist: DIST, zeilen }, o));
-  const karte = p => p.evaluate(() => ({ inhalt: document.getElementById("inhalt").innerHTML,
+  /* Attribute in fester Reihenfolge: welches zuerst am Foto steht (data-ki vom KI-Beobachter oder class="geladen" vom Laden),
+     hängt am Zeitpunkt des Bildes — der rohe Text wich so zufällig ab (13.11., zweimal gleich geladen, einmal verschieden). */
+  const karte = p => p.evaluate(() => ({ inhalt: (() => { const k = document.getElementById("inhalt").cloneNode(true);
+      k.querySelectorAll("*").forEach(e => { const at = [...e.attributes].map(x => [x.name, x.value]).sort((x, y) => x[0] < y[0] ? -1 : 1);
+        at.forEach(([n]) => e.removeAttribute(n)); at.forEach(([n, v]) => e.setAttribute(n, v)); });
+      return k.innerHTML; })(),
     body: Object.keys(document.body.dataset).sort().map(x => x + "=" + document.body.dataset[x]).join(" ") }));
 
   console.log("\n══ 1 · Hub ohne Wahl und mit ungültigen Werten ══");
@@ -235,7 +240,7 @@ const zeilen = z => z.map(x => x.id === "g2" ? Object.assign({}, x, { preis: 8 }
     await p.click('[data-pj-diff="p1"]'); await p.waitForTimeout(300);
     const diff = await p.evaluate(() => [...document.querySelectorAll('[data-pj="p1"] .pj-uzeile')].map(z => [z.firstChild.textContent, z.classList.contains("anders")]));
     const m = Object.fromEntries(diff);
-    pruef(diff.length === 8 && m["Stil der Speisekarte"] === true && m["Texte"] === true && m["Farben"] === false && m["Kacheln"] === false && m["Übriges Aussehen (Kopf, Figur, Emojis, Willkommen …)"] === false,
+    pruef(diff.length === 8 && m["Stil der Speisekarte"] === true && m["Texte"] === true && m["Farben"] === false && m["Kacheln"] === false && m["Übriges Aussehen (Kopf, Figur, Emojis …)"] === false,
       "„Was ändert sich?“: Stil und Texte ändern sich, Farben, Kacheln und das übrige Aussehen bleiben", diff);
     pruef(await p.evaluate(() => window.__updates.length) === 0, "Vergleichen schreibt nichts");
     await p.click('[data-pj-diff="p1"]');
