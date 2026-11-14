@@ -189,11 +189,20 @@ async function lauf(b, kopf){
     const ak = await p.evaluate(() => { const c = document.querySelector(".ba-chip.an"), cs = getComputedStyle(c); const f = s => (/rgba?\(([\d.]+)[, ]+([\d.]+)[, ]+([\d.]+)/.exec(s) || []).slice(1, 4).map(Number); return [f(cs.color), f(cs.backgroundColor)]; });
     pruef(tag + ": aktiver Chip ≥ 4,5:1", kontrast(ak[0], ak[1]) >= 4.5, ak);
     /* Navigation und Leiste: Schrift auf Fläche */
-    const nv = await p.evaluate(() => { const f = s => (/rgba?\(([\d.]+)[, ]+([\d.]+)[, ]+([\d.]+)/.exec(s) || []).slice(1, 4).map(Number);
+    /* Seit dem Flüssigglas (13.11.) sind Navigation und Leiste durchscheinend; Chromium meldet „color(srgb … / a)“. Gelesen
+       werden beide Schreibweisen, und eine durchscheinende Fläche wird gegen Schwarz UND Weiß dahinter gerechnet (wie
+       pruef-glas.js) — es zählt der schlechtere Fall. */
+    const nv = await p.evaluate(() => { const f = s => { let m = /rgba?\(([\d.]+)[, ]+([\d.]+)[, ]+([\d.]+)(?:[, /]+([\d.]+))?/.exec(s);
+        if(m) return [+m[1], +m[2], +m[3], m[4] === undefined ? 1 : +m[4]];
+        m = /color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)(?: \/ ([\d.]+))?/.exec(s);
+        return m ? [m[1] * 255, m[2] * 255, m[3] * 255, m[4] === undefined ? 1 : +m[4]] : []; };
       const n = document.getElementById("hauptnav"), nb = getComputedStyle(n).backgroundColor, t = n.querySelector(".hn-tab:not(.an) .hn-text"), a = n.querySelector(".hn-tab.an .hn-text"), al = n.querySelector(".hn-tab.an");
       const bal = document.getElementById("auswahlbalken"), bs = getComputedStyle(bal);
       return { leise: [f(getComputedStyle(t).color), f(nb)], aktiv: [f(getComputedStyle(a).color), f(getComputedStyle(al).backgroundColor).length ? f(nb) : f(nb)], balken: [f(bs.color), f(bs.backgroundColor)] }; });
-    pruef(tag + ": Tab-Schrift (leise) und Leiste ≥ 4,5:1", kontrast(nv.leise[0], nv.leise[1]) >= 4.5 && kontrast(nv.balken[0], nv.balken[1]) >= 4.5, [kontrast(nv.leise[0], nv.leise[1]), kontrast(nv.balken[0], nv.balken[1])]);
+    const glasK = (t, g) => { if(!t || !g || g.length < 3) return null; const a = g[3] === undefined ? 1 : g[3];
+      return Math.min(...[[0, 0, 0], [255, 255, 255]].map(h => kontrast(t.slice(0, 3), g.slice(0, 3).map((v, i) => v * a + h[i] * (1 - a))))); };
+    const kl = glasK(nv.leise[0], nv.leise[1]), kb = glasK(nv.balken[0], nv.balken[1]);
+    pruef(tag + ": Tab-Schrift (leise) und Leiste ≥ 4,5:1 (auch gegen Schwarz/Weiß hinter dem Glas)", kl !== null && kb !== null && kl >= 4.5 && kb >= 4.5, [kl, kb]);
     await h.ctx.close();
   }
 

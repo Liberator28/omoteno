@@ -2325,7 +2325,10 @@ body[data-kartenstil="buehne"] .gruppe::after{content:"";display:block;width:34p
    einem Hauch Tinte, sein Rand eine Stufe tiefer; Schrift steht auf
    dem Grund (--tinte / --tinte-leise, je Haus ≥ 4,5:1). Nur transform
    und opacity bewegen sich. */
-.tl{margin:4px 0 20px;padding:6px 0 14px;text-align:center}
+/* Bis an den Bildrand: der Teller rollt über den Seitenrand hinaus aus dem Bild (vorher am Innenrand abgeschnitten). */
+.tl{margin:4px calc(-1 * var(--rand)) 20px;padding:6px var(--rand) 14px;text-align:center;overflow-x:clip}
+/* Der alte Teller rollt beim Wechsel als Abbild weiter und aus dem Bild (13.11.) — er liegt über der Bühne und fängt nichts. */
+.tl-teller.tl-geist{position:absolute;margin:0;pointer-events:none;z-index:1}   /* doppelte Klasse: .tl-teller steht später und setzt position:relative */
 .tl-buehne{position:relative;display:flex;align-items:center;justify-content:center;
   padding:10px 0 4px;touch-action:pan-y;-webkit-user-select:none;user-select:none}
 .tl-teller{position:relative;display:grid;place-items:center;width:min(78%, 340px);aspect-ratio:1/1;border-radius:50%;
@@ -2340,7 +2343,7 @@ body[data-kartenstil="buehne"] .gruppe::after{content:"";display:block;width:34p
   box-shadow:0 8px 18px rgba(0,0,0,.22)}
 .tl-frei{width:104%;height:104%;max-width:none;object-fit:contain;
   filter:drop-shadow(0 14px 18px rgba(0,0,0,.34))}
-.tl-pfeil{position:absolute;top:50%;width:44px;height:44px;margin-top:-22px;border-radius:50%;padding:0;
+.tl-pfeil{position:absolute;z-index:2;top:50%;width:44px;height:44px;margin-top:-22px;border-radius:50%;padding:0;
   display:grid;place-items:center;cursor:pointer;color:var(--tinte);
   background:color-mix(in srgb, var(--flaeche) 90%, transparent);border:1px solid var(--linie-stark);
   box-shadow:0 4px 12px rgba(0,0,0,.14)}
@@ -5195,6 +5198,89 @@ body[data-ansicht="unter"] .logo::after{content:"";position:absolute;inset:-2px;
   :where(.knopf,.antwort,a.tipp,.logo,.sprachknopf,.gplus,.chip,a.kachel,.sz,.zurueck,.ozeile,.rufknopf):active{opacity:.72;scale:none}
   /* !important: die Leiste trägt opacity:1 als Angabe am Element (leisteZeigen) — ohne gewänne sie. */
   .auswahlbalken.an:active{opacity:.78 !important}
+}
+
+/* ═══ FLÜSSIGGLAS für alles, was über der Seite schwebt (13.11.) ═════
+   Wunsch (Foto, Speisekarte im Teller-Stil): „Die Glass Buttons reagieren nicht so wie die aktuellen Glass Looks … der
+   Hintergrund soll klar zu sehen sein, nur verzerrt und verschwommen vom Glas; Reflexion von Farben, als ob ein Licht darauf
+   fällt, das sich leicht bewegt.“ Vorher: 78–90 % deckende Flächen mit 12–22 px Weichzeichner — man sah fast nur Farbe.
+   Jetzt in Schichten:
+   · weniger Tönung (55–75 %) und weniger Weichzeichner (8 px), dafür Sättigung 200 %: Farben von Seite und Fotos bluten ins
+     Glas. Eine leichte Kontrast-Stauchung (contrast .82) hält die Schrift lesbar, auch über Schwarz/Weiß (pruef-glas.js);
+   · Glasrand: heller Saum oben, dunklerer unten, ein Lichtfleck in der Hausfarbe an der Unterkante (Kaustik);
+   · bewegtes Licht (::before): ein Glanzfleck, dessen Lage beim Rollen wandert (--glas-x, glasLicht()) und der langsam
+     „atmet“ (nur opacity). Reduzierte Bewegung: steht still; reduzierte Transparenz: feste Fläche wie vorher;
+   · echte Brechung, wo der Browser sie kann (Chromium: backdrop-filter mit SVG-Verzerrung, html.glas-linse). Safari auf iOS
+     kennt das nicht — dort Weichzeichner, Farbe, Rand und Licht ohne Verzerrung (ehrliche Grenze).
+   Die Tönung je Element über --glas-ton/--glas-dicht; Schrift und Zeichen behalten ihre Farbe. */
+.zurueck,.tl-pfeil,.tour-pille{--glas-ton:var(--flaeche);--glas-dicht:78%;--glas-hell:1}
+.tl-pfeil{--glas-dicht:52%}
+.tour-pille{--glas-dicht:78%}
+.hauptnav{--glas-ton:var(--flaeche);--glas-dicht:78%;--glas-hell:1}
+.kopfwahl{--glas-ton:var(--band);--glas-dicht:62%;--glas-hell:0}
+.auswahlbalken{--glas-ton:var(--tinte);--glas-dicht:74%;--glas-hell:0}
+:is(.zurueck,.tl-pfeil,.tour-pille,.hauptnav,.kopfwahl,.auswahlbalken){
+  isolation:isolate;
+  background-color:color-mix(in srgb, var(--glas-ton) var(--glas-dicht), transparent);
+  background-image:linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,0) 46%);
+  -webkit-backdrop-filter:blur(8px) saturate(200%) contrast(.82) brightness(1.06);
+          backdrop-filter:blur(8px) saturate(200%) contrast(.82) brightness(1.06);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55), inset 0 -1px 0 rgba(0,0,0,.14), inset 0 0 0 1px rgba(255,255,255,.14),
+    inset 0 -10px 16px -14px color-mix(in srgb, var(--gold) 45%, transparent), 0 12px 28px -12px rgba(0,0,0,.42)}
+:is(.kopfwahl,.auswahlbalken){
+  -webkit-backdrop-filter:blur(8px) saturate(200%) contrast(.82) brightness(.88);
+          backdrop-filter:blur(8px) saturate(200%) contrast(.82) brightness(.88);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.30), inset 0 -1px 0 rgba(0,0,0,.30), inset 0 0 0 1px rgba(255,255,255,.08),
+    inset 0 -10px 16px -14px color-mix(in srgb, var(--gold) 80%, transparent), 0 12px 28px -12px rgba(0,0,0,.55)}
+.hauptnav{border-top-color:rgba(255,255,255,.35)}
+/* Premium: die Auswahl-Leiste ist hell (Bandschrift als Fläche) — dasselbe Glas in Hell; die Regel oben im Blatt setzt die
+   Fläche per Kurzschreibweise und gewönne sonst (höhere Spezifität). */
+body[data-startstil="premium"] .auswahlbalken{--glas-ton:var(--band-text);--glas-dicht:74%;--glas-hell:1;
+  background-color:color-mix(in srgb, var(--glas-ton) var(--glas-dicht), transparent);
+  background-image:linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,0) 46%);
+  -webkit-backdrop-filter:blur(8px) saturate(200%) contrast(.82) brightness(1.06);
+          backdrop-filter:blur(8px) saturate(200%) contrast(.82) brightness(1.06);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55), inset 0 -1px 0 rgba(0,0,0,.14), inset 0 0 0 1px rgba(255,255,255,.14),
+    inset 0 -10px 16px -14px color-mix(in srgb, var(--gold) 55%, transparent), 0 12px 28px -12px rgba(0,0,0,.42)}
+html.glas-linse body[data-startstil="premium"] .auswahlbalken{backdrop-filter:url(#glasLinse) blur(7px) saturate(200%) contrast(.82) brightness(1.06)}
+:is(.zurueck,.tl-pfeil,.tour-pille,.hauptnav,.kopfwahl,.auswahlbalken)::before{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;
+  background:radial-gradient(55% 140% at var(--glas-x, 30%) -20%, rgba(255,255,255,calc(.20 + .16 * var(--glas-hell, 1))), transparent 62%),
+             radial-gradient(45% 110% at calc(100% - var(--glas-x, 30%)) 120%, color-mix(in srgb, var(--gold) 34%, transparent), transparent 70%);
+  animation:glasAtem 6.5s ease-in-out infinite alternate}
+@keyframes glasAtem{from{opacity:.62}to{opacity:1}}
+/* Chromium: echte Brechung — der Hintergrund wird durch das Glas leicht verzogen (glasLinse, nur gesetzt, wo es geht). */
+html.glas-linse :is(.zurueck,.tl-pfeil,.tour-pille,.hauptnav){
+  backdrop-filter:url(#glasLinse) blur(7px) saturate(200%) contrast(.82) brightness(1.06)}
+html.glas-linse :is(.kopfwahl,.auswahlbalken){
+  backdrop-filter:url(#glasLinse) blur(7px) saturate(200%) contrast(.82) brightness(.88)}
+/* Kleines Glas für die Bedienung IN einer Karte (Wunsch 13.11., Foto der Auswahl: „Auch diese Buttons“): Mengenwahl „− 1 +“,
+   „Pro Person“ und „Als Text teilen“. Sie schweben nicht über der Seite, sondern liegen auf der Karte — durch das Glas sieht man
+   also die Karte und, was hinter ihr durchscheint; dazu Rand und Licht wie oben. Das Licht wandert mit --glas-x, atmet aber
+   nicht: Eine Auswahl hat viele Zeilen, und viele Dauer-Animationen kosten auf dem Telefon Akku (pruef-leistung). */
+:is(.stepper,.pp button,.aw-werkzeug .knopf.zweit){--glas-ton:var(--flaeche);--glas-dicht:58%;
+  position:relative;isolation:isolate;
+  background-color:color-mix(in srgb, var(--glas-ton) var(--glas-dicht), transparent);
+  background-image:linear-gradient(180deg, rgba(255,255,255,.18), rgba(255,255,255,0) 50%);
+  -webkit-backdrop-filter:blur(6px) saturate(190%) brightness(1.04);
+          backdrop-filter:blur(6px) saturate(190%) brightness(1.04);
+  border-color:color-mix(in srgb, var(--tinte) 18%, rgba(255,255,255,.35));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.5), inset 0 -1px 0 rgba(0,0,0,.10),
+    inset 0 -8px 12px -10px color-mix(in srgb, var(--gold) 45%, transparent), 0 6px 14px -10px rgba(0,0,0,.35)}
+:is(.stepper,.pp button,.aw-werkzeug .knopf.zweit)::before{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;
+  background:radial-gradient(60% 150% at var(--glas-x, 30%) -30%, rgba(255,255,255,.34), transparent 64%),
+             radial-gradient(50% 120% at calc(100% - var(--glas-x, 30%)) 130%, color-mix(in srgb, var(--gold) 30%, transparent), transparent 70%)}
+@media (prefers-reduced-motion:reduce){
+  :is(.zurueck,.tl-pfeil,.tour-pille,.hauptnav,.kopfwahl,.auswahlbalken)::before{animation:none;opacity:.85}
+}
+@media (prefers-reduced-transparency:reduce){
+  :is(.zurueck,.tl-pfeil,.tour-pille,.hauptnav){background-color:var(--flaeche);background-image:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+  .kopfwahl{background-color:var(--band);background-image:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+  .auswahlbalken{background-color:var(--tinte);background-image:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+  body[data-startstil="premium"] .auswahlbalken{background-color:var(--band-text);background-image:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+  html.glas-linse :is(.zurueck,.tl-pfeil,.tour-pille,.hauptnav,.kopfwahl,.auswahlbalken){backdrop-filter:none}
+  :is(.stepper,.pp button,.aw-werkzeug .knopf.zweit){background-color:var(--flaeche-2);background-image:none;-webkit-backdrop-filter:none;backdrop-filter:none}
 }
 </style>
 
@@ -14324,10 +14410,12 @@ function tlHTML(eintraege, gruppe, karte){
         '<div class="tl-punkte" aria-hidden="true">' + eintraege.map((x, j) => '<i' + (j === i ? ' class="an"' : "") + '></i>').join("") + '</div>') +
     '</div></section>';
 }
-/* Wechsel AM SELBEN Element: Inhalt tauschen, dann der Teller rollt von
-   der Seite herein (translateX + Drehung, ease-out). richtung: +1 = das
-   nächste kommt von der Ende-Seite. Unterbrechbar: Eine laufende
-   Bewegung wird abgebrochen, nicht hintereinander gereiht. */
+/* Wechsel AM SELBEN Element (13.11., Wunsch: „die Kugel ist zu schnell weg — sie soll smooth aus dem Bild fliegen“): Vorher
+   wurde der Inhalt sofort getauscht, der alte Teller verschwand ohne Bewegung, nur der neue rollte in 380 ms herein. Jetzt rollt
+   ein Abbild des alten Tellers dort weiter, wo der Finger ihn losgelassen hat, und verlässt das Bild — rollend wie ein Rad
+   (Drehung = Weg / Radius), zuletzt ausgeblendet. Der neue rollt kurz danach von der anderen Seite herein und kommt weich zum
+   Stehen. richtung: +1 = das nächste kommt von der Ende-Seite. Unterbrechbar: Eine laufende Bewegung wird abgebrochen, nicht
+   hintereinander gereiht; nur transform und opacity. */
 function tlZeigen(sek, i, richtung){
   const key = sek.dataset.tl, liste = tlListen[key];
   if(!liste || !liste.length) return;
@@ -14336,7 +14424,38 @@ function tlZeigen(sek, i, richtung){
   tlStand[key] = i;
   const e = liste[i], name = encodeURIComponent(e.n);
   const karte = key.slice(0, key.indexOf("|")), gruppe = key.slice(key.indexOf("|") + 1);
-  const teller = sek.querySelector(".tl-teller");
+  const teller = sek.querySelector(".tl-teller"), buehne = teller.parentElement;
+  const bewegt = !ruhigeBewegung() && !!teller.animate && !!richtung;
+  /* Wo der Teller gerade steht (Finger losgelassen oder mitten im Hereinrollen) — dort setzt das Abbild an. */
+  let ab = "none";
+  if(bewegt){ try{ ab = getComputedStyle(teller).transform; }catch(x){} }
+  sek.querySelectorAll(".tl-geist").forEach(g => g.remove());
+  if(bewegt){
+    /* Erst messen, dann einsetzen: Maße und Lage ohne Drehung (offset*), die Mitte im Bild aus der Lage plus Fingerweg */
+    const r0 = document.documentElement.dir === "rtl" ? -richtung : richtung;
+    const halb = teller.offsetWidth / 2, lage = { l: teller.offsetLeft, t: teller.offsetTop, w: teller.offsetWidth, h: teller.offsetHeight };
+    let fx = 0; try{ fx = new DOMMatrix(ab).m41; }catch(x){}
+    const rad = d => (d / (halb || 150) * 57.3).toFixed(1);   /* rollt wie ein Rad: Drehung = Weg / Radius */
+    /* Ziel als Verschiebung von der Ruhelage aus: bis die ganze Scheibe hinter dem Bildrand liegt */
+    const mitte = buehne.getBoundingClientRect().left + lage.l + halb;
+    const ziel = r0 > 0 ? -(mitte + halb + 24) : (innerWidth - mitte + halb + 24);
+    const geist = teller.cloneNode(true);
+    geist.classList.add("tl-geist"); geist.setAttribute("aria-hidden", "true");
+    geist.querySelectorAll("[id]").forEach(x => x.removeAttribute("id"));
+    geist.style.left = lage.l + "px"; geist.style.top = lage.t + "px";
+    geist.style.width = lage.w + "px"; geist.style.height = lage.h + "px";
+    geist.style.transform = "";
+    buehne.appendChild(geist);
+    /* Ab der Stelle des Fingers weiter, gleichmäßig wie ein losgelassenes Rad, erst kurz vor dem Rand ausgeblendet. Der Start ist
+       dieselbe Rechnung wie beim Ziehen (keine Matrix: zwischen einer Matrix und einer Drehung nimmt der Browser den kürzesten
+       Weg, ein Teller drehte dann rückwärts). */
+    const aus = geist.animate([
+      { transform: "translateX(" + fx + "px) rotate(" + rad(fx) + "deg) scale(1)", opacity: 1 },
+      { transform: "translateX(" + (fx + (ziel - fx) * .85) + "px) rotate(" + rad(fx + (ziel - fx) * .85) + "deg) scale(.96)", opacity: 1, offset: .85 },
+      { transform: "translateX(" + ziel + "px) rotate(" + rad(ziel) + "deg) scale(.94)", opacity: 0 }
+    ], { duration: 680, easing: "cubic-bezier(.3,.15,.45,1)" });
+    aus.onfinish = aus.oncancel = () => geist.remove();
+  }
   teller.getAnimations().forEach(a => a.cancel());
   teller.style.transform = "";
   teller.innerHTML = tlTellerInnen(e, gruppe, karte);
@@ -14350,15 +14469,18 @@ function tlZeigen(sek, i, richtung){
   korb.dataset.gname = name; korb.innerHTML = korbSteuerungHTML(e);
   const nr = sek.querySelector(".tl-nr"); if(nr) nr.textContent = String(i + 1);
   sek.querySelectorAll(".tl-punkte i").forEach((p, j) => p.classList.toggle("an", j === i));
-  if(ruhigeBewegung() || !teller.animate || !richtung) return;
+  if(!bewegt) return;
   const r = document.documentElement.dir === "rtl" ? -richtung : richtung;
-  teller.animate([{ transform:"translateX(" + (r * 46) + "%) rotate(" + (r * 34) + "deg)", opacity:0 },
-                  { transform:"translateX(0) rotate(0deg)", opacity:1 }],
-                 { duration:380, easing:"cubic-bezier(.16,1,.3,1)" });
+  /* Herein: rollt aus 80 % Abstand (Drehung passend zum Weg), blendet in der ersten Hälfte auf, steht weich. */
+  const halbN = teller.offsetWidth / 2 || 150, wegN = teller.offsetWidth * .8;
+  teller.animate([{ transform:"translateX(" + (r * wegN) + "px) rotate(" + (r * wegN / halbN * 57.3) + "deg) scale(.94)", opacity:0 },
+                  { opacity:1, offset:.45 },
+                  { transform:"translateX(0) rotate(0deg) scale(1)", opacity:1 }],
+                 { duration:720, delay:90, easing:"cubic-bezier(.16,1,.3,1)", fill:"backwards" });
   const info = sek.querySelector(".tl-info");
   info.getAnimations().forEach(a => a.cancel());
-  info.animate([{ transform:"translateY(6px)", opacity:.35 }, { transform:"translateY(0)", opacity:1 }],
-               { duration:260, easing:"cubic-bezier(.16,1,.3,1)" });
+  info.animate([{ transform:"translateY(8px)", opacity:0 }, { transform:"translateY(0)", opacity:1 }],
+               { duration:420, delay:160, easing:"cubic-bezier(.16,1,.3,1)", fill:"backwards" });
 }
 
 /* Premium-Karte: eine Pille „Allergene · n“ aus den hinterlegten Angaben (INHALTSSTOFFE[…].a), nie aus dem Namen
@@ -15466,7 +15588,8 @@ document.addEventListener("pointerdown", e => {
     const jetzt = performance.now();
     spur.push({ x:ev.clientX, t:jetzt });
     while(spur.length > 2 && jetzt - spur[0].t > 80) spur.shift();
-    teller.style.transform = "translateX(" + dx + "px)" + (ruhigeBewegung() ? "" : " rotate(" + (dx / 6).toFixed(1) + "deg)");
+    /* Rollt wie ein Rad: Drehung = Weg / Radius — dieselbe Rechnung wie beim Hinausrollen in tlZeigen (sonst springt das Tempo) */
+    teller.style.transform = "translateX(" + dx + "px)" + (ruhigeBewegung() ? "" : " rotate(" + (dx / (teller.offsetWidth / 2 || 150) * 57.3).toFixed(1) + "deg)");
   };
   const los = () => {
     document.removeEventListener("pointermove", zieh);
@@ -17488,6 +17611,31 @@ document.addEventListener("click", e => {
   tourStarten();
 });
 addEventListener("hashchange", () => setTimeout(() => { tourPilleAbgleichen(); aktionKnopfAbgleichen(); }, 60));
+/* ═══ FLÜSSIGGLAS: Licht und Brechung (13.11.) ═══════════════════
+   Das Licht auf dem schwebenden Glas wandert beim Rollen ein Stück (--glas-x, einmal je Bild, nur eine Variable an <html>);
+   bei reduzierter Bewegung steht es. Echte Brechung nur, wo der Browser ein SVG-Filter im backdrop-filter kann (Chromium):
+   Safari auf iOS ließe die ganze Angabe sonst leer — dort bleibt es beim Glas ohne Verzerrung. */
+(function glasLicht(){
+  let geplant = false;
+  const setzen = () => { geplant = false;
+    const x = 30 + 40 * (.5 + .5 * Math.sin((scrollY || 0) / 420));
+    document.documentElement.style.setProperty("--glas-x", x.toFixed(1) + "%"); };
+  addEventListener("scroll", () => { if(geplant || ruhigeBewegung()) return; geplant = true; requestAnimationFrame(setzen); }, { passive:true });
+  setzen();
+  const chromium = !!window.chrome && /Chrome|Chromium|CriOS/.test(navigator.userAgent) && !/CriOS|FxiOS|EdgiOS/.test(navigator.userAgent);
+  if(!chromium || !window.CSS || !CSS.supports("backdrop-filter", "url(#glasLinse) blur(2px)")) return;
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("aria-hidden", "true"); svg.setAttribute("width", "0"); svg.setAttribute("height", "0");
+  svg.style.cssText = "position:absolute;width:0;height:0;overflow:hidden";
+  /* Weiche, großflächige Verzerrung: niedrige Frequenz, kleiner Ausschlag — wie dickes Glas, nicht wie Wasser */
+  svg.innerHTML = '<filter id="glasLinse" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">' +
+    '<feTurbulence type="fractalNoise" baseFrequency="0.008 0.016" numOctaves="2" seed="11" result="rausch"/>' +
+    '<feGaussianBlur in="rausch" stdDeviation="2" result="weich"/>' +
+    '<feDisplacementMap in="SourceGraphic" in2="weich" scale="22" xChannelSelector="R" yChannelSelector="G"/></filter>';
+  document.body.appendChild(svg);
+  document.documentElement.classList.add("glas-linse");
+})();
 addEventListener("resize", () => { tourPilleAbgleichen(); aktionKnopfAbgleichen(); });
 setTimeout(() => { tourPilleAbgleichen(); aktionKnopfAbgleichen(); }, 900);
 
@@ -20804,6 +20952,23 @@ $("blende").addEventListener("click", detailSchliessen);
    sonst immer „oben“. Eine Markierung, nicht zwei: In „Alle“ trägt der
    Chip der aktuellen Kategorie .an, ganz oben wieder „Alle“. */
 let katZiel = null, katZielBis = 0, katGeplant = false;
+/* Die Leiste bewegt sich nur, wenn sich ihre Lage wirklich ändern muss (14.11., gemeldet: „Die Kategorien-Leiste rollt immer
+   nach rechts zur Seite, wenn man etwas ausgewählt hat — sie soll sich nicht bewegen“). Gemessen: Leiste von Hand an den
+   Anfang gewischt, Gericht geöffnet, „Zur Auswahl“ → die Leiste sprang von 0 auf 707 px. Grund: Schließen des Blatts rollt die
+   Seite, und katSpion() holte bei JEDEM Rollen den markierten Chip zurück ins Bild — auch wenn er gar nicht gewechselt hatte.
+   Jetzt (1) rollt katSpion nur, wenn die markierte Kategorie oder „klebt“ wechselt (katLetzte), und (2) behält eine neu
+   gezeichnete Leiste die Lage der alten (CHIPS_LAGE je Seite, ein Beobachter auf #inhalt — EINE Stelle für jeden Neuaufbau,
+   §4.5). Ein Seitenwechsel beginnt wie bisher vorn. */
+let katLetzte = null;
+const CHIPS_LAGE = {};
+document.addEventListener("scroll", e => { const l = e.target;
+  if(l && l.classList && l.classList.contains("chips") && l.closest("#inhalt")) CHIPS_LAGE[location.hash] = l.scrollLeft; }, { capture:true, passive:true });
+addEventListener("hashchange", () => { for(const k in CHIPS_LAGE) delete CHIPS_LAGE[k]; katLetzte = null; });
+(function chipsLageHalten(){
+  const inh = document.getElementById("inhalt"); if(!inh || typeof MutationObserver !== "function") return;
+  new MutationObserver(() => { const l = inh.querySelector(".chips"), x = CHIPS_LAGE[location.hash];
+    if(l && x > 0 && Math.abs(l.scrollLeft - x) > 1) l.scrollLeft = x; }).observe(inh, { childList:true, subtree:true });
+})();
 function katAbstand(){
   const l = document.querySelector("#inhalt .chips");
   return l ? Math.max(0, l.getBoundingClientRect().bottom) : 0;
@@ -20822,6 +20987,10 @@ function katSpion(){
   katGeplant = false;
   const l = document.querySelector("#inhalt .chips");
   if(!l) return;
+  /* Offenes Gericht-Blatt: die Seite ist festgestellt (body.fest, top negativ) — was jetzt „oben“ liegt, ist nicht die
+     Kategorie, die der Gast sieht. Gemessen (14.11., Choco): das Blatt sprang die Markierung auf „Für die Runde“ und die
+     Leiste um 842 px. Erst nach dem Schließen wird wieder gemessen. */
+  if(document.body.classList.contains("fest")) return;
   /* Klebt die Leiste oben, wird „Zurück“ ihr erstes Element (selbst
      klebend, die Chips gleiten darunter durch), und die schwebende Pille
      tritt zurück — vorher lag sie über dem ersten Chip. */
@@ -20841,6 +21010,10 @@ function katSpion(){
     ziel.classList.add("an");
     ziel.setAttribute("aria-current", "true");
   }
+  /* Gleiche Kategorie, gleiches „klebt“: die Leiste bleibt, wo der Gast sie hingewischt hat. */
+  const stand = (ziel.dataset.g || "") + "|" + klebt;
+  if(stand === katLetzte) return;
+  katLetzte = stand;
   /* Den Chip ins Bild holen, mittig — die Leiste rollt mit. Auch wenn
      er schon markiert war: Klebt die Leiste, rückt „Zurück“ vorn hinein
      und schiebt alle Chips um seine Breite weiter (17.10., gemessen:

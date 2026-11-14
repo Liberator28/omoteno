@@ -30,8 +30,9 @@ const fs = require("fs");
 const path = require("path");
 
 const OBEN = path.resolve(__dirname, "..");
-const HUB = slug => "file://" + path.join(OBEN, "dist", slug, "index.html");
-if (!fs.existsSync(path.join(OBEN, "dist", "chocolamour", "index.html"))) { console.error("dist/ fehlt"); process.exit(1); }
+const DIST = process.env.HUB_DIST || path.join(OBEN, "dist");   /* HUB_DIST=<Kopie von dist/> für Gegenbeweise */
+const HUB = slug => "file://" + path.join(DIST, slug, "index.html");
+if (!fs.existsSync(path.join(DIST, "chocolamour", "index.html"))) { console.error("dist/ fehlt"); process.exit(1); }
 
 let n = 0, f = 0;
 const pruef = (b, t, d) => { n++; if (!b) f++; console.log((b ? "  ok   " : "  FEHL ") + t + (d !== undefined ? "  → " + d : "")); };
@@ -206,6 +207,48 @@ async function haus(browser, slug, breite, opt = {}) {
   }
   for (const b of [360, 390, 430]) {
     try { await haus(browser, "chocolamour", b, { liefer: true }); } catch (e) { pruef(false, "chocolamour " + b + " mit Lieferung lief durch", String(e).slice(0, 200)); }
+  }
+  /* 7 · Die Leiste bleibt, wo der Gast sie hingewischt hat (14.11., gemeldet: „rollt immer nach rechts, wenn man etwas
+     ausgewählt hat“). Erst auf eine Kategorie weit rechts springen (die Leiste rollt dorthin — gewollt), dann die Leiste von
+     Hand an den Anfang wischen und ein Gericht hinzufügen: über „+“, über das Blatt („Zur Auswahl“) und über ein Neuzeichnen
+     der ganzen Seite. In JEDEM Bild 900 ms lang (rAF) steht die Leiste still — gemessen am Element, das gerade da ist. */
+  console.log("\n══ Die Leiste bleibt beim Hinzufügen stehen ══");
+  for (const slug of ["chocolamour", "blend"]) for (const weg of ["plus", "blatt", "neu", "rollen"]) {
+    const { ctx, s, fehler } = await oeffnen(browser, slug, 360);
+    const r = await s.evaluate(async weg => { const w = ms => new Promise(r => setTimeout(r, ms));
+      const gr = [...document.querySelectorAll("#inhalt .chip[data-g]")]; if(gr.length < 8) return { fehlt: "zu wenige Kategorien: " + gr.length };
+      /* die Kategorie mit den meisten Gerichten in der hinteren Hälfte — bei einer kurzen (ein Gericht) wäre schon nach 8 px Rollen
+         die nächste „oben“, und die Leiste dürfte zu Recht wandern */
+      const zahl = c => document.querySelectorAll('#inhalt .gruppe[data-gruppe="' + CSS.escape(c.dataset.g) + '"] [data-merk]').length;
+      /* Ausnahme Blatt: dort gerade die achte, kurze Kategorie — an ihr wurde der Sprung gemessen (Choco: offenes Blatt stellt die
+         Seite fest, „oben“ liegt dann eine andere Kategorie, die Leiste sprang auf sie). */
+      const ziel = weg === "blatt" ? gr[7] : gr.slice(Math.floor(gr.length / 2)).sort((a, b) => zahl(b) - zahl(a))[0];
+      ziel.click(); await w(1300);
+      const l = document.querySelector("#inhalt .chips"), weit = l.scrollLeft;
+      l.scrollLeft = 150; await w(500);
+      const vor = l.scrollLeft;
+      const plus = [...document.querySelectorAll("#inhalt [data-merk]")].find(b => { const q = b.getBoundingClientRect(); return q.top > 180 && q.bottom < innerHeight - 150; });
+      if(!plus) return { fehlt: "kein „+“ im Bild" };
+      const merkVor = Object.keys(merk).length;
+      const gVor = (document.querySelector("#inhalt .chip.an") || {}).dataset;
+      if(weg === "plus") plus.click();
+      /* Neuaufbau an derselben Stelle der Seite: die Leiste wird ein frisches Element (scrollLeft 0), wie bei jedem
+         innerHTML auf #inhalt — zeichne() selbst setzt die Seite nach oben und wechselte damit die Kategorie. */
+      else if(weg === "neu") l.replaceWith(l.cloneNode(true));
+      else if(weg === "rollen") scrollBy(0, 8);
+      else { const k = plus.closest(".gericht") && plus.closest(".gericht").querySelector("[data-detail]"); if(!k) return { fehlt: "kein Detail-Knopf" };
+        k.click(); await w(900); const b = [...document.querySelectorAll(".warenkarte button")].find(x => /Auswahl|hinzu/i.test(x.textContent)); if(!b) return { fehlt: "kein Knopf im Blatt" }; b.click(); }
+      const spur = [];
+      await new Promise(res => { const t0 = performance.now(); const f = () => { const n = document.querySelector("#inhalt .chips"); spur.push(n ? Math.round(n.scrollLeft) : -1); if(performance.now() - t0 < 900) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); });
+      const gNach = (document.querySelector("#inhalt .chip.an") || {}).dataset;
+      return { weit: Math.round(weit), vor: Math.round(vor), werte: [...new Set(spur)], dazu: weg === "neu" || weg === "rollen" ? true : Object.keys(merk).length > merkVor,
+        gleich: !!gVor && !!gNach && gVor.g === gNach.g };
+    }, weg);
+    if (r.fehlt) { pruef(false, slug + " · " + weg + ": Voraussetzung", r.fehlt); await ctx.close(); continue; }
+    pruef(r.weit > 200 && r.vor === 150 && r.dazu && (weg === "neu" || weg === "plus" || r.gleich), slug + " · " + weg + ": Voraussetzung: Leiste war weit rechts, von Hand auf 150 px gewischt" + (weg === "rollen" ? ", Rollen bleibt in derselben Kategorie" : weg === "neu" ? "" : ", Gericht hinzugefügt"), JSON.stringify(r));
+    pruef(r.werte.length === 1 && r.werte[0] === 150, slug + " · " + ({ neu: "Neuzeichnen der Seite", plus: "„+“", blatt: "Blatt „Zur Auswahl“", rollen: "8 px Rollen in derselben Kategorie" })[weg] + ": die Leiste steht in jedem Bild still", r.werte.join(" → "));
+    pruef(!fehler.length, slug + " · " + weg + ": keine Ausnahme", fehler.join(" | ") || "still");
+    await ctx.close();
   }
   console.log("\n══ Tipp auf die Pille, reduzierte Bewegung, RTL ══");
   {

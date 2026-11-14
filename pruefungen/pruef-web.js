@@ -773,6 +773,113 @@ async function ohneNetz(seite){
   pruef(nrLauf === 0, "ohne Bewegung: nichts läuft", nrLauf + " laufend");
   await nrCtx.close();
 
+
+  /* ══ 10 · Fünf Erwartungen (14.11.) ═══════════════════════════════
+     Anlass: Wunsch „die Landingpage kann besser sein“ — mit der Regel „nur eigener Code, eigene Texte“ (CLAUDE.md §0.1).
+     Jede große Zahl stammt aus DIESEM Projekt; die Fundstelle steht unten namentlich (zweite Quelle, §8.1g D). Eine Zahl
+     ohne Eintrag hier ist rot — so kommt keine fremde Statistik unbemerkt auf die Seite. */
+  console.log("\n══ Fünf Erwartungen ══");
+  const OBEN = path.join(__dirname, "..");
+  const lies = d => { try{ return fs.readFileSync(path.join(OBEN, d), "utf8"); }catch(e){ return ""; } };
+  const EW_BELEGE = {
+    "ew-sprache":     { zahl:"11",    wo:"vorlagen/hub.vorlage.html · SPRACHEN ohne Deutsch",
+                        gilt: () => { const m = lies("vorlagen/hub.vorlage.html").match(/const SPRACHEN = \[([\s\S]*?)\];/); return !!m && (m[1].match(/code:"/g) || []).length - 1 === 11; } },
+    "ew-ohneapp":     { zahl:"0",     wo:"erzeuger/erzeuge-hub.js · der Hub ist eine Webseite (index.html)",
+                        gilt: () => /index\.html/.test(lies("erzeuger/erzeuge-hub.js")) },
+    "ew-entscheiden": { zahl:"1",     wo:"CLAUDE.md · pruef-foodroulette-rad: „EIN Tipp in der Speisekarte → … das Rad dreht“",
+                        gilt: () => lies("CLAUDE.md").includes("EIN Tipp in der Speisekarte → Seite wechselt UND das Rad dreht") },
+    "ew-licht":       { zahl:"5",     wo:"vorlagen/hub.vorlage.html · LICHT_STUFEN",
+                        gilt: () => { const m = lies("vorlagen/hub.vorlage.html").match(/const LICHT_STUFEN = \[([^\]]*)\]/); return !!m && m[1].split(",").length === 5; } },
+    "ew-tempo":       { zahl:"0,5 s", wo:"CLAUDE.md · pruef-ladestart: „erste Datenbank-Abfrage … jetzt ~0,5 s“",
+                        gilt: () => /erste Datenbank-Abfrage vorher bei ~3,5 s, jetzt ~0,5 s/.test(lies("CLAUDE.md")) }
+  };
+  for(const [id, b] of Object.entries(EW_BELEGE)) pruef(b.gilt(), "Beleg für „" + b.zahl + "“ (" + id + ") steht im Verzeichnis", b.wo);
+  for(const m of [{w:360,h:780},{w:390,h:844},{w:820,h:1180},{w:1440,h:900}]){
+    const eCtx = await browser.newContext({ viewport:{ width:m.w, height:m.h } });
+    const e = await eCtx.newPage();
+    const efehler = []; e.on("pageerror", x => efehler.push(String(x).slice(0, 120)));
+    await ohneNetz(e);
+    await e.goto(ADRESSE);
+    await e.waitForTimeout(400);
+    const da = await e.evaluate(() => !!document.getElementById("erwartungen"));
+    pruef(da, m.w + "px · Abschnitt „Fünf Erwartungen“ steht da");
+    if(!da){ await eCtx.close(); continue; }
+    /* jede Karte einmal ins Bild — sie werden beim Rollen aufgedeckt */
+    for(let i = 0; i < 5; i++){ await e.evaluate(k => { const c = document.querySelectorAll("#erwartungen .ew-karte")[k]; if(c) c.scrollIntoView({ block:"center" }); }, i); await e.waitForTimeout(260); }
+    await e.waitForTimeout(1100);
+    const st = await e.evaluate(belege => {
+      const sek = document.getElementById("erwartungen"), vw = document.documentElement.clientWidth;
+      const karten = [...sek.querySelectorAll(".ew-karte")], spruenge = [...sek.querySelectorAll("[data-ew-sprung]")];
+      const grundVon = el => { for(let x = el; x; x = x.parentElement){ const c = getComputedStyle(x).backgroundColor; if(!/rgba\(0, 0, 0, 0\)|transparent/.test(c) && !/,\s*0\)$/.test(c)) return c; } return "rgb(255,255,255)"; };
+      const schrift = [];
+      for(const t of sek.querySelectorAll(".marke,h2,.lead,.ew-karte .ew-nr,.ew-karte h3,.ew-wert,.ew-einheit,.ew-satz,.ew-dich,.ew-zeig,.ew-sprung,.ew-weiter"))
+        schrift.push({ farbe:getComputedStyle(t).color, grund:grundVon(t), was:(t.className || t.tagName) + " " + t.textContent.trim().slice(0, 20) });
+      const knoepfe = [...sek.querySelectorAll("button,a")].map(k => { const r = k.getBoundingClientRect(); return { b:Math.round(r.width), h:Math.round(r.height), t:k.textContent.trim().slice(0, 16) }; });
+      return {
+        zahl: karten.length,
+        voll: karten.map(k => ({ id:k.id, bild:!!k.querySelector("svg.ew-bild .ew-zug"), titel:!!(k.querySelector("h3") || {}).textContent, wert:(k.querySelector(".ew-wert") || {}).textContent || "",
+          satz:!!(k.querySelector(".ew-satz") || {}).textContent, dich:!!(k.querySelector(".ew-dich") || {}).textContent,
+          zeig:(k.querySelector("[data-ew-zeig]") || {}).dataset ? k.querySelector("[data-ew-zeig]").dataset.ewZeig : "",
+          ziel: !!(k.querySelector("[data-ew-zeig]") && document.querySelector('#funktionen .fn-dia[data-schritt="' + k.querySelector("[data-ew-zeig]").dataset.ewZeig + '"] [data-zeig]')) })),
+        spruenge: spruenge.map(b => b.dataset.ewSprung),
+        aufgedeckt: karten.every(k => k.classList.contains("da") && +getComputedStyle(k).opacity === 1),
+        ueber: document.documentElement.scrollWidth - vw,
+        rausragt: karten.filter(k => { const r = k.getBoundingClientRect(); return r.left < -0.5 || r.right > vw + 0.5; }).length,
+        schrift, knoepfe
+      };
+    });
+    pruef(st.zahl === 5, m.w + "px · fünf Kapitel", st.zahl);
+    const unvoll = st.voll.filter(k => !(k.bild && k.titel && k.wert && k.satz && k.dich && k.zeig && k.ziel));
+    pruef(!unvoll.length, m.w + "px · jedes Kapitel mit Zeichnung, Titel, Zahl, Erwartung, „Für dich“ und Knopf zu einer echten Stelle im Telefon", JSON.stringify(unvoll).slice(0, 160));
+    const ohneBeleg = st.voll.filter(k => !EW_BELEGE[k.id] || EW_BELEGE[k.id].zahl !== k.wert.trim());
+    pruef(!ohneBeleg.length, m.w + "px · jede Zahl hat ihren Beleg (namentlich in dieser Prüfung)", ohneBeleg.map(k => k.id + "=" + k.wert).join(", "));
+    pruef(JSON.stringify(st.spruenge) === JSON.stringify(st.voll.map(k => k.id)), m.w + "px · die Kapitel-Leiste nennt jedes Kapitel genau einmal, in Reihenfolge", st.spruenge.join(","));
+    pruef(st.aufgedeckt, m.w + "px · alle Karten nach dem Rollen aufgedeckt (§4.7)");
+    pruef(st.ueber <= 0 && !st.rausragt, m.w + "px · nichts läuft seitlich über", st.ueber + " / " + st.rausragt);
+    const schwach = st.schrift.map(x => ({ ...x, v:verh(x.farbe, x.grund) })).filter(x => x.v < 4.5);
+    pruef(!schwach.length, m.w + "px · jede Schrift ≥ 4,5:1 auf ihrem Grund (" + st.schrift.length + ")", schwach.slice(0, 3).map(x => x.was + " " + x.v.toFixed(2)).join(" | "));
+    const klein = st.knoepfe.filter(k => k.h < 44 || k.b < 44);
+    pruef(!klein.length, m.w + "px · jeder Knopf und Link ≥ 44 × 44 px", klein.map(k => k.t + " " + k.b + "×" + k.h).join(", "));
+    /* Sprung über die Leiste: Kapitel 3 */
+    /* Die Seite rollt per CSS weich (scroll-behavior) — die Probe stellt jede eigene Rollbewegung „instant“, sonst
+       misst sie mitten im Gleiten (erster Lauf: drei Breiten rot, die Seite war richtig). */
+    await e.evaluate(() => { const s = document.getElementById("erwartungen"); scrollTo({ top: scrollY + s.getBoundingClientRect().top, behavior:"instant" }); });
+    await e.waitForTimeout(900);
+    await e.evaluate(() => { const b = document.querySelector('[data-ew-sprung="ew-entscheiden"]'), l = b.closest(".ew-leiste");
+      if(l.scrollWidth > l.clientWidth) l.scrollTo({ left: b.offsetLeft - l.offsetLeft - 12, behavior:"instant" });
+      const r = b.getBoundingClientRect(); if(r.top < 60 || r.bottom > innerHeight) scrollTo({ top: scrollY + r.top - innerHeight / 2, behavior:"instant" }); });
+    await e.waitForTimeout(500);
+    const p0 = await e.evaluate(() => { const b = document.querySelector('[data-ew-sprung="ew-entscheiden"]'), r = b.getBoundingClientRect(); return { x:r.left + r.width / 2, y:r.top + r.height / 2 }; });
+    await e.mouse.click(p0.x, p0.y);
+    await e.waitForTimeout(1300);
+    const nachSprung = await e.evaluate(() => { const k = document.getElementById("ew-entscheiden").getBoundingClientRect();
+      return { oben:Math.round(k.top), an:(document.querySelector("[data-ew-sprung][aria-current]") || {}).dataset ? document.querySelector("[data-ew-sprung][aria-current]").dataset.ewSprung : "" }; });
+    pruef(nachSprung.oben >= 0 && nachSprung.oben < m.h * .25 && nachSprung.an === "ew-entscheiden", m.w + "px · Tipp auf „Nicht lange suchen“ rollt zum Kapitel und markiert es", JSON.stringify(nachSprung));
+    /* Markierung folgt dem Rollen: Kapitel 5 an die Linie */
+    await e.evaluate(() => { const k = document.getElementById("ew-tempo"); scrollTo({ top: scrollY + k.getBoundingClientRect().top - Math.max(100, innerHeight * .15), behavior:"instant" }); });
+    await e.waitForTimeout(500);
+    const folgt = await e.evaluate(() => (document.querySelector("[data-ew-sprung][aria-current]") || {}).dataset ? document.querySelector("[data-ew-sprung][aria-current]").dataset.ewSprung : "");
+    pruef(folgt === "ew-tempo", m.w + "px · beim Rollen folgt die Markierung (Kapitel 5)", folgt);
+    /* „Im Telefon ansehen“ geht über „Zeig’s mir“ derselben Stelle */
+    await e.evaluate(() => document.querySelector('#ew-licht [data-ew-zeig]').scrollIntoView({ block:"center", behavior:"instant" }));
+    await e.waitForTimeout(300);
+    await e.click('#ew-licht [data-ew-zeig]');
+    await e.waitForTimeout(1200);
+    const fn = await e.evaluate(() => { const d = document.querySelector('#funktionen .fn-dia.fn-an'); return d ? d.dataset.schritt : ""; });
+    pruef(fn === "licht", m.w + "px · „Im Telefon ansehen“ (Helligkeit) stellt unter Funktionen genau diese Stelle ein", fn);
+    pruef(!efehler.length, m.w + "px · keine Skriptfehler", efehler.join(" | "));
+    await eCtx.close();
+  }
+  {
+    const rCtx = await browser.newContext({ viewport:{width:390,height:844}, reducedMotion:"reduce" });
+    const r = await rCtx.newPage();
+    await ohneNetz(r);
+    await r.goto(ADRESSE);
+    await r.waitForTimeout(500);
+    const voll = await r.evaluate(() => { const k = [...document.querySelectorAll("#erwartungen .ew-karte")]; return k.length === 5 && k.every(x => +getComputedStyle(x).opacity === 1); });
+    pruef(voll, "Fünf Erwartungen · ohne Bewegung: jede Karte sofort ganz da");
+    await rCtx.close();
+  }
   await browser.close();
   console.log("\n" + (fehler ? fehler + " Fehler" : "Alles sauber."));
   process.exit(fehler ? 1 : 0);
