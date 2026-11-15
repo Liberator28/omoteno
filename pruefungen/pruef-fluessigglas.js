@@ -26,6 +26,56 @@ let n = 0, f = 0;
 const pruef = (b, t, d) => { n++; if(!b) f++; console.log((b ? "  ok   " : "  FEHL ") + t + (d !== undefined ? "  → " + d : "")); };
 const GLAS = [["#zurueck", "Zurück"], [".kopfwahl", "Kopfleiste"], [".tl-pfeil", "Teller-Pfeil"], ["#tourPille", "Anleitung"], ["#auswahlbalken", "Auswahl-Leiste"], ["#hauptnav", "Navigation"]];
 
+/* 15.11. (Foto, Stil „Teller“: „der nächste Text soll langsam erscheinen, smooth, visuell beeindruckend dezent statt plump aufploppen“).
+   Gemessen an den laufenden Animationen selbst: der alte Text weicht als Abbild aus, der neue kommt gestaffelt — Name Wort für Wort,
+   dann Beschreibung, Preis, Beläge —, nur transform/opacity, endlich; reduziert sofort da. */
+async function textProbe(br, reduziert){
+  const tag = "Text beim Tellerwechsel" + (reduziert ? " · reduziert" : "");
+  const h = await oeffneHub(br, { haus: "chocolamour", hubstil: { karte: "teller" }, reduziert,
+    zeilen: z => z.map((x, i) => Object.assign({}, x, { kategorie: "Mini-Pancakes", name: ["Bueno Mini Pancakes", "Lotus Mini Pancakes", "Nutella Mini Pancakes"][i % 3],
+      beschreibung: "Knusprige kleine Pfannkuchen mit Haselnüssen." })) }), p = h.p;
+  await p.evaluate(() => { location.hash = "#/speisekarte"; }); await p.waitForTimeout(900);
+  await p.evaluate(() => document.querySelector(".tl").scrollIntoView({ block: "center" })); await p.waitForTimeout(300);
+  const r = await p.evaluate(() => {
+    const sek = document.querySelector(".tl"), alt = sek.querySelector(".tl-n").textContent.trim();
+    sek.querySelector(".tl-vor").click();
+    const sch = sek.querySelector(".tl-schatten");
+    const anim = el => el ? el.getAnimations().map(a => { const tm = a.effect.getComputedTiming(); return { verz: tm.delay, dauer: tm.duration,
+      eig: [...new Set((a.effect.getKeyframes() || []).flatMap(k => Object.keys(k).filter(x => !["offset", "easing", "composite", "computedOffset"].includes(x))))] }; }) : [];
+    const woerter = [...sek.querySelectorAll(".tl-n .tl-wort")];
+    return { alt, neu: sek.querySelector(".tl-n").textContent.trim(),
+      schatten: sch ? { text: (sch.querySelector(".tl-n") || {}).textContent, inert: sch.inert, ziele: sch.querySelectorAll("[data-detail],[data-merk]").length, anim: anim(sch) } : null,
+      woerter: woerter.map(w => ({ w: w.textContent, a: anim(w) })), b: anim(sek.querySelector(".tl-b")), zeile: anim(sek.querySelector(".tl-zeile")) };
+  });
+  if(reduziert){
+    pruef(!r.schatten && r.woerter.every(w => !w.a.length) && !r.b.length && !r.zeile.length && r.neu !== r.alt, tag + ": kein Abbild, keine Bewegung, der neue Text steht sofort", JSON.stringify({ s: !!r.schatten, neu: r.neu }));
+    await h.ctx.close(); return;
+  }
+  pruef(r.neu !== r.alt && r.neu === "Lotus Mini Pancakes", tag + ": Voraussetzung — der Name wechselt", r.alt + " → " + r.neu);
+  pruef(!!r.schatten && r.schatten.text === r.alt && r.schatten.inert && r.schatten.ziele === 0, tag + ": der alte Text bleibt als Abbild (nicht antippbar, ohne Ziele)", JSON.stringify(r.schatten && { text: r.schatten.text, inert: r.schatten.inert, ziele: r.schatten.ziele }));
+  const sa = r.schatten ? r.schatten.anim[0] : null;
+  pruef(!!sa && sa.dauer <= 300 && sa.verz === 0, tag + ": das Abbild weicht sofort und kurz aus (≤ 300 ms)", JSON.stringify(sa));
+  const wv = r.woerter.map(w => w.a[0] ? w.a[0].verz : null);
+  pruef(r.woerter.length === 3 && wv.every((v, i) => v !== null && (i === 0 || v > wv[i - 1])), tag + ": der Name kommt Wort für Wort (wachsende Verzögerung)", JSON.stringify(r.woerter.map(w => w.w + "@" + (w.a[0] ? w.a[0].verz : "–"))));
+  const bv = r.b[0] ? r.b[0].verz : -1, zv = r.zeile[0] ? r.zeile[0].verz : -1;
+  pruef(bv > wv[0] && zv > bv, tag + ": danach Beschreibung, dann Preis", "Name " + wv[0] + " · Beschreibung " + bv + " · Preis " + zv + " ms");
+  const alle = [sa, ...r.woerter.map(w => w.a[0]), r.b[0], r.zeile[0]].filter(Boolean);
+  pruef(alle.every(a => a.eig.every(x => ["transform", "opacity"].includes(x))), tag + ": nur transform und opacity", [...new Set(alle.flatMap(a => a.eig))].join(","));
+  pruef(alle.every(a => a.dauer >= 200 && a.dauer <= 700) && Math.max(...alle.map(a => a.verz + a.dauer)) <= 1300, tag + ": weich, aber endlich (jede ≤ 700 ms, alles nach ≤ 1,3 s fertig)", Math.max(...alle.map(a => a.verz + a.dauer)) + " ms");
+  await p.waitForTimeout(1400);
+  const ende = await p.evaluate(() => { const i = document.querySelector(".tl-info");
+    return { laeuft: i.getAnimations({ subtree: true }).length, schatten: !!i.querySelector(".tl-schatten"),
+      sicht: [...i.querySelectorAll(".tl-wort,.tl-b,.tl-zeile")].every(e => +getComputedStyle(e).opacity === 1 && getComputedStyle(e).transform === "none") }; });
+  pruef(!ende.laeuft && !ende.schatten && ende.sicht, tag + ": danach steht alles ruhig, ganz sichtbar, das Abbild ist weg", JSON.stringify(ende));
+  /* zwei schnelle Wechsel: höchstens EIN Abbild, am Ende der richtige Text */
+  const zwei = await p.evaluate(async () => { const sek = document.querySelector(".tl"); sek.querySelector(".tl-vor").click(); await new Promise(r => setTimeout(r, 60));
+    sek.querySelector(".tl-vor").click(); const n = sek.querySelectorAll(".tl-schatten").length; await new Promise(r => setTimeout(r, 1400));
+    return { n, name: sek.querySelector(".tl-n").textContent.trim(), rest: sek.querySelectorAll(".tl-schatten").length }; });
+  pruef(zwei.n === 1 && zwei.rest === 0 && zwei.name === "Bueno Mini Pancakes", tag + ": zwei schnelle Wechsel — ein Abbild, am Ende der richtige Name", JSON.stringify(zwei));
+  pruef(h.fehler.length === 0, tag + ": keine Skriptfehler", h.fehler.join(" | "));
+  await h.ctx.close();
+}
+
 async function tellerProbe(br, richtung, reduziert){
   const h = await oeffneHub(br, { haus: "chocolamour", hubstil: { karte: "teller" }, reduziert }), p = h.p;
   const c = await h.ctx.newCDPSession(p);
@@ -127,10 +177,15 @@ async function glasProbe(br, transparenz){
     await p.evaluate(() => { const d = document.getElementById("__hinter"); if(d) d.remove(); });
   }
   if(!reduz){
-    const x0 = await p.evaluate(() => document.documentElement.style.getPropertyValue("--glas-x"));
+    /* Das Licht steht am Glas-Element, nie an <html> (15.11.: eine Variable an der Wurzel erbt in jedes Element und kostete beim
+       Rollen ein Vielfaches an Stilberechnung — die Kategorie-Leiste „zitterte“). */
+    const x0 = await p.evaluate(s => getComputedStyle(document.querySelector(s)).getPropertyValue("--glas-x").trim(), "header .kopfwahl");
+    await p.evaluate(() => { window.__wurzel = 0; new MutationObserver(m => window.__wurzel += m.length).observe(document.documentElement, { attributes:true, attributeFilter:["style"] }); });
     await p.evaluate(() => scrollBy(0, 300)); await p.waitForTimeout(300);
-    const x1 = await p.evaluate(() => document.documentElement.style.getPropertyValue("--glas-x"));
-    pruef(!!x0 && !!x1 && x0 !== x1, "das Licht wandert beim Rollen (--glas-x)", x0 + " → " + x1);
+    const x1 = await p.evaluate(s => getComputedStyle(document.querySelector(s)).getPropertyValue("--glas-x").trim(), "header .kopfwahl");
+    pruef(!!x0 && !!x1 && x0 !== x1, "das Licht wandert beim Rollen (--glas-x am Glas)", x0 + " → " + x1);
+    const wurzel = await p.evaluate(() => ({ n: window.__wurzel, x: document.documentElement.style.getPropertyValue("--glas-x") }));
+    pruef(wurzel.n === 0 && !wurzel.x, "beim Rollen wird nichts an <html> geschrieben (kein --glas-x an der Wurzel)", JSON.stringify(wurzel));
     const linse = await p.evaluate(() => document.documentElement.classList.contains("glas-linse"));
     pruef(!linse, "ohne window.chrome (wie Safari) keine Verzerrung angefordert — die Angabe bliebe dort sonst leer", String(linse));
   }
@@ -198,6 +253,8 @@ async function kleinesGlas(br){
   await tellerProbe(br, 1, false);
   await tellerProbe(br, -1, false);
   await tellerProbe(br, 1, true);
+  await textProbe(br, false);
+  await textProbe(br, true);
   await glasProbe(br, "no-preference");
   await glasProbe(br, "reduce");
   await kleinesGlas(br);

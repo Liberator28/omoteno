@@ -1,0 +1,40 @@
+#!/usr/bin/env python3
+"""Gegenbeweise: die Kategorie-Leiste zittert nicht beim Rollen (15.11.; CLAUDE.md §8.1g, §8.1k).
+
+Je eine Ursache auf einer KOPIE von dist/ (Choco und Blend) zurückgestellt; pruef-speisekarte-leiste.js muss an der genannten Probe rot
+werden — und pruef-fluessigglas.js für Z2 an seiner Wurzel-Probe.
+
+    NODE_PATH=/opt/node22/lib/node_modules python3 pruefungen/gegen/leiste-zittert.py
+"""
+import os, shutil, subprocess, sys, tempfile
+OBEN = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+SABOTAGEN = [
+    ("Z1 Beobachter setzt die Lage auch an derselben Leiste", "if(!l || l === bekannt) return;", "if(!l) return;",
+     "pruef-speisekarte-leiste.js", "setzt die Lage derselben Leiste nicht zurück"),
+    ("Z2 Licht wieder an <html>", 'document.querySelectorAll(GLAS_LICHT).forEach(e => { if(e.style.getPropertyValue("--glas-x") !== x) e.style.setProperty("--glas-x", x); });',
+     'document.documentElement.style.setProperty("--glas-x", x);', "pruef-speisekarte-leiste.js", "nichts an <html> geschrieben"),
+    ("Z2 (Glas-Prüfung)", 'document.querySelectorAll(GLAS_LICHT).forEach(e => { if(e.style.getPropertyValue("--glas-x") !== x) e.style.setProperty("--glas-x", x); });',
+     'document.documentElement.style.setProperty("--glas-x", x);', "pruef-fluessigglas.js", "nichts an <html> geschrieben"),
+]
+schlecht = 0
+for name, alt, neu, pruefung, erwartet in SABOTAGEN:
+    tmp = tempfile.mkdtemp(prefix="lz-")
+    try:
+        an = 0
+        for h in ["chocolamour", "blend"]:
+            shutil.copytree(os.path.join(OBEN, "dist", h), os.path.join(tmp, h))
+            p = os.path.join(tmp, h, "index.html"); s = open(p, encoding="utf-8").read(); an += s.count(alt)
+            open(p, "w", encoding="utf-8").write(s.replace(alt, neu))
+        if an != 2: print("  Sabotage kam nicht an:", name, an); schlecht += 1; continue
+        r = subprocess.run(["node", os.path.join(OBEN, "pruefungen", pruefung)], cwd=OBEN, env=dict(os.environ, HUB_DIST=tmp), capture_output=True, text=True, timeout=1800)
+        rot = [z for z in r.stdout.splitlines() if z.strip().startswith("FEHL")]
+        gezielt = [z for z in rot if erwartet in z]
+        if not rot and r.returncode != 0: print("  Prüfung brach ab:", (r.stderr or r.stdout)[-300:])
+        gut = r.returncode != 0 and gezielt
+        if not gut: schlecht += 1
+        print(("ROT  " if gut else "GRÜN ") + name + f" · {len(rot)} rot, gezielt {len(gezielt)}")
+        for z in gezielt[:2]: print("       " + z.strip()[:170])
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+print("\n" + ("Jeder Gegenbeweis gezielt rot." if not schlecht else f"{schlecht} NICHT gezielt rot."))
+sys.exit(1 if schlecht else 0)

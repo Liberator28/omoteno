@@ -2354,7 +2354,12 @@ body[data-kartenstil="buehne"] .gruppe::after{content:"";display:block;width:34p
 [dir="rtl"] .tl-zurueck svg{transform:scaleX(-1)}
 [dir="rtl"] .tl-vor svg{transform:none}
 .tl-pfeil:focus-visible,.tl-name:focus-visible,.tl-mehr:focus-visible{outline:2px solid var(--tinte);outline-offset:3px}
-.tl-info{max-width:430px;margin:10px auto 0;padding:0 6px}
+.tl-info{position:relative;max-width:430px;margin:10px auto 0;padding:0 6px}
+/* Wechsel des Gerichts (15.11., Wunsch: „der nächste Text soll langsam erscheinen, smooth und dezent statt plump aufploppen“):
+   der alte Text weicht als Abbild (.tl-schatten) kurz nach oben aus, der neue kommt Wort für Wort aus einer kleinen Tiefe nach.
+   Nur transform und opacity; .tl-wort ist inline-block, damit sich ein Wort verschieben lässt. */
+.tl-schatten{position:absolute;left:0;right:0;top:0;padding:0 6px;pointer-events:none}
+.tl-wort{display:inline-block}
 .tl-name{display:inline-flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;min-height:44px;
   padding:4px 10px;border:0;background:none;color:var(--tinte);cursor:pointer;
   font:inherit;font-family:var(--schrift-gericht, inherit);font-size:24px;line-height:1.2;text-wrap:balance}
@@ -2811,7 +2816,7 @@ body[data-kartenstil="flink"] .suche input{border-radius:999px}
 #tourWurzel{--tour-karte:var(--flaeche);--tour-schrift:var(--tinte);--tour-leise:var(--tinte-leise);--tour-akzent:var(--rot);
   --tour-akzent-schrift:var(--auf-rot);--tour-linie:var(--linie-stark)}
 .blende{
-  position:fixed;inset:0;z-index:60;background:rgba(26,16,12,.55);
+  position:fixed;inset:0;z-index:60;background:rgba(26,16,12,.55);touch-action:none;
   opacity:0;pointer-events:none;transition:opacity .24s var(--blatt)
 }
 /* Unschärfe nur, solange die Blende wirklich da ist (10.10.): Ein
@@ -2819,10 +2824,12 @@ body[data-kartenstil="flink"] .suche input{border-radius:999px}
    kostet trotzdem bei jedem Bild — vorher stand er immer an. */
 .blende.an{opacity:1;pointer-events:auto;transition-duration:.4s;
   -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
-/* overflow:hidden allein reicht auf iOS NICHT – der Hintergrund scrollt
-   trotzdem. position:fixed hält ihn wirklich still, die Scrollhöhe merkt
-   sich detailOeffnen() und gibt sie beim Schließen zurück. */
-body.fest{position:fixed;left:0;right:0;width:100%;overflow:hidden}
+/* Bildlauf sperren, OHNE die Seite zu bewegen (15.11., iPhone-Foto: „nach der Beschreibung eines Produkts lädt die Seite nochmal
+   komisch, man sieht die Liste nicht mehr ganz“). Vorher stand der body auf position:fixed mit top:−y: Beim Öffnen sprang das
+   Dokument auf Lage 0, beim Schließen per scrollTo zurück — iOS malte danach die ganze Karte Kachel für Kachel neu, leere Flächen
+   inklusive. overflow:hidden an <html> hält den Hintergrund seit iOS 16 still und lässt die Lage, wo sie ist; die Blende nimmt
+   keine Gesten an, das Blatt rollt für sich (overscroll-behavior). */
+html:has(body.fest),body.fest{overflow:hidden;overscroll-behavior:none}
 /* Schließen-Knopf: ohne ihn kommt man mit Tastatur nicht aus dem Dialog */
 .wzu{
   position:absolute;top:12px;right:16px;z-index:2;
@@ -5206,7 +5213,7 @@ body[data-ansicht="unter"] .logo::after{content:"";position:absolute;inset:-2px;
 .sozial-titel{margin:0 0 12px;font-size:14px;font-weight:600;letter-spacing:.02em;color:var(--tinte-leise)}
 .sozial-reihe{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
 .sozial-knopf{display:inline-flex;align-items:center;gap:8px;min-height:44px;max-width:100%;padding:8px 16px 8px 12px;
-  border-radius:999px;background:var(--s-grund);color:var(--s-schrift);text-decoration:none;font-size:15px;line-height:1.2;
+  border-radius:999px;background:var(--s-grund, #141414);color:var(--s-schrift, #FFFFFF);text-decoration:none;font-size:15px;line-height:1.2;
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),0 8px 18px -12px rgba(0,0,0,.55);transition:scale .18s cubic-bezier(.16,1,.3,1)}
 .sozial-knopf:active{scale:.95;transition-duration:.09s}
 .sozial-zeichen{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -14500,7 +14507,7 @@ function tlZeigen(sek, i, richtung){
   /* Wo der Teller gerade steht (Finger losgelassen oder mitten im Hereinrollen) — dort setzt das Abbild an. */
   let ab = "none";
   if(bewegt){ try{ ab = getComputedStyle(teller).transform; }catch(x){} }
-  sek.querySelectorAll(".tl-geist").forEach(g => g.remove());
+  sek.querySelectorAll(".tl-geist, .tl-schatten").forEach(g => g.remove());
   if(bewegt){
     /* Erst messen, dann einsetzen: Maße und Lage ohne Drehung (offset*), die Mitte im Bild aus der Lage plus Fingerweg */
     const r0 = document.documentElement.dir === "rtl" ? -richtung : richtung;
@@ -14527,6 +14534,15 @@ function tlZeigen(sek, i, richtung){
     ], { duration: 680, easing: "cubic-bezier(.3,.15,.45,1)" });
     aus.onfinish = aus.oncancel = () => geist.remove();
   }
+  /* Der alte Text als Abbild über dem neuen — vor dem Tausch kopiert, ohne Ziele und ohne Kennungen, nicht antippbar. */
+  const info = sek.querySelector(".tl-info");
+  let schatten = null;
+  if(bewegt){
+    schatten = document.createElement("div");
+    schatten.className = "tl-schatten"; schatten.setAttribute("aria-hidden", "true"); schatten.inert = true;
+    [...info.children].forEach(k => { if(!k.classList.contains("tl-zaehler") && !k.classList.contains("tl-punkte")) schatten.appendChild(k.cloneNode(true)); });
+    schatten.querySelectorAll("[id],[data-detail],[data-gname],[data-merk],[data-weg]").forEach(x => { ["id", "data-detail", "data-gname", "data-merk", "data-weg"].forEach(a => x.removeAttribute(a)); });
+  }
   teller.getAnimations().forEach(a => a.cancel());
   teller.style.transform = "";
   teller.innerHTML = tlTellerInnen(e, gruppe, karte);
@@ -14548,10 +14564,28 @@ function tlZeigen(sek, i, richtung){
                   { opacity:1, offset:.45 },
                   { transform:"translateX(0) rotate(0deg) scale(1)", opacity:1 }],
                  { duration:720, delay:90, easing:"cubic-bezier(.16,1,.3,1)", fill:"backwards" });
-  const info = sek.querySelector(".tl-info");
-  info.getAnimations().forEach(a => a.cancel());
-  info.animate([{ transform:"translateY(8px)", opacity:0 }, { transform:"translateY(0)", opacity:1 }],
-               { duration:420, delay:160, easing:"cubic-bezier(.16,1,.3,1)", fill:"backwards" });
+  info.getAnimations({ subtree:true }).forEach(a => a.cancel());
+  /* Alt: weicht in 220 ms ein Stück nach oben aus und geht. */
+  info.appendChild(schatten);
+  const weg = schatten.animate([{ transform:"translateY(0)", opacity:1 }, { transform:"translateY(-10px)", opacity:0 }],
+    { duration:220, easing:"cubic-bezier(.4,0,1,1)", fill:"forwards" });
+  weg.onfinish = weg.oncancel = () => schatten.remove();
+  /* Neu: der Name Wort für Wort aus der Tiefe, dann Beschreibung, Preis, Beläge — gestaffelt, weich auslaufend. */
+  const nEl = sek.querySelector(".tl-n"), woerter = nEl.textContent.trim().split(/\s+/).filter(Boolean);
+  const ein = (el, verz, tief, dauer) => el && el.animate([{ transform:"translateY(" + tief + ")", opacity:0 }, { transform:"translateY(0)", opacity:1 }],
+    { duration:dauer, delay:verz, easing:"cubic-bezier(.22,1,.36,1)", fill:"backwards" });
+  let t0 = 140;
+  if(woerter.length > 1 && woerter.length <= 12){
+    nEl.textContent = "";
+    woerter.forEach((w, j) => { if(j) nEl.appendChild(document.createTextNode(" "));
+      const sp = document.createElement("span"); sp.className = "tl-wort"; sp.textContent = w; nEl.appendChild(sp);
+      ein(sp, t0 + j * 55, ".5em", 640); });
+    t0 += (woerter.length - 1) * 55;
+  } else ein(nEl, t0, ".4em", 640);
+  ein(sek.querySelector(".tl-tags"), t0 + 90, "6px", 560);
+  ein(sek.querySelector(".tl-b"), t0 + 130, "8px", 620);
+  ein(sek.querySelector(".tl-zeile"), t0 + 210, "8px", 600);
+  const mehr = sek.querySelector(".tl-mehr"); if(mehr && !mehr.hidden) ein(mehr, t0 + 280, "8px", 600);
 }
 
 /* Premium-Karte: eine Pille „Allergene · n“ aus den hinterlegten Angaben (INHALTSSTOFFE[…].a), nie aus dem Namen
@@ -17699,11 +17733,15 @@ addEventListener("hashchange", () => setTimeout(() => { tourPilleAbgleichen(); a
    Das Licht auf dem schwebenden Glas wandert beim Rollen ein Stück (--glas-x, einmal je Bild, nur eine Variable an <html>);
    bei reduzierter Bewegung steht es. Echte Brechung nur, wo der Browser ein SVG-Filter im backdrop-filter kann (Chromium):
    Safari auf iOS ließe die ganze Angabe sonst leer — dort bleibt es beim Glas ohne Verzerrung. */
+/* Das Licht steht an den Glas-Elementen selbst, nicht an <html> (15.11., „die Kategorieleiste zittert beim Scrollen“): eine Variable
+   an der Wurzel erbt in JEDES Element — gemessen (CPU 4×, fünf Wische) 1,4–1,8 s Stilberechnung statt 0,45–0,7 s, in jedem Bild des
+   Rollens. Neu gezeichnete Gläser bekommen den Wert beim nächsten Bild; bis dahin gilt der Rückfall 30 %. */
+const GLAS_LICHT = ".zurueck,.tl-pfeil,.tour-pille,.hauptnav,.kopfwahl,.auswahlbalken,.stepper,.pp button,.aw-werkzeug .knopf.zweit";
 (function glasLicht(){
   let geplant = false;
   const setzen = () => { geplant = false;
-    const x = 30 + 40 * (.5 + .5 * Math.sin((scrollY || 0) / 420));
-    document.documentElement.style.setProperty("--glas-x", x.toFixed(1) + "%"); };
+    const x = (30 + 40 * (.5 + .5 * Math.sin((scrollY || 0) / 420))).toFixed(1) + "%";
+    document.querySelectorAll(GLAS_LICHT).forEach(e => { if(e.style.getPropertyValue("--glas-x") !== x) e.style.setProperty("--glas-x", x); }); };
   addEventListener("scroll", () => { if(geplant || ruhigeBewegung()) return; geplant = true; requestAnimationFrame(setzen); }, { passive:true });
   setzen();
   const chromium = !!window.chrome && /Chrome|Chromium|CriOS/.test(navigator.userAgent) && !/CriOS|FxiOS|EdgiOS/.test(navigator.userAgent);
@@ -19758,7 +19796,6 @@ function detailOeffnen(name){
   karte.scrollTop = 0;
 
   scrollMerk = window.pageYOffset || document.documentElement.scrollTop || 0;
-  document.body.style.top = (-scrollMerk) + "px";
   document.body.classList.add("fest");
 
   $("blende").classList.add("an");
@@ -19790,8 +19827,8 @@ function detailSchliessen(){
   $("warenkarte").classList.remove("an");
 
   document.body.classList.remove("fest");
-  document.body.style.top = "";
-  window.scrollTo(0, scrollMerk);
+  /* Die Seite stand still (CSS body.fest) — zurückgerollt wird nur, falls sie sich doch bewegt hat (älteres iOS ohne Sperre). */
+  if(Math.abs((window.pageYOffset || document.documentElement.scrollTop || 0) - scrollMerk) > 1) window.scrollTo(0, scrollMerk);
 
   /* Aus dem Warenkorb geöffnet: Im Blatt kann der Gast herausnehmen
      oder Toppings wählen — dann stimmen Zeile und Summe dahinter nicht
@@ -21050,8 +21087,15 @@ document.addEventListener("scroll", e => { const l = e.target;
 addEventListener("hashchange", () => { for(const k in CHIPS_LAGE) delete CHIPS_LAGE[k]; katLetzte = null; });
 (function chipsLageHalten(){
   const inh = document.getElementById("inhalt"); if(!inh || typeof MutationObserver !== "function") return;
-  new MutationObserver(() => { const l = inh.querySelector(".chips"), x = CHIPS_LAGE[location.hash];
-    if(l && x > 0 && Math.abs(l.scrollLeft - x) > 1) l.scrollLeft = x; }).observe(inh, { childList:true, subtree:true });
+  /* NUR eine neu gezeichnete Leiste bekommt die alte Lage (15.11., gemeldet: „die Kategorieleiste zittert beim Scrollen“). Vorher
+     setzte JEDE Änderung unter #inhalt — die bewegten Emojis tauschen laufend Knoten — scrollLeft an DERSELBEN Leiste zurück: auf
+     den Wert des letzten scroll-Ereignisses, mitten in ihr weiches Mitrollen oder den Finger hinein. */
+  let bekannt = null;
+  new MutationObserver(() => { const l = inh.querySelector(".chips");
+    if(!l || l === bekannt) return;
+    bekannt = l;
+    const x = CHIPS_LAGE[location.hash];
+    if(x > 0 && Math.abs(l.scrollLeft - x) > 1) l.scrollLeft = x; }).observe(inh, { childList:true, subtree:true });
 })();
 function katAbstand(){
   const l = document.querySelector("#inhalt .chips");
