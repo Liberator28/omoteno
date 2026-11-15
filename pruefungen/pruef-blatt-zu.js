@@ -95,6 +95,55 @@ const HAEUSER = fs.readdirSync(DIST).filter(d => fs.existsSync(path.join(DIST, d
     pruef(!fehler.length, wo + ": kein Seitenfehler", fehler.join(" | "));
     await ctx.close();
   }
+  /* 15.11. (iPhone-Foto: „nach der Beschreibung eines Produkts lädt die Seite nochmal komisch, man sieht die Liste nicht mehr ganz“):
+     Die Sperre des Bildlaufs bewegte das Dokument — body position:fixed mit top:−y, beim Schließen scrollTo zurück. iOS malte danach
+     die Karte neu. Jetzt steht die Seite still: gleiche Lage in jedem Bild, beim Öffnen und beim Schließen, kein scrollTo, und der
+     Hintergrund rollt unter der Blende trotzdem nicht. */
+  console.log("\n══ Blatt öffnen und schließen bewegt die Seite nicht ══");
+  for(const haus of HAEUSER.filter(h => h === "chocolamour" || h === "blend")){
+    const ctx = await br.newContext({ viewport:{ width:390, height:844 }, deviceScaleFactor:1, hasTouch:true });
+    const p = await ctx.newPage(); const fehler = [];
+    p.on("pageerror", e => fehler.push(String(e).slice(0, 140)));
+    await p.addInitScript(h => { try{ sessionStorage.setItem("omoteno-willkommen", "1"); localStorage.setItem("omoteno-tour-" + h, "1"); }catch(e){} }, haus);
+    await p.route("**/*", r => r.request().url().startsWith("file://") ? r.continue() : r.fulfill({ status:200, contentType:"application/json", body:"[]" }));
+    await p.goto("file://" + path.join(DIST, haus, "index.html") + "#/speisekarte");
+    await p.waitForTimeout(1200);
+    await p.evaluate(() => scrollTo(0, 900)); await p.waitForTimeout(400);
+    const vor = await p.evaluate(() => { window.__st = 0; const st0 = window.scrollTo; window.scrollTo = function(){ window.__st++; return st0.apply(this, arguments); };
+      const b = [...document.querySelectorAll("#inhalt [data-detail]")].find(x => { const q = x.getBoundingClientRect(); return q.top > 250 && q.bottom < 600; });
+      if(!b) return null; b.setAttribute("data-probe", "1"); const g = b.closest(".gericht") || b; g.setAttribute("data-probe-g", "1");
+      window.__spur = []; window.__lauf = true;
+      /* gemessen am Behälter #inhalt: die angetippte Karte selbst drückt sich ein (scale), das ist keine Lage der Seite */
+      const f = () => { const e = document.getElementById("inhalt"); window.__spur.push([scrollY, e ? Math.round(e.getBoundingClientRect().top * 10) / 10 : null]); if(window.__lauf) requestAnimationFrame(f); }; requestAnimationFrame(f);
+      return { y: scrollY, top: g.getBoundingClientRect().top }; });
+    const wo = haus + " · 390";
+    pruef(!!vor && vor.y === 900, wo + ": Voraussetzung — Karte auf 900 px gerollt, ein Gericht im Bild", JSON.stringify(vor));
+    if(!vor){ await ctx.close(); continue; }
+    await p.click('[data-probe="1"]'); await p.waitForTimeout(700);
+    const offen = await p.evaluate(() => ({ y: scrollY, fest: document.body.classList.contains("fest"), pos: getComputedStyle(document.body).position, blatt: getComputedStyle(document.querySelector(".warenkarte")).visibility }));
+    /* Der Hintergrund rollt unter der Blende nicht — mit Rad und mit dem Finger. */
+    /* Gesten auf der BLENDE über dem Blatt — auf dem Blatt selbst rollt das Blatt (overscroll-behavior), das beweist nichts. */
+    const by = await p.evaluate(() => { const t = document.querySelector(".warenkarte").getBoundingClientRect().top; const y = Math.max(6, Math.round(t / 2) - 30);
+      const e = document.elementFromPoint(195, y); return { y, t: Math.round(t), blende: !!e && !!e.closest(".blende") }; });
+    pruef(by.blende && by.t > 60, haus + " · 390: Voraussetzung — über dem Blatt liegt die Blende", JSON.stringify(by));
+    await p.mouse.move(195, by.y); await p.mouse.wheel(0, 400); await p.waitForTimeout(250);
+    const c = await ctx.newCDPSession(p);
+    await c.send("Input.dispatchTouchEvent", { type:"touchStart", touchPoints:[{ x:195, y:by.y }] });
+    for(let i = 1; i <= 5; i++){ await c.send("Input.dispatchTouchEvent", { type:"touchMove", touchPoints:[{ x:195, y:Math.max(2, by.y - i * 8) }] }); await p.waitForTimeout(16); }
+    await c.send("Input.dispatchTouchEvent", { type:"touchEnd", touchPoints:[] }); await p.waitForTimeout(300);
+    const nachGeste = await p.evaluate(() => ({ y: scrollY, offen: document.body.classList.contains("fest") }));
+    if(nachGeste.offen) await p.keyboard.press("Escape");
+    await p.waitForTimeout(700);
+    const r = await p.evaluate(() => { window.__lauf = false; return { y: scrollY, st: window.__st, spur: window.__spur, fest: document.body.classList.contains("fest") }; });
+    const ys = [...new Set(r.spur.map(x => x[0]))], tops = r.spur.map(x => x[1]).filter(x => x !== null);
+    pruef(offen.fest && offen.blatt === "visible" && offen.y === 900 && offen.pos !== "fixed", wo + ": offenes Blatt — die Seite bleibt auf ihrer Lage (body nicht festgesetzt)", JSON.stringify(offen));
+    pruef(nachGeste.y === 900, wo + ": unter der Blende rollt der Hintergrund nicht (Rad, Finger)", JSON.stringify(nachGeste));
+    pruef(!r.fest && r.y === 900 && r.st === 0, wo + ": Schließen — kein Zurückrollen nötig, die Lage ist dieselbe", JSON.stringify({ y: r.y, scrollTo: r.st, fest: r.fest }));
+    pruef(ys.length === 1 && tops.length > 20 && Math.max(...tops) - Math.min(...tops) <= .5, wo + ": in jedem Bild (öffnen, offen, schließen) steht die Karte an derselben Stelle",
+      "Lagen " + ys.join(",") + " · top " + Math.min(...tops) + "–" + Math.max(...tops) + " · " + tops.length + " Bilder");
+    pruef(!fehler.length, wo + ": kein Seitenfehler", fehler.join(" | "));
+    await ctx.close();
+  }
   await br.close();
   console.log("\n" + (f ? f + " Fehler" : "Alles sauber.") + " (" + n + " Proben)");
   process.exit(f ? 1 : 0);

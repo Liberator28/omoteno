@@ -2811,7 +2811,7 @@ body[data-kartenstil="flink"] .suche input{border-radius:999px}
 #tourWurzel{--tour-karte:var(--flaeche);--tour-schrift:var(--tinte);--tour-leise:var(--tinte-leise);--tour-akzent:var(--rot);
   --tour-akzent-schrift:var(--auf-rot);--tour-linie:var(--linie-stark)}
 .blende{
-  position:fixed;inset:0;z-index:60;background:rgba(26,16,12,.55);
+  position:fixed;inset:0;z-index:60;background:rgba(26,16,12,.55);touch-action:none;
   opacity:0;pointer-events:none;transition:opacity .24s var(--blatt)
 }
 /* Unschärfe nur, solange die Blende wirklich da ist (10.10.): Ein
@@ -2819,10 +2819,12 @@ body[data-kartenstil="flink"] .suche input{border-radius:999px}
    kostet trotzdem bei jedem Bild — vorher stand er immer an. */
 .blende.an{opacity:1;pointer-events:auto;transition-duration:.4s;
   -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
-/* overflow:hidden allein reicht auf iOS NICHT – der Hintergrund scrollt
-   trotzdem. position:fixed hält ihn wirklich still, die Scrollhöhe merkt
-   sich detailOeffnen() und gibt sie beim Schließen zurück. */
-body.fest{position:fixed;left:0;right:0;width:100%;overflow:hidden}
+/* Bildlauf sperren, OHNE die Seite zu bewegen (15.11., iPhone-Foto: „nach der Beschreibung eines Produkts lädt die Seite nochmal
+   komisch, man sieht die Liste nicht mehr ganz“). Vorher stand der body auf position:fixed mit top:−y: Beim Öffnen sprang das
+   Dokument auf Lage 0, beim Schließen per scrollTo zurück — iOS malte danach die ganze Karte Kachel für Kachel neu, leere Flächen
+   inklusive. overflow:hidden an <html> hält den Hintergrund seit iOS 16 still und lässt die Lage, wo sie ist; die Blende nimmt
+   keine Gesten an, das Blatt rollt für sich (overscroll-behavior). */
+html:has(body.fest),body.fest{overflow:hidden;overscroll-behavior:none}
 /* Schließen-Knopf: ohne ihn kommt man mit Tastatur nicht aus dem Dialog */
 .wzu{
   position:absolute;top:12px;right:16px;z-index:2;
@@ -19762,7 +19764,6 @@ function detailOeffnen(name){
   karte.scrollTop = 0;
 
   scrollMerk = window.pageYOffset || document.documentElement.scrollTop || 0;
-  document.body.style.top = (-scrollMerk) + "px";
   document.body.classList.add("fest");
 
   $("blende").classList.add("an");
@@ -19794,8 +19795,8 @@ function detailSchliessen(){
   $("warenkarte").classList.remove("an");
 
   document.body.classList.remove("fest");
-  document.body.style.top = "";
-  window.scrollTo(0, scrollMerk);
+  /* Die Seite stand still (CSS body.fest) — zurückgerollt wird nur, falls sie sich doch bewegt hat (älteres iOS ohne Sperre). */
+  if(Math.abs((window.pageYOffset || document.documentElement.scrollTop || 0) - scrollMerk) > 1) window.scrollTo(0, scrollMerk);
 
   /* Aus dem Warenkorb geöffnet: Im Blatt kann der Gast herausnehmen
      oder Toppings wählen — dann stimmen Zeile und Summe dahinter nicht
