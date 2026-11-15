@@ -127,10 +127,15 @@ async function glasProbe(br, transparenz){
     await p.evaluate(() => { const d = document.getElementById("__hinter"); if(d) d.remove(); });
   }
   if(!reduz){
-    const x0 = await p.evaluate(() => document.documentElement.style.getPropertyValue("--glas-x"));
+    /* Das Licht steht am Glas-Element, nie an <html> (15.11.: eine Variable an der Wurzel erbt in jedes Element und kostete beim
+       Rollen ein Vielfaches an Stilberechnung — die Kategorie-Leiste „zitterte“). */
+    const x0 = await p.evaluate(s => getComputedStyle(document.querySelector(s)).getPropertyValue("--glas-x").trim(), "header .kopfwahl");
+    await p.evaluate(() => { window.__wurzel = 0; new MutationObserver(m => window.__wurzel += m.length).observe(document.documentElement, { attributes:true, attributeFilter:["style"] }); });
     await p.evaluate(() => scrollBy(0, 300)); await p.waitForTimeout(300);
-    const x1 = await p.evaluate(() => document.documentElement.style.getPropertyValue("--glas-x"));
-    pruef(!!x0 && !!x1 && x0 !== x1, "das Licht wandert beim Rollen (--glas-x)", x0 + " → " + x1);
+    const x1 = await p.evaluate(s => getComputedStyle(document.querySelector(s)).getPropertyValue("--glas-x").trim(), "header .kopfwahl");
+    pruef(!!x0 && !!x1 && x0 !== x1, "das Licht wandert beim Rollen (--glas-x am Glas)", x0 + " → " + x1);
+    const wurzel = await p.evaluate(() => ({ n: window.__wurzel, x: document.documentElement.style.getPropertyValue("--glas-x") }));
+    pruef(wurzel.n === 0 && !wurzel.x, "beim Rollen wird nichts an <html> geschrieben (kein --glas-x an der Wurzel)", JSON.stringify(wurzel));
     const linse = await p.evaluate(() => document.documentElement.classList.contains("glas-linse"));
     pruef(!linse, "ohne window.chrome (wie Safari) keine Verzerrung angefordert — die Angabe bliebe dort sonst leer", String(linse));
   }

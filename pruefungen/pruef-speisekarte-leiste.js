@@ -250,6 +250,54 @@ async function haus(browser, slug, breite, opt = {}) {
     pruef(!fehler.length, slug + " · " + weg + ": keine Ausnahme", fehler.join(" | ") || "still");
     await ctx.close();
   }
+  console.log("\n══ Die Leiste zittert nicht beim Rollen ══");
+  /* 15.11. (iPhone-Foto, Choco Premium mit Liefer-Schalter: „die Kategorieleiste zittert beim Scrollen“). Zwei Ursachen, je einzeln
+     belegt: (1) ein Beobachter setzte bei JEDER Änderung unter #inhalt scrollLeft an derselben Leiste zurück — die bewegten Emojis
+     ändern laufend Knoten; (2) das Glaslicht schrieb in jedem Bild eine Variable an <html>, die in jedes Element erbt. */
+  for (const slug of ["chocolamour", "blend"]) for (const breite of [360, 390]) {
+    const { ctx, s, fehler } = await oeffnen(browser, slug, breite, { liefer: true });
+    const wo = slug + " · " + breite;
+    await s.evaluate(() => { window.__sl = 0;
+      const d = Object.getOwnPropertyDescriptor(Element.prototype, "scrollLeft");
+      Object.defineProperty(Element.prototype, "scrollLeft", { get(){ return d.get.call(this); },
+        set(v){ if(this.classList && this.classList.contains("chips")) window.__sl++; d.set.call(this, v); }, configurable: true }); });
+    /* (1) Mechanismus: an DERSELBEN Leiste ändert eine fremde DOM-Änderung nichts — auch wenn die gemerkte Lage eine andere ist. */
+    const m = await s.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms));
+      const l = document.querySelector("#inhalt .chips"); l.scrollLeft = 60; await w(200);
+      const vor = l.scrollLeft; CHIPS_LAGE[location.hash] = vor + 120; window.__sl = 0;
+      const g = document.querySelector("#inhalt .gericht"); g.appendChild(document.createElement("span")); await w(120);
+      document.querySelector("#inhalt").appendChild(document.createElement("i")); await w(120);
+      return { vor: Math.round(vor), nach: Math.round(l.scrollLeft), gesetzt: window.__sl, gleich: document.querySelector("#inhalt .chips") === l }; });
+    pruef(m.vor > 0 && m.gleich && m.nach === m.vor && m.gesetzt === 0, wo + ": eine Änderung unter #inhalt setzt die Lage derselben Leiste nicht zurück", JSON.stringify(m));
+    /* (2) Finger mit Schwung, durch mehrere Kategorien. */
+    await s.evaluate(() => { scrollTo(0, 0); const l = document.querySelector("#inhalt .chips"); l.scrollLeft = 0; });
+    await s.waitForTimeout(300);
+    await s.evaluate(() => { const l = document.querySelector("#inhalt .chips"); scrollTo(0, scrollY + l.getBoundingClientRect().top + 400); });
+    await s.waitForTimeout(800);
+    await s.evaluate(() => { window.__sl = 0; window.__wurzel = 0; window.__spur = []; window.__lauf = true;
+      new MutationObserver(m => window.__wurzel += m.length).observe(document.documentElement, { attributes: true, attributeFilter: ["style"] });
+      const f = () => { const l = document.querySelector("#inhalt .chips"); window.__spur.push([scrollY, l.getBoundingClientRect().top, l.scrollLeft, parseFloat(getComputedStyle(l).top) || 0]);
+        if(window.__lauf) requestAnimationFrame(f); }; requestAnimationFrame(f); });
+    const c = await ctx.newCDPSession(s);
+    for (let k = 0; k < 4; k++) {
+      await c.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: 180, y: 660 }] });
+      for (let i = 1; i <= 6; i++) { await c.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: 180, y: 660 - i * 60 }] }); await s.waitForTimeout(8); }
+      await c.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      await s.waitForTimeout(900);
+    }
+    const r = await s.evaluate(() => { window.__lauf = false; return { spur: window.__spur, sl: window.__sl, wurzel: window.__wurzel }; });
+    const weg = r.spur[r.spur.length - 1][0] - r.spur[0][0];
+    const klebt = r.spur.filter(x => Math.abs(x[1] - x[3]) < 2);
+    const tops = klebt.map(x => x[1]);
+    let rueck = 0; const sl = r.spur.map(x => Math.round(x[2]));
+    for (let i = 2; i < sl.length; i++) { const a = sl[i - 1] - sl[i - 2], b = sl[i] - sl[i - 1]; if (a * b < 0) rueck++; }
+    pruef(weg > 600 && klebt.length > r.spur.length * .8, wo + ": Voraussetzung — die Geste rollt die Seite, die Leiste klebt", "Weg " + Math.round(weg) + " px, klebt in " + klebt.length + "/" + r.spur.length + " Bildern");
+    pruef(tops.length && Math.max(...tops) - Math.min(...tops) <= .5, wo + ": die klebende Leiste steht in jedem Bild an derselben Höhe", tops.length ? Math.min(...tops) + "–" + Math.max(...tops) : "—");
+    pruef(rueck === 0 && r.sl === 0, wo + ": die Leiste rollt seitlich nur vorwärts zum neuen Chip, nichts setzt sie von außen zurück", "Richtungswechsel " + rueck + ", gesetzt " + r.sl + ", Lagen " + [...new Set(sl)].length);
+    pruef(r.wurzel === 0, wo + ": beim Rollen wird nichts an <html> geschrieben", String(r.wurzel));
+    pruef(!fehler.length, wo + ": keine Ausnahme", fehler.join(" | ") || "still");
+    await ctx.close();
+  }
   console.log("\n══ Tipp auf die Pille, reduzierte Bewegung, RTL ══");
   {
     const { ctx, s, fehler } = await oeffnen(browser, "chocolamour", 390);

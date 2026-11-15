@@ -11,7 +11,7 @@ OBEN = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 SABOTAGEN = [
     ("L1 katSpion rollt bei jedem Rollen der Seite (keine Prüfung auf Wechsel)", "  if(stand === katLetzte) return;\n", "", "8 px Rollen in derselben Kategorie"),
     ("L2 katSpion misst auch bei offenem Gericht-Blatt", '  if(document.body.classList.contains("fest")) return;\n', "", "Blatt „Zur Auswahl“"),
-    ("L3 neu gezeichnete Leiste beginnt wieder vorn", "if(l && x > 0 && Math.abs(l.scrollLeft - x) > 1) l.scrollLeft = x;", "", "Neuzeichnen der Seite"),
+    ("L3 neu gezeichnete Leiste beginnt wieder vorn", "if(x > 0 && Math.abs(l.scrollLeft - x) > 1) l.scrollLeft = x;", "", "Neuzeichnen der Seite"),
 ]
 schlecht = 0
 for name, alt, neu, erwartet in SABOTAGEN:
