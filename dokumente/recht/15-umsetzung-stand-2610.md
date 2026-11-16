@@ -13,7 +13,7 @@
 
 | Befund | Was geschah | Prüfung |
 |---|---|---|
-| **R1** AGB/AVV | `seiten/agb.html`, `seiten/avv.html`; Fußzeilen auf Landingpage, Konto, Start; Auslieferung in `erzeuger/bauen.js`, `auslieferung/_redirects`; im Konto die Vertragstafel mit zwei Häkchen (Zeitpunkt + Fassung) — **aus**, solange `VERTRAEGE_AN` nicht gesetzt ist; Speicherung nur über `vertrag_akzeptieren` (`datenbank/migration-vertraege.sql`, Entwurf) | `pruef-rechtspflichten.js`, `pruef-vertraege-lokal.sh` (lokales Postgres 16) |
+| **R1** AGB/AVV | `seiten/agb.html`, `seiten/avv.html`; Fußzeilen auf Landingpage, Konto, Start; Auslieferung in `erzeuger/bauen.js`, `auslieferung/_redirects`; im Konto die Vertragstafel mit zwei Häkchen (Zeitpunkt + Fassung) — **aus**, solange `VERTRAEGE_AN` nicht gesetzt ist; Speicherung nur über `vertrag_annehmen` (`datenbank/migration-vertraege.sql`, Entwurf) | `pruef-rechtspflichten.js`, `pruef-vertraege-lokal.sh` (lokales Postgres 16) |
 | **R2** Impressumsangaben | `erzeuge-hub.js --streng` bricht bei fehlenden Angaben **im Prüflauf** ab; der Netlify-Bau (`bauen.js`) bleibt bewusst nicht streng, sonst gingen bei einer Lücke alle Hubs offline | `pruef-rechtspflichten.js` |
 | **R3** Preisangaben | Variante A: Der Hub zeigt nur den Aktionspreis mit dem Wort „Aktion“; kein Streichpreis, kein „−x %“ (Karte, Detailblatt, Aktions-Knopf). Der Wirt sieht den Rabatt weiter im Board | `pruef-runner.js`, `pruef-rabatt-gericht.js`, `pruef-sofort.js` |
 | **R4** Allergene | „Angaben ohne Gewähr“ ersetzt durch den Hinweis, vor der Bestellung beim Serviceteam nachzufragen; Angaben stammen vom Betrieb; elf Sprachen | `pruef-rechtspflichten.js`, `pruef-uebersetzung.js` |

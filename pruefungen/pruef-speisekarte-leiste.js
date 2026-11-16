@@ -52,7 +52,7 @@ async function oeffnen(browser, slug, breite, opt = {}) {
   s.on("pageerror", e => fehler.push(String(e).slice(0, 160)));
   await s.route("**/*", r => r.request().url().startsWith("file://") ? r.continue()
     : r.fulfill({ status: 200, contentType: "application/json", body: "[]" }));
-  await s.goto(HUB(slug) + "#/speisekarte");
+  await s.goto(HUB(slug) + (opt.frage || "") + "#/speisekarte");
   await s.waitForTimeout(1200);
   if (opt.sprache) { await s.evaluate(sp => { spracheSetzen(sp); zeichne(); }, opt.sprache); await s.waitForTimeout(500); }
   /* Mit Lieferung steht der Liefer-Schalter in der Zentrale oben rechts,
@@ -296,6 +296,64 @@ async function haus(browser, slug, breite, opt = {}) {
     pruef(rueck === 0 && r.sl === 0, wo + ": die Leiste rollt seitlich nur vorwärts zum neuen Chip, nichts setzt sie von außen zurück", "Richtungswechsel " + rueck + ", gesetzt " + r.sl + ", Lagen " + [...new Set(sl)].length);
     pruef(r.wurzel === 0, wo + ": beim Rollen wird nichts an <html> geschrieben", String(r.wurzel));
     pruef(!fehler.length, wo + ": keine Ausnahme", fehler.join(" | ") || "still");
+    await ctx.close();
+  }
+  console.log("\n══ Kein Flattern an der Klebekante, kein Glas auf dem Telefon, kein Messen je Bild ══");
+  /* 16.11. (zweite Meldung: „vibriert bzw. wackelt immer noch“). Drei Schichten: (1) „klebt“ mit Spiel — ein Pixel Flattern an der
+     Kante schaltet nichts um; (2) auf dem Telefon (html.glas-ruhig, hier über ?glas=aus) trägt nichts Klebendes ein backdrop-filter;
+     (3) beim Rollen misst katSpion nur die Leiste, nicht jede Kategorie. */
+  for (const slug of ["chocolamour", "blend"]) for (const lf of [false, true]) {
+    const { ctx, s, fehler } = await oeffnen(browser, slug, 390, { liefer: lf });
+    const wo = slug + (lf ? " · mit Liefer-Schalter" : "");
+    const k = await s.evaluate(async () => { const bild = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const l = document.querySelector("#inhalt .chips"); const oben = parseFloat(getComputedStyle(l).top) || 0;
+      scrollTo(0, 0); await bild();
+      const kante = Math.round(l.getBoundingClientRect().top + scrollY - oben);   /* scrollY, ab dem die Leiste klebt */
+      let wechsel = 0, breiten = new Set(), letzt = null;
+      const lies = () => { const an = l.classList.contains("chips-neben"); if(letzt !== null && an !== letzt) wechsel++; letzt = an; breiten.add(Math.round(l.getBoundingClientRect().width)); };
+      scrollTo(0, kante + 40); await bild(); lies();
+      const klebtOben = l.classList.contains("chips-neben");
+      /* 40 Bilder: die Lage pendelt um die Kante, 1 bis 3 px darunter und darüber */
+      for(let i = 0; i < 40; i++){ scrollTo(0, kante + [1, -2, 2, -3, 0, -1][i % 6]); await bild(); lies(); }
+      const amRand = l.classList.contains("chips-neben");
+      scrollTo(0, kante - 30); await bild(); await bild();
+      const weg = l.classList.contains("chips-neben");
+      return { kante, klebtOben, wechsel, breiten: [...breiten], amRand, weg }; });
+    pruef(k.kante > 20 && k.klebtOben, wo + ": Voraussetzung — hinter der Kante klebt die Leiste", JSON.stringify(k));
+    pruef(k.wechsel === 0 && k.amRand, wo + ": pendelt die Lage 1–3 px um die Klebekante, schaltet „klebt“ kein einziges Mal um", "Wechsel " + k.wechsel);
+    pruef(k.breiten.length === 1, wo + ": die Leiste behält dabei in jedem Bild ihre Breite", k.breiten.join("/"));
+    pruef(!k.weg, wo + ": 30 px vor der Kante klebt sie nicht mehr (das Spiel hält nichts fest)", String(k.weg));
+    /* (3) Messen je Bild */
+    const z = await s.evaluate(async () => { const bild = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const l = document.querySelector("#inhalt .chips");
+      /* Erst einmal ganz durchrollen: Die eingebauten Beispielfotos liegen lokal nicht vor, ihr Fehlschlag nimmt das Bildfeld weg und
+         ändert die Zeilenhöhe — das wäre ein berechtigtes Neuvermessen und hat mit dem Rollen selbst nichts zu tun (§8.1g). */
+      for(let y = 0; y < document.documentElement.scrollHeight; y += 500){ scrollTo(0, y); await bild(); }
+      await new Promise(r => setTimeout(r, 500));
+      scrollTo(0, 0); await bild();
+      scrollTo(0, l.getBoundingClientRect().top + scrollY + 300); await bild(); await bild(); await new Promise(r => setTimeout(r, 300));
+      let n = 0, stil = 0; const alt = Element.prototype.getBoundingClientRect, gcs = window.getComputedStyle;
+      Element.prototype.getBoundingClientRect = function(){ if(this.closest && this.closest("#inhalt") && !this.classList.contains("chips")) n++; return alt.call(this); };
+      window.getComputedStyle = function(e, p){ if(e && e.classList && e.classList.contains("chips")) stil++; return gcs.call(window, e, p); };
+      const y0 = scrollY;
+      for(let i = 1; i <= 60; i++){ scrollTo(0, y0 + i * 14); await bild(); }
+      Element.prototype.getBoundingClientRect = alt; window.getComputedStyle = gcs;
+      return { n, stil, weg: Math.round(scrollY - y0), an: [...l.querySelectorAll(".chip.an")].map(c => c.dataset.g) }; });
+    pruef(z.weg > 700 && z.an.length === 1 && z.an[0] !== "Alle", wo + ": Voraussetzung — 60 Bilder gerollt, die Markierung ist mitgegangen", JSON.stringify(z));
+    pruef(z.n === 0 && z.stil === 0, wo + ": beim Rollen wird keine Kategorie vermessen und kein Stil der Leiste gelesen", "Maße " + z.n + ", Stil " + z.stil);
+    pruef(!fehler.length, wo + ": keine Ausnahme", fehler.join(" | ") || "still");
+    await ctx.close();
+  }
+  for (const slug of ["chocolamour", "blend"]) for (const frage of ["?glas=aus", "", "?glas=an"]) {
+    const { ctx, s } = await oeffnen(browser, slug, 390, { frage });
+    await s.evaluate(() => { const l = document.querySelector("#inhalt .chips"); scrollTo(0, l.getBoundingClientRect().top + scrollY + 200); });
+    await s.waitForTimeout(400);
+    const g = await s.evaluate(() => { const f = e => { const c = getComputedStyle(e); return (c.backdropFilter || c.webkitBackdropFilter || "none"); };
+      const kleb = [...document.querySelectorAll("#inhalt *, #zurueck")].filter(e => getComputedStyle(e).position === "sticky" && e.getClientRects().length);
+      return { ruhig: document.documentElement.classList.contains("glas-ruhig"), n: kleb.length, mitGlas: kleb.filter(e => f(e) !== "none").map(e => String(e.className).split(" ")[0]),
+        chips: f(document.querySelector("#inhalt .chips")) }; });
+    if (frage === "?glas=aus") pruef(g.ruhig && g.n >= 2 && g.mitGlas.length === 0, slug + " · Telefon-Fassung (?glas=aus): nichts Klebendes trägt ein backdrop-filter", JSON.stringify(g));
+    else pruef(!g.ruhig && g.chips !== "none", slug + " · " + (frage || "ohne Angabe (Chromium)") + ": das Glas bleibt", JSON.stringify(g));
     await ctx.close();
   }
   console.log("\n══ Tipp auf die Pille, reduzierte Bewegung, RTL ══");

@@ -150,12 +150,14 @@ async function lauf(browser, layout, opt){
     /* Geladen heißt: das <img> im Gericht hat Pixel. (Anfragen zu zählen mischt die Auswahl-Leiste und die Kopfkarte hinein,
        die dasselbe Foto zeigen.) */
     const geladen = async layout => { const h = await lauf(browser, layout, { hash: "#/speisekarte" }); await h.p.waitForTimeout(900);
-      const n = await h.p.evaluate(() => [...document.querySelectorAll(".gericht .gbild img")].filter(i => i.complete && i.naturalWidth > 0).length);
+      /* Seit 16.11. holt der Ladeschirm die Fotos ALLER Seiten vor (auch die der Foodroulette, die dieselben Adressen zeigt) — „geladen“
+         sagt also nichts mehr über die Speisekarte. Gemessen wird, was zählt: was der Gast in den Gerichten SIEHT (Bild belegt Fläche). */
+      const n = await h.p.evaluate(() => [...document.querySelectorAll(".gericht .gbild img")].filter(i => i.complete && i.naturalWidth > 0 && i.getBoundingClientRect().width > 0).length);
       const alle = await h.p.evaluate(() => document.querySelectorAll(".gericht .gbild img").length);
       const k = await karteMasse(h.p); await h.ctx.close(); return { n, alle, k }; };
     const mit = await geladen({ produktbild: "links" }), ohne = await geladen({ produktbild: "aus" });
     pruef("produktbild aus: Bild nicht angezeigt, Karte niedriger, Text füllt die Breite", ohne.k.gbildAnzeige === "none" && ohne.k.g.h < mit.k.g.h && ohne.k.gtext.w > mit.k.gtext.w + 60, JSON.stringify([ohne.k.gbildAnzeige, ohne.k.g.h, mit.k.g.h, ohne.k.gtext.w, mit.k.gtext.w]));
-    pruef("produktbild aus: die Fotos in den Gerichten werden nicht geladen (mit Bild: geladen)", mit.alle >= 2 && mit.n >= 2 && ohne.n === 0, [mit.n + "/" + mit.alle, ohne.n + "/" + ohne.alle]);
+    pruef("produktbild aus: kein Foto belegt Fläche in den Gerichten (mit Bild: sichtbar geladen)", mit.alle >= 2 && mit.n >= 2 && ohne.n === 0, [mit.n + "/" + mit.alle, ohne.n + "/" + ohne.alle]);
   }
   {
     const h = await lauf(browser, { chips: "aus" });

@@ -105,7 +105,7 @@ console.log("── Hubs erzeugen ──");
 try{
   const raus = execFileSync(process.execPath,
     [path.join(HIER, "erzeuge-hub.js"), "--alle"], { encoding:"utf8" });
-  process.stdout.write(raus.split("\n").filter(z => z.trim()).slice(-3).join("\n") + "\n");
+  process.stdout.write(raus.split("\n").filter(z => z.trim()).join("\n") + "\n");   /* das ganze Protokoll (16.11.): slice(-3) verschluckte Hinweise der Häuser davor */
 }catch(e){
   /* Ein fehlgeschlagener Erzeuger darf NICHT zu einer halb
      gefüllten Auslieferung führen. Lieber bricht der Bau ab und

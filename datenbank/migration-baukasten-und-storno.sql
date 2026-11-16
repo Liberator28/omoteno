@@ -1,5 +1,5 @@
 -- ═══════════════════════════════════════════════════════════════════
---  NOCH NICHT ANGEWENDET · Zwei Dinge, ein Einspielen
+--  NOCH NICHT ANGEWENDET (VERALTETER VERMERK: laut dokumente/omni/OMOTENO_IST_BERICHT.md §3, Stand 31.10., sind Storno, Restzeit und Lieferung LIVE — vor dem Einspielen mit pruefungen/…/datenbank/pruef-bestand.sql nachsehen; nicht blind einspielen) · Zwei Dinge, ein Einspielen
 --
 --  Im SQL-Editor von Supabase ausführen. Die Proben am Dateiende
 --  gehören dazu: Eine Migration, die „success" meldet, sagt NICHTS

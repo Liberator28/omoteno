@@ -407,7 +407,7 @@ erfindet keinen Startzeitpunkt.
 
 ---
 
-## 5c · Google-Anmeldung einschalten
+## 5c · Google-Anmeldung einschalten — ENTFALLEN (10.11.: die Google-Anmeldung ist aus allen Seiten ausgebaut; dieser Abschnitt gilt nur noch als Geschichte)
 
 > **Korrektur zu einem früheren Satz an dieser Stelle.** Hier stand,
 > die Seite „übersetzt beide möglichen Absagen in Klartext". Das war

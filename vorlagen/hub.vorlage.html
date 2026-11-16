@@ -2029,6 +2029,11 @@ html.textwahl body :is(h1,h2,h3,p,span,b,i,strong,a,button,label):hover{outline:
 @media (prefers-reduced-transparency:reduce){
   .chips{background:var(--grund);-webkit-backdrop-filter:none;backdrop-filter:none}
 }
+/* KLEBEND OHNE GLAS AUF DEM TELEFON (16.11., zweite Meldung „die Leiste zittert immer noch“): WebKit malt eine klebende Fläche mit
+   backdrop-filter beim Rollen ein Bild zu spät neu — sie „vibriert“ gegen den Inhalt. html.glas-ruhig (im Kopf gesetzt: Touch-WebKit
+   oder ?glas=aus; ?glas=an erzwingt das Glas zum Vergleichen) nimmt das Glas von allem, was klebt, und gibt ihm eine eigene Ebene. */
+html.glas-ruhig .chips{background:color-mix(in srgb, var(--grund) 97%, transparent);-webkit-backdrop-filter:none;backdrop-filter:none;transform:translateZ(0)}
+html.glas-ruhig .zurueck{background:color-mix(in srgb, var(--flaeche) 96%, transparent);-webkit-backdrop-filter:none;backdrop-filter:none}
 .chips::-webkit-scrollbar{display:none}
 /* Klebt die Leiste oben, steht sie neben „Zurück“ (katSpion setzt die
    Klasse und misst die Pille) — eine Zeile, nichts verdeckt. */
@@ -4901,9 +4906,41 @@ body[data-startstil="premium"] .sz.sz-p.sz-breit .sz-unter{max-width:52%}
 /* Die Kunst: hinter der Schrift, unten rechts, beschnitten durch die Karte. Fängt keinen Tipp. */
 .sz-kunst{position:absolute;inset-inline-end:0;bottom:0;z-index:1;pointer-events:none;display:block}
 .sz-kunst svg.sg{display:block;width:100%;height:auto}
-.sz-k-box{width:46%;max-width:128px;inset-inline-end:-2px;bottom:-6px}
-.sz-k-glocke{width:48%;max-width:132px;inset-inline-end:-4px;bottom:-6px}
-.sz-k-teller{width:50%;max-width:120px;inset-inline-end:-14px;bottom:-8px}
+.sz-k-box,.sz-k-glocke,.sz-k-teller,.sz-k-herz{width:38%;max-width:116px;inset-inline-end:0;bottom:6px}
+.sz-k-herz{width:32%;max-width:100px;inset-inline-end:6px}
+/* Schnellzugriff-Kunst (16.11.): EINE Familie aus Rad, Glocke, Gedeck, Herz. Metall und Akzent aus dem HAUS (Band, Bandschrift, Gold, Rot),
+   nie feste Farben — auf jedem Band stimmig (§5.1/§5.2b). Alles nur transform/opacity; höchstens sechs laufende Animationen auf der Seite. */
+.sgq-art{--sgq-1:color-mix(in srgb, var(--band-text) 86%, var(--gold));--sgq-2:color-mix(in srgb, var(--band-text) 54%, var(--gold));
+  --sgq-3:color-mix(in srgb, var(--band-text) 24%, var(--band));--sgq-4:color-mix(in srgb, var(--band-text) 7%, var(--band));
+  --sgq-akzent:color-mix(in srgb, var(--rot) 76%, var(--band-text));--sgq-h1:color-mix(in srgb, var(--rot) 55%, #fff);--sgq-h2:color-mix(in srgb, var(--rot) 82%, #000)}
+.sgq-art::before{content:"";position:absolute;z-index:-1;inset:-10% -12% -4% -14%;border-radius:50%;
+  background:radial-gradient(closest-side, color-mix(in srgb, var(--sgq-akzent) 30%, transparent), transparent)}
+.sgq-f1{fill:var(--sgq-1)}.sgq-f3{fill:var(--sgq-3)}.sgq-f4{fill:var(--sgq-4)}.sgq-fa{fill:var(--sgq-akzent)}
+.sgq-s1{stroke:var(--sgq-1)}.sgq-s2{stroke:var(--sgq-2)}.sgq-sa{stroke:var(--sgq-akzent)}
+.sgq-hl{stroke:#fff;stroke-opacity:.55}
+.sgq-fuge{stroke:var(--sgq-2);stroke-opacity:.4;stroke-width:.8}
+.sgq-zeiger{stroke:var(--sgq-1);stroke-width:1;stroke-linejoin:round}
+.sgq-dreh,.sgq-druck{transform-box:fill-box;transform-origin:50% 50%}
+.sgq-dreh{animation:sgqDreh 48s linear infinite}
+.sgq-druck{transition:transform .45s cubic-bezier(.16,1,.3,1)}
+.sz-p:active .sgq-druck{transform:rotate(45deg)}
+.sgq-glanz{opacity:0;animation:sgqGlanz 7s ease-in-out infinite}
+.sgq-wippe{transform-box:fill-box;transform-origin:50% 100%;animation:sgqWippe 6.4s ease-in-out infinite}
+.sgq-welle{opacity:0;animation:sgqWelle 6.4s ease-in-out infinite}
+.sgq-knopf{transition:transform .2s ease-out}
+.sz-p:active .sgq-knopf{transform:translateY(3px);transition-duration:.1s}
+.sgq-dampf{animation:sgqDampf 5.2s ease-in-out infinite}
+.sgq-puls{transform-box:fill-box;transform-origin:50% 60%;animation:sgqPuls 3.6s ease-in-out infinite}
+.sgq-ein{animation:sgqEin .7s cubic-bezier(.16,1,.3,1) var(--sgq-v,0ms) both}
+@keyframes sgqDreh{to{transform:rotate(360deg)}}
+@keyframes sgqGlanz{0%{transform:translateX(0);opacity:0}8%{opacity:1}30%{transform:translateX(190px);opacity:1}38%,100%{transform:translateX(190px);opacity:0}}
+@keyframes sgqWippe{0%,22%,100%{transform:rotate(0)}6%{transform:rotate(-2.2deg)}11%{transform:rotate(2deg)}16%{transform:rotate(-1.2deg)}}
+@keyframes sgqWelle{0%,4%{opacity:0}9%{opacity:.85}22%,100%{opacity:0}}
+@keyframes sgqDampf{0%{transform:translateY(8px);opacity:0}30%{opacity:.6}100%{transform:translateY(-8px);opacity:0}}
+@keyframes sgqPuls{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+@keyframes sgqEin{from{opacity:0;transform:translateY(12px) scale(.94)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.sgq-dreh,.sgq-glanz,.sgq-wippe,.sgq-welle,.sgq-dampf,.sgq-puls,.sgq-ein{animation:none}
+  .sgq-glanz{display:none}.sgq-welle{opacity:.5}.sgq-dampf{opacity:.45}.sgq-druck,.sgq-knopf{transition:none}}
 .sz-k-karte{width:42%;aspect-ratio:1;inset-inline-end:-16px;bottom:-16px;border-radius:50%;overflow:hidden;
   box-shadow:0 10px 24px -8px rgba(0,0,0,.7),0 0 0 3px color-mix(in srgb, var(--band-text) 12%, transparent)}
 .sz-k-karte img{display:block;width:100%;height:100%;object-fit:cover}
@@ -5890,6 +5927,12 @@ function lichtWirkung(wahl, std){
    Schleier; sonst der Grund, warum nicht. Seit 10.11. bekommt auch ein
    tiefer Link (#/speisekarte, QR-Code) den Schirm — er lädt ja dieselbe
    Seite vor — und landet danach auf seinem Ziel. */
+(function glasRuhig(){
+  /* Nur lesen: die Adresse und was der Browser kann. Nichts wird gespeichert. */
+  var q = location.search, an = /(?:^|[?&])glas=an(?:&|$)/.test(q), aus = /(?:^|[?&])glas=aus(?:&|$)/.test(q);
+  var touchWebkit = !!(window.CSS && CSS.supports && CSS.supports("-webkit-touch-callout", "none"));
+  if(aus || (touchWebkit && !an)) document.documentElement.classList.add("glas-ruhig");
+})();
 const WK_SCHLUESSEL = "omoteno-willkommen";
 function wkGrund(){
   if(window.OMOTENO_VORSCHAU === true) return "vorschau";
@@ -7914,6 +7957,54 @@ function bzHTML(cp, schl){
 
 let bzAbspieler = null, bzBeob = null, bzSicht = null, bzBesuch = 0, bzLetzte = null;
 const bzTexte = new Map(), bzFilme = new Set(), bzGespielt = new Set();
+/* DAS LAGER (16.11., „Folgeseiten laden langsam … wie eine App“): Jeder Seitenwechsel baut #inhalt neu und nahm bisher jeden Film
+   mit — die Zeichen standen danach still und kamen einer nach dem anderen wieder (gemessen: 300 ms nach dem Wechsel 6 von 10 ohne
+   Film). Jetzt wandert ein Film, dessen Platz weg ist, ins Lager und zieht in den nächsten Platz mit demselben Zeichen ein:
+   kein Einlesen, kein Aufbau, er ist im selben Bild da. Begrenzt (BZ_LAGER_MAX), der Älteste geht. */
+const bzLager = new Map(), BZ_LAGER_MAX = 36, BZ_LAGER_JE = 6;
+let bzLagerZahl = 0;
+function bzEinlagern(a){
+  const cp = a._cp, film = a.wrapper;
+  if(!cp || !film) return false;
+  try{ a.pause(); }catch(e){ return false; }
+  if(film.parentNode) film.parentNode.removeChild(film);
+  a._el = null;
+  const fach = bzLager.get(cp) || []; bzLager.set(cp, fach);
+  if(fach.length >= BZ_LAGER_JE) return false;
+  fach.push(a); bzLagerZahl++;
+  while(bzLagerZahl > BZ_LAGER_MAX){
+    let weg = null;
+    for(const [, f] of bzLager){ if(f.length){ weg = f.shift(); break; } }
+    if(!weg) break;
+    bzLagerZahl--; try{ weg.destroy(); }catch(e){}
+  }
+  return true;
+}
+function bzAusLager(el){
+  const cp = el.dataset.bz, fach = bzLager.get(cp);
+  if(!fach || !fach.length) return false;
+  const a = fach.pop(); bzLagerZahl--;
+  if(!a.wrapper){ try{ a.destroy(); }catch(e){} return false; }
+  el.appendChild(a.wrapper);
+  el._bz = a; a._el = el; bzFilme.add(a);
+  try{ a.setSpeed(emojiWahl().tempo === "ruhig" ? 0.6 : 1); }catch(e){}
+  bzAnlauf(el, a, cp);
+  return true;
+}
+/* Der Anlauf eines Films an seinem Platz — für einen neuen (DOMLoaded) und für einen aus dem Lager dieselbe Stelle. */
+function bzAnlauf(el, anim, cp){
+  const ruhe = BZ_RUHE[cp] || 0;
+  el.classList.add("bz-bereit");
+  bzSichtBeobachten(el);
+  const schl = bzBesuch + "|" + (el.dataset.bzSchl || cp);
+  if(bzRuhig()){ anim.goToAndStop(ruhe, true); return; }
+  /* Schon gespielt (Neuzeichnen derselben Seite): nicht alle
+     gleichzeitig von vorn, sondern mit der Pause in den Takt. */
+  if(bzGespielt.has(schl)){ anim.goToAndStop(ruhe, true); bzNochmal(el); return; }
+  bzGespielt.add(schl);
+  if(!el.closest(".ed-seite") && bzLaufend() >= BZ_ZUGLEICH){ anim.goToAndStop(ruhe, true); bzNochmal(el); return; }
+  anim.goToAndPlay(0, true);
+}
 const bzRuhig = () => ruhigeBewegung();
 
 function bzAbspielerLaden(){
@@ -7944,10 +8035,14 @@ function bzText(cp){
 const bzSchlange = [];
 let bzPumpe = false, bzGeladen = document.readyState === "complete";
 if(!bzGeladen) addEventListener("load", () => { bzGeladen = true; bzPumpen(); }, { once:true });
-const bzLeerlauf = f => window.requestIdleCallback ? requestIdleCallback(f, { timeout:500 }) : setTimeout(f, 50);
+/* Ein Film je Aufgabe, aber ohne auf einen ruhigen Augenblick zu warten (16.11.): requestIdleCallback kam unter Last erst nach
+   Hunderten Millisekunden — gemessen standen 300 ms nach dem Seitenwechsel 5–8 von 10 Zeichen noch ohne Film. Zwischen zwei Filmen
+   liegt weiter eine eigene Aufgabe (der Browser kann dazwischen malen und Tipps annehmen). */
+const bzLeerlauf = f => setTimeout(f, 10);
 function bzStarten(el){
   if(el.dataset.bzLos) return;
   el.dataset.bzLos = "1";
+  if(bzAusLager(el)) return;
   bzText(el.dataset.bz).catch(() => {});
   bzSchlange.push(el);
   bzPumpen();
@@ -7977,7 +8072,7 @@ function bzStartenJetzt(el){
       animationData: JSON.parse(text),
       rendererSettings:{ preserveAspectRatio:"xMidYMid meet" }
     });
-    el._bz = anim;
+    el._bz = anim; anim._el = el; anim._cp = cp;
     bzFilme.add(anim);
     const ruhe = BZ_RUHE[cp] || 0;
     /* Nach dem Abspielen zurück aufs Ruhebild — nicht auf dem letzten
@@ -7986,23 +8081,15 @@ function bzStartenJetzt(el){
        je Besuch und blieb danach stehen (gemessen: Orange in der
        Entscheidungshilfe, Bild 19→99 in 1,6 s, danach für immer p99). */
     if(emojiWahl().tempo === "ruhig") anim.setSpeed(0.6);
+    /* Der Platz steht am Film (anim._el), nicht fest in der Hülle von damals: ein Film aus dem Lager spielt an seinem NEUEN Platz weiter. */
     anim.addEventListener("complete", () => {
+      const jetzt = anim._el;
       anim.goToAndStop(ruhe, true);
-      if(emojiWahl().einmal && !el.closest(".ed-seite")) bzEinmalGespielt.add(bzSchluessel(el));
-      bzNochmal(el);
+      if(!jetzt) return;
+      if(emojiWahl().einmal && !jetzt.closest(".ed-seite")) bzEinmalGespielt.add(bzSchluessel(jetzt));
+      bzNochmal(jetzt);
     });
-    anim.addEventListener("DOMLoaded", () => {
-      el.classList.add("bz-bereit");
-      bzSichtBeobachten(el);
-      const schl = bzBesuch + "|" + (el.dataset.bzSchl || cp);
-      if(bzRuhig()){ anim.goToAndStop(ruhe, true); return; }
-      /* Schon gespielt (Neuzeichnen derselben Seite): nicht alle
-         gleichzeitig von vorn, sondern mit der Pause in den Takt. */
-      if(bzGespielt.has(schl)){ anim.goToAndStop(ruhe, true); bzNochmal(el); return; }
-      bzGespielt.add(schl);
-      if(!el.closest(".ed-seite") && bzLaufend() >= BZ_ZUGLEICH){ anim.goToAndStop(ruhe, true); bzNochmal(el); return; }
-      anim.goToAndPlay(0, true);
-    });
+    anim.addEventListener("DOMLoaded", () => { if(anim._el) bzAnlauf(anim._el, anim, cp); });
   }).catch(() => { el.dataset.bzFehler = "1"; });
 }
 
@@ -8012,8 +8099,9 @@ function bzVerdrahten(){
   bzFilme.forEach(a => {
     if(!a.wrapper || !a.wrapper.isConnected){
       const el = a.wrapper && a.wrapper.parentElement;
-      if(el){ clearTimeout(el._bzUhr); if(bzSicht) bzSicht.unobserve(el); }
-      try{ a.destroy(); }catch(e){} bzFilme.delete(a);
+      if(el){ clearTimeout(el._bzUhr); if(bzSicht) bzSicht.unobserve(el); el._bz = null; }
+      bzFilme.delete(a);
+      if(!(a.wrapper && a.isLoaded && bewegteZeichenAn() && bzEinlagern(a))){ try{ a.destroy(); }catch(e){} }
     }
   });
   if(!bewegteZeichenAn()) return;
@@ -8377,8 +8465,13 @@ function aktionUhrTakt(){
 /* Fängt eine Aktion an, während der Gast im Hub ist, schiebt sich der
    Streifen einmal ins Bild — und nur einmal je Aktion und Sitzung.
    Bei jedem Nachfragen erneut wäre er nach zehn Minuten ein Ärgernis. */
+let aktionErstes = true;
 function aktionAnzeigen(){
-  zeichne();
+  /* NICHT MEHR HART NEU ZEICHNEN (16.11.): Die Aktionen werden jede Minute abgefragt; änderte sich ihre Liste, baute zeichne() die
+     Seite neu — Sprung nach oben, offenes Blatt zu, jeder Film weg, auch mitten im Rollen. Nur das allererste Mal (unter dem
+     Ladeschirm) wird hart gezeichnet; danach geht es den sanften Weg des Live-Abgleichs (wartet auf Ruhe, hält die Lage). */
+  if(aktionErstes || (window.OMOTENO_LADE && window.OMOTENO_LADE.offen)){ aktionErstes = false; zeichne(); }
+  else { aktionKnopfAbgleichen(); sanftNachzeichnen(); }
   const neu = aktionen.filter(a => !aktionGesehen[a.id])[0];
   if(!neu) return;
   aktionGesehen[neu.id] = 1;
@@ -12073,7 +12166,6 @@ const TEXTE = {
 "Bitte tragen Sie noch ein Lied oder einen Künstler ein.":{en:"Please enter a song or an artist first.",tr:"Lütfen önce bir şarkı veya sanatçı yazın.",ru:"Пожалуйста, укажите песню или исполнителя.",fr:"Indiquez d'abord un titre ou un artiste.",es:"Escriba primero una canción o un artista.",it:"Inserisci prima un brano o un artista.",pl:"Prosimy najpierw wpisać utwór lub wykonawcę.",ar:"يرجى إدخال أغنية أو فنان أولاً.",uk:"Спершу вкажіть пісню або виконавця.",nl:"Vul eerst een nummer of artiest in.",ro:"Introduceți mai întâi o melodie sau un artist."},
 "Im Haus":{en:"Dine in",tr:"Restoranda",ru:"В зале",fr:"Sur place",es:"En el local",it:"Al tavolo",pl:"Na miejscu",ar:"في المطعم",uk:"У закладі",nl:"Ter plekke",ro:"În local"},
 "Vor Ort":{en:"On site",tr:"Mekanda",ru:"На месте",fr:"Sur place",es:"En el local",it:"Al locale",pl:"Na miejscu",ar:"في المكان",uk:"На місці",nl:"Ter plaatse",ro:"La fața locului"},
-"Wir helfen gerne!":{en:"Happy to help!",tr:"Yardıma hazırız!",ru:"Рады помочь!",fr:"Avec plaisir !",es:"¡Encantados de ayudar!",it:"Siamo qui per te!",pl:"Chętnie pomożemy!",ar:"يسعدنا مساعدتك!",uk:"Радо допоможемо!",nl:"Graag geholpen!",ro:"Vă ajutăm cu drag!"},
 "Unsere Speisekarte":{en:"Our menu",tr:"Menümüz",ru:"Наше меню",fr:"Notre carte",es:"Nuestra carta",it:"Il nostro menu",pl:"Nasze menu",ar:"قائمتنا",uk:"Наше меню",nl:"Onze kaart",ro:"Meniul nostru"},
 "Süßes macht glücklich!":{en:"Sweets make you happy!",tr:"Tatlılar mutlu eder!",ru:"Сладкое дарит счастье!",fr:"Le sucré rend heureux !",es:"¡Lo dulce da felicidad!",it:"Il dolce rende felici!",pl:"Słodkości dają szczęście!",ar:"الحلويات تُسعدكم!",uk:"Солодке дарує щастя!",nl:"Zoet maakt gelukkig!",ro:"Dulciurile aduc fericire!"},
 "Ihr Besuch, Ihre Entscheidung.":{en:"Your visit, your choice.",tr:"Ziyaretiniz, kararınız.",ru:"Ваш визит — ваш выбор.",fr:"Votre visite, votre choix.",es:"Su visita, su decisión.",it:"La vostra visita, la vostra scelta.",pl:"Wasza wizyta, wasz wybór.",ar:"زيارتكم، قراركم.",uk:"Ваш візит — ваш вибір.",nl:"Uw bezoek, uw keuze.",ro:"Vizita dvs., alegerea dvs."},
@@ -13975,54 +14067,78 @@ SG.stern(190, 40, 14) + SG.stern(30, 150, 8) + SG.stern(200, 160, 7, '#ffe08a') 
 '</svg>';
 
 
-SG.wunderbox = () => '<svg class="sg sg-box" viewBox="0 0 190 170" aria-hidden="true" focusable="false">' +
-'<defs><linearGradient id="sgbSb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6a3b25"/><stop offset="1" stop-color="#35190d"/></linearGradient>' +
- '<radialGradient id="sgbG" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffd36a" stop-opacity=".95"/><stop offset=".45" stop-color="#f2a935" stop-opacity=".35"/><stop offset="1" stop-color="#f2a935" stop-opacity="0"/></radialGradient>' +
- '<linearGradient id="sgbV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34211a"/><stop offset="1" stop-color="#150c09"/></linearGradient>' +
- '<linearGradient id="sgbR" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ffd36a" stop-opacity="0"/><stop offset="1" stop-color="#ffd36a" stop-opacity=".75"/></linearGradient>' +
-'</defs>' +
-'<circle cx="96" cy="82" r="82" fill="url(#sgbG)"/>' +
-'<path d="M96 80L62 6L84 4Z" fill="url(#sgbR)"/><path d="M96 80L110 2L126 10Z" fill="url(#sgbR)"/><path d="M96 80L40 24L52 12Z" fill="url(#sgbR)" opacity=".7"/><path d="M96 80L148 22L156 38Z" fill="url(#sgbR)" opacity=".7"/>' +
-/* Würfel */
-'<path d="M48 70L124 70L146 52L70 52Z" fill="#3b261c"/><path d="M124 70L146 52L146 118L124 140Z" fill="#1c100b"/>' +
-'<rect x="48" y="70" width="76" height="70" rx="5" fill="url(#sgbV)" stroke="#f2b441" stroke-opacity=".55" stroke-width="1.6"/>' +
-'<path d="M48 70L124 70L146 52L70 52Z" fill="none" stroke="#f2b441" stroke-opacity=".5" stroke-width="1.4"/>' +
-'<circle cx="86" cy="104" r="27" fill="#2a1a12" stroke="#f2b441" stroke-opacity=".7" stroke-width="2"/>' +
-'<g fill="none" stroke="#ffcf5c" stroke-linecap="round" stroke-linejoin="round"><path d="M74 96C74 83 98 83 98 95C98 104 87 105 87 114" stroke-width="7.6" opacity=".35" transform="translate(0 0)"/><path d="M74 96C74 83 98 83 98 95C98 104 87 105 87 114" stroke-width="5"/></g><circle cx="87" cy="125" r="4" fill="#ffcf5c"/>' +
-/* Beiwerk */
-'<g fill="#ffcf5c"><text x="152" y="26" font-size="22" font-weight="700" font-family="Georgia,serif" opacity=".9">?</text><text x="24" y="52" font-size="17" font-weight="700" font-family="Georgia,serif" opacity=".8">?</text><text x="164" y="92" font-size="15" font-weight="700" font-family="Georgia,serif" opacity=".7">?</text></g>' +
-SG.stern(38, 22, 8) + SG.stern(168, 54, 6, '#ffe08a') + SG.stern(20, 100, 6, '#ffe08a') +
-/* Schokostücke */
-'<path d="M10 160C30 150 60 156 90 154C120 152 150 150 180 158C186 166 170 170 140 170L40 170C14 170 4 166 10 160Z" fill="url(#sgbSb)"/>' +
-'<g transform="rotate(-14 142 142)"><rect x="124" y="130" width="34" height="26" rx="3" fill="#5a2f1b"/><path d="M124 143H158M141 130V156" stroke="#2a1209" stroke-width="1.6" opacity=".6"/></g>' +
-'<g transform="rotate(10 168 140)"><rect x="156" y="128" width="22" height="20" rx="3" fill="#6b3a22"/></g>' +
-'<g transform="rotate(8 26 150)"><rect x="12" y="140" width="28" height="22" rx="3" fill="#4a2616"/></g>' +
+/* ── Schnellzugriff-Kunst (16.11., Wunsch: „seriös, einheitlich, wie von Profis“): vier Zeichnungen in EINER Sprache — Rad, Tischglocke,
+   Gedeck, Herz. Keine Gesichter, Hände, Schilder, Sterne; ein Raster (160 × 140), ein Licht (oben links), ein Kontaktschatten.
+   Farben nie fest: Metall und Akzent kommen aus dem Haus (--sgq-* auf .sz-kunst, aus --band-text, --gold, --band, --rot), also
+   stimmig auf jedem Band. Jede Form trägt ihre Füllung ausdrücklich (§8.1e), Verläufe tragen eigene ids (sgq…). */
+const SGQ_RAND = '<ellipse cx="80" cy="129" rx="56" ry="6.5" fill="#000" opacity=".3"/>';
+const SGQ_STOP = (o, v) => '<stop offset="' + o + '" style="stop-color:var(--sgq-' + v + ')"/>';
+const SGQ_FELDER = (n, r) => { let s = ""; const f = v => Math.round(v * 100) / 100;
+  for(let i = 0; i < n; i++){ const a = i / n * 2 * Math.PI - Math.PI / 2, b = (i + 1) / n * 2 * Math.PI - Math.PI / 2;
+    s += '<path class="' + (i % 2 ? "sgq-f4" : "sgq-fa") + ' sgq-fuge" d="M0 0L' + f(r * Math.cos(a)) + " " + f(r * Math.sin(a)) + "A" + r + " " + r + " 0 0 1 " + f(r * Math.cos(b)) + " " + f(r * Math.sin(b)) + 'Z"/>'; }
+  return s; };
+
+/* Rad (Foodroulette): Metallring, zwölf Felder, Nabe, Kugel, Zeiger. Felder drehen sehr langsam, ein Lichtstreifen läuft über den Ring. */
+SG.rad = () => '<svg class="sg sg-rad" viewBox="0 0 160 140" aria-hidden="true" focusable="false">' +
+'<defs><linearGradient id="sgqRadR" x1="0" y1="0" x2="1" y2="1">' + SGQ_STOP(0, 1) + SGQ_STOP(.5, 2) + SGQ_STOP(1, 3) + '</linearGradient>' +
+ '<radialGradient id="sgqRadN" cx="35%" cy="30%" r="75%">' + SGQ_STOP(0, 1) + SGQ_STOP(1, 3) + '</radialGradient>' +
+ '<radialGradient id="sgqKugel" cx="35%" cy="30%" r="70%"><stop offset="0" stop-color="#fff"/>' + SGQ_STOP(1, 2) + '</radialGradient>' +
+ '<linearGradient id="sgqGlanzV" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".6"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>' +
+ '<clipPath id="sgqRadK"><circle r="56" fill="#000"/></clipPath></defs>' +
+SGQ_RAND +
+'<g transform="translate(80 72) scale(1 .84)">' +
+ '<circle r="56" fill="url(#sgqRadR)"/>' +
+ '<circle r="50" class="sgq-f4" stroke="#000" stroke-opacity=".35" stroke-width="1"/>' +
+ '<g class="sgq-druck"><g class="sgq-dreh">' + SGQ_FELDER(12, 46) +
+  '<g class="sgq-s2" fill="none" stroke-width="2.6" stroke-linecap="round"><path d="M-20 0H20M0 -20V20"/></g></g></g>' +
+ '<circle r="18" fill="url(#sgqRadN)" stroke="#000" stroke-opacity=".3" stroke-width="1"/>' +
+ '<circle r="7" class="sgq-f1"/><circle r="3" class="sgq-f4"/>' +
+ '<circle cx="-30" cy="-27" r="3.6" fill="url(#sgqKugel)"/>' +
+ '<path d="M-44 -33A56 56 0 0 1 -8 -54" class="sgq-hl" fill="none" stroke-width="2.4" stroke-linecap="round"/>' +
+ '<g clip-path="url(#sgqRadK)"><g class="sgq-glanz"><rect x="-96" y="-64" width="24" height="128" transform="skewX(-20)" fill="url(#sgqGlanzV)"/></g></g>' +
+'</g>' +
+'<path d="M73 13H87L80 29Z" class="sgq-fa sgq-zeiger"/>' +
 '</svg>';
 
-SG.glocke = schildText => '<svg class="sg sg-glocke" viewBox="0 0 200 180" aria-hidden="true" focusable="false">' +
-'<defs><linearGradient id="sggSb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6a3b25"/><stop offset="1" stop-color="#35190d"/></linearGradient>' +
- '<linearGradient id="sggG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe29a"/><stop offset=".5" stop-color="#e5a73c"/><stop offset="1" stop-color="#a8651e"/></linearGradient>' +
- '<linearGradient id="sggH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9824c"/><stop offset="1" stop-color="#74451f"/></linearGradient>' +
-'</defs>' +
-'<path d="M6 160C26 150 56 156 86 154C116 152 148 152 188 160C196 170 174 176 140 176L50 176C16 176 0 170 6 160Z" fill="url(#sggSb)"/>' +
-/* Schild */
-'<rect x="150" y="60" width="7" height="100" rx="3" fill="#8a5a33"/>' +
-'<g transform="rotate(8 170 54)"><rect x="132" y="14" width="64" height="54" rx="6" fill="url(#sggH)" stroke="#4d2c12" stroke-width="1.4"/><rect x="136" y="18" width="56" height="46" rx="4" fill="#f3e0c2"/>' +
- '<text x="164" y="33" text-anchor="middle" font-family="Caveat,cursive" font-weight="700" font-size="14" fill="#3a2318">' + (schildText || ['Wir','helfen','gerne!']).map((z, i) => '<tspan x="164" dy="' + (i ? 14 : 0) + '">' + hs(z) + '</tspan>').join('') + '</text></g>' +
-/* Glocke */
-'<ellipse cx="86" cy="158" rx="62" ry="9" fill="url(#sggG)"/><path d="M26 156C28 150 144 150 146 156" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="2"/>' +
-'<path d="M24 150C24 84 66 54 86 54C106 54 148 84 148 150Z" fill="url(#sggG)"/>' +
-'<path d="M44 126C44 98 60 80 76 72" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".5"/>' +
-'<rect x="80" y="42" width="12" height="14" rx="3" fill="url(#sggG)"/><circle cx="86" cy="38" r="9" fill="url(#sggG)"/><circle cx="83" cy="35" r="3" fill="#fff" opacity=".6"/>' +
-/* Gesicht */
-'<ellipse cx="64" cy="108" rx="7" ry="9" fill="#2a160d"/><ellipse cx="108" cy="108" rx="7" ry="9" fill="#2a160d"/><circle cx="66" cy="104" r="2.6" fill="#fff"/><circle cx="110" cy="104" r="2.6" fill="#fff"/>' +
-'<ellipse cx="50" cy="124" rx="8" ry="5" fill="#ff8aa5" opacity=".65"/><ellipse cx="122" cy="124" rx="8" ry="5" fill="#ff8aa5" opacity=".65"/>' +
-'<path d="M72 120C76 136 96 136 100 120Z" fill="#5b0f26"/><path d="M80 130C84 135 90 135 94 130C90 126 84 126 80 130Z" fill="#ff6b8a"/>' +
-/* Fliege */
-'<path d="M86 142L64 132L64 152Z" fill="#ff8fb0"/><path d="M86 142L108 132L108 152Z" fill="#ff8fb0"/><circle cx="86" cy="142" r="6" fill="#f06a92"/>' +
-/* Hand am Schild */
-'<circle cx="153" cy="108" r="10" fill="#fff"/><circle cx="146" cy="102" r="4.6" fill="#fff"/><circle cx="160" cy="100" r="4.6" fill="#fff"/>' +
-SG.stern(176, 128, 8) + SG.stern(14, 70, 6, '#ffe08a') +
+/* Tischglocke (Serviceruf): Kuppel mit Metallverlauf, Teller, Knopf. Schallbögen blenden auf, die Glocke wippt kurz; beim Drücken sinkt der Knopf. */
+SG.glocke = () => '<svg class="sg sg-bell" viewBox="0 0 160 140" aria-hidden="true" focusable="false">' +
+'<defs><linearGradient id="sgqBellK" x1="0" y1="0" x2="1" y2="0">' + SGQ_STOP(0, 3) + SGQ_STOP(.24, 1) + SGQ_STOP(.52, 2) + SGQ_STOP(.86, 3) + SGQ_STOP(1, 4) + '</linearGradient>' +
+ '<linearGradient id="sgqBellT" x1="0" y1="0" x2="0" y2="1">' + SGQ_STOP(0, 3) + SGQ_STOP(1, 4) + '</linearGradient>' +
+ '<radialGradient id="sgqKnopf" cx="38%" cy="30%" r="80%">' + SGQ_STOP(0, 1) + SGQ_STOP(1, 3) + '</radialGradient></defs>' +
+SGQ_RAND +
+'<g class="sgq-welle" fill="none" stroke-width="2.2" stroke-linecap="round">' +
+ '<path class="sgq-sa" d="M26 66Q17 82 26 98M138 66Q147 82 138 98"/><path class="sgq-sa" d="M16 58Q4 82 16 106M148 58Q160 82 148 106"/></g>' +
+'<ellipse cx="80" cy="117" rx="54" ry="9.5" fill="url(#sgqBellT)" stroke="#000" stroke-opacity=".3" stroke-width=".8"/>' +
+'<ellipse cx="80" cy="114.5" rx="52" ry="8" class="sgq-s1" fill="none" stroke-width="1" stroke-opacity=".45"/>' +
+'<g class="sgq-wippe">' +
+ '<path d="M34 113C34 70 55 47 80 47C105 47 126 70 126 113A46 7.5 0 0 1 34 113Z" fill="url(#sgqBellK)"/>' +
+ '<path d="M34 113A46 7.5 0 0 0 126 113" class="sgq-s1" fill="none" stroke-width="1.2" stroke-opacity=".5"/>' +
+ '<path d="M48 100C48 79 59 64 72 57" class="sgq-hl" fill="none" stroke-width="3.2" stroke-linecap="round"/>' +
+ '<rect x="76.5" y="38" width="7" height="11" rx="2" class="sgq-f3"/>' +
+ '<g class="sgq-knopf"><path d="M70 36V39A10 4.2 0 0 0 90 39V36Z" class="sgq-f3"/><ellipse cx="80" cy="36" rx="10" ry="4.2" fill="url(#sgqKnopf)"/></g>' +
+'</g></svg>';
+
+/* Gedeck (Karte ohne Foto): Teller mit Gabel und Messer in Strichstärke der Familie, Dampf steigt. */
+SG.gedeck = () => '<svg class="sg sg-gedeck" viewBox="0 0 160 140" aria-hidden="true" focusable="false">' +
+'<defs><linearGradient id="sgqTellerR" x1="0" y1="0" x2="1" y2="1">' + SGQ_STOP(0, 1) + SGQ_STOP(.55, 2) + SGQ_STOP(1, 3) + '</linearGradient></defs>' +
+SGQ_RAND +
+'<ellipse cx="80" cy="96" rx="48" ry="19" fill="url(#sgqTellerR)"/>' +
+'<ellipse cx="80" cy="95" rx="36" ry="13" class="sgq-f4" stroke="#000" stroke-opacity=".3" stroke-width="1"/>' +
+'<ellipse cx="80" cy="95" rx="22" ry="7.5" class="sgq-sa" fill="none" stroke-width="1.4" stroke-opacity=".7"/>' +
+'<path d="M44 86A40 16 0 0 1 70 79" class="sgq-hl" fill="none" stroke-width="2" stroke-linecap="round"/>' +
+'<g class="sgq-s1" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">' +
+ '<path d="M14 44V62Q14 70 20 70Q26 70 26 62V44M20 44V62M20 70V116"/>' +
+ '<path d="M143 44C152 52 152 76 143 86V116"/></g>' +
+'<g class="sgq-dampf sgq-s2" fill="none" stroke-width="2" stroke-linecap="round" opacity=".6">' +
+ '<path d="M68 70Q62 62 68 54Q74 46 68 38"/><path d="M84 66Q78 58 84 50Q90 42 84 34"/></g>' +
+'</svg>';
+
+/* Herz (Ihre Auswahl ohne Foto): Herz in Akzent mit Metallrand, schlägt sanft. */
+SG.herzKunst = () => '<svg class="sg sg-herzk" viewBox="0 0 160 140" aria-hidden="true" focusable="false">' +
+'<defs><linearGradient id="sgqHerz" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--sgq-h1)"/><stop offset="1" style="stop-color:var(--sgq-h2)"/></linearGradient></defs>' +
+SGQ_RAND +
+'<g class="sgq-puls"><path d="M80 118C28 84 26 44 52 34C66 29 76 38 80 49C84 38 94 29 108 34C134 44 132 84 80 118Z" fill="url(#sgqHerz)" class="sgq-s1" stroke-width="2.2" stroke-linejoin="round"/>' +
+ '<path d="M44 50C46 42 52 38 59 38" class="sgq-hl" fill="none" stroke-width="3" stroke-linecap="round"/></g>' +
 '</svg>';
 
 SG.sticker = (zeilen) => '<svg class="sg sg-sticker" viewBox="0 0 200 124" aria-hidden="true" focusable="false">' +
@@ -14045,19 +14161,6 @@ SG.erdbeereRiegel = () => '<svg class="sg sg-riegel" viewBox="0 0 170 120" aria-
 '<path d="M128 56C106 52 100 78 108 94C114 108 126 114 132 114C140 114 152 108 158 94C164 78 156 52 128 56Z" fill="#e8365f"/><path d="M128 56C122 50 112 50 108 56C116 58 122 58 128 56ZM128 56C134 48 144 48 150 54C142 58 134 59 128 56Z" fill="#3f7d3a"/>' +
 [[118,82],[136,76],[146,92],[126,98],[136,106]].map(p => '<ellipse cx="' + p[0] + '" cy="' + p[1] + '" rx="2" ry="2.8" fill="#ffe3c4"/>').join('') +
 SG.stern(24, 30, 9) + SG.stern(160, 16, 6, '#ffe08a') + SG.herz(44, 16, 1.1, '#ff6b8a') +
-'</svg>';
-
-SG.waffelTeller = () => '<svg class="sg sg-waffel" viewBox="0 0 170 150" aria-hidden="true" focusable="false">' +
-'<defs><radialGradient id="sgwT" cx="40%" cy="30%" r="80%"><stop offset="0" stop-color="#b57a45"/><stop offset="1" stop-color="#6d3f1f"/></radialGradient><linearGradient id="sgwW" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e0a458"/><stop offset="1" stop-color="#a8692a"/></linearGradient></defs>' +
-'<ellipse cx="88" cy="86" rx="82" ry="58" fill="url(#sgwT)"/><ellipse cx="88" cy="84" rx="70" ry="48" fill="#4a2a14"/>' +
-'<g transform="rotate(-10 88 80)"><rect x="40" y="56" width="96" height="62" rx="9" fill="url(#sgwW)"/>' +
- '<path d="M40 72H136M40 88H136M40 104H136M64 56V118M88 56V118M112 56V118" stroke="#7a431c" stroke-width="2.4" opacity=".55"/></g>' +
-'<path d="M46 74C60 62 78 76 96 66C112 58 126 70 138 62C142 82 126 94 108 92C92 106 70 98 56 100C44 98 40 86 46 74Z" fill="#3b1c0f" opacity=".92"/>' +
-'<path d="M52 72C64 66 80 76 96 70" fill="none" stroke="#b27148" stroke-width="2" opacity=".6" stroke-linecap="round"/>' +
-'<circle cx="94" cy="62" r="17" fill="#fff6ea"/><circle cx="88" cy="56" r="9" fill="#fff" opacity=".8"/>' +
-[[56,48,'#e8365f'],[126,60,'#e8365f'],[112,98,'#e8365f']].map(s => '<path d="M' + s[0] + ' ' + s[1] + 'C' + (s[0] - 14) + ' ' + (s[1] - 4) + ' ' + (s[0] - 12) + ' ' + (s[1] + 16) + ' ' + s[0] + ' ' + (s[1] + 20) + 'C' + (s[0] + 12) + ' ' + (s[1] + 16) + ' ' + (s[0] + 14) + ' ' + (s[1] - 4) + ' ' + s[0] + ' ' + s[1] + 'Z" fill="' + s[2] + '"/>').join('') +
-'<circle cx="70" cy="94" r="10" fill="#9bd05b"/><circle cx="70" cy="94" r="4" fill="#e8f5c2"/>' +
-SG.stern(150, 22, 8) +
 '</svg>';
 
 function sgDaten(){
@@ -14127,6 +14230,13 @@ function merkFotos(max){
   return aus;
 }
 let szAuswahlSig = "";
+let sgqEingeflogen = false;
+document.addEventListener("animationend", e => { if(e.animationName === "sgqEin") sgqEingeflogen = true; });
+/* Stand der Ladeschirm noch davor, spielt der Einflug erst, wenn er weg ist — an den schon gezeichneten Zeichnungen. */
+addEventListener("ladeschirm-zu", () => {
+  if(sgqEingeflogen || ruhigeBewegung()) return;
+  document.querySelectorAll(".schnellzeile .sgq-art").forEach((e, i) => { e.style.setProperty("--sgq-v", (i * 70) + "ms"); e.classList.add("sgq-ein"); });
+});
 function herz(){ return '<svg viewBox="-14 -12 28 24" aria-hidden="true"><path d="M0 8C-13 -2 -8 -13 0 -6C8 -13 13 -2 0 8Z"/></svg>'; }
 /* Die Markenbotschaft der Startseite (startgrafik.botschaft): Krone, zwei Zeilen Haustext, Kunst. Ersetzt dort den Begleiter. */
 function sgBotschaftHTML(){
@@ -14172,18 +14282,20 @@ function schnellzeileHTML(sichtbar){
   const sig = fotos.join("|") + "#" + n;
   const hoch = sig !== szAuswahlSig;
   szAuswahlSig = sig;
-  const schild = () => { const wo = t("Wir helfen gerne!").split(" "); return wo.length >= 3 ? [wo[0], wo[1], wo.slice(2).join(" ")] : wo.length === 2 ? wo : [wo[0] || "", "", ""].filter(Boolean); };
+  /* Einflug der Zeichnungen: nur beim ERSTEN Zeichnen (§4.1 — zeichne() baut per innerHTML neu, sonst spielte er bei jedem Seitenwechsel
+     wieder). Steht der Ladeschirm noch davor, wartet er auf dessen Ende (sgqEinfliegen). */
+  const sgqEin = () => (!sgqEingeflogen && !ruhigeBewegung() && !(window.OMOTENO_LADE && window.OMOTENO_LADE.offen)) ? " sgq-ein" : "";
   const kunst = w => {
     if(w.id === "auswahl"){
       if(fotos.length) return '<span class="sz-kunst sz-k-auswahl' + (hoch ? " sz-hoch" : "") + '" aria-hidden="true">' +
         fotos.map((u, i) => '<img class="sz-f sz-f' + i + '" src="' + hs(u) + '" alt="" loading="lazy" decoding="async">').join("") +
         '<span class="sz-herz sz-h1">' + herz() + '</span><span class="sz-herz sz-h2">' + herz() + '</span></span>';
-      if(sg) return '<span class="sz-kunst sz-k-auswahl" aria-hidden="true"><span class="sz-herz sz-h0">' + herz() + '</span><span class="sz-herz sz-h1">' + herz() + '</span><span class="sz-herz sz-h2">' + herz() + '</span></span>';
+      if(sg) return '<span class="sz-kunst sz-k-herz sgq-art' + sgqEin() + '" aria-hidden="true">' + SG.herzKunst() + '</span>';
     }
-    if(sg && w.id === "roulette") return '<span class="sz-kunst sz-k-box" aria-hidden="true">' + SG.wunderbox() + '</span>';
-    if(sg && w.id === "ruf") return '<span class="sz-kunst sz-k-glocke" aria-hidden="true">' + SG.glocke(schild()) + '</span>';
+    if(sg && w.id === "roulette") return '<span class="sz-kunst sz-k-box sgq-art' + sgqEin() + '" aria-hidden="true">' + SG.rad() + '</span>';
+    if(sg && w.id === "ruf") return '<span class="sz-kunst sz-k-glocke sgq-art' + sgqEin() + '" aria-hidden="true">' + SG.glocke() + '</span>';
     if(w.id === "karte" && w.foto) return '<span class="sz-kunst sz-k-karte" aria-hidden="true"><img src="' + hs(w.foto) + '" alt="" loading="lazy" decoding="async"></span>';
-    if(sg && w.id === "karte") return '<span class="sz-kunst sz-k-teller" aria-hidden="true">' + SG.waffelTeller() + '</span>';
+    if(sg && w.id === "karte") return '<span class="sz-kunst sz-k-teller sgq-art' + sgqEin() + '" aria-hidden="true">' + SG.gedeck() + '</span>';
     return '<span class="sz-kunst sz-k-sonst" aria-hidden="true"><span class="sz-art">' +
       (bewegteZeichenAn() && w.cp ? bzHTML(w.cp, "sz:" + w.id) : (w.icon || "")) + '</span></span>';
   };
@@ -15364,7 +15476,7 @@ function edVorladen(von, bis){
     const u = edFotoUrl(findeGericht(edStapel[i]));
     if(!u || edBereit.has(u)) continue;
     const bild = new Image();
-    const fertig = () => edBereit.add(u);
+    const fertig = () => { edBereit.add(u); BILD_HALT.set(u, bild); };   /* festhalten: sonst gibt der Browser die Datei wieder frei (§8.1ag) */
     bild.onload = () => { (bild.decode ? bild.decode().catch(() => {}) : Promise.resolve()).then(fertig); };
     bild.src = u;
   }
@@ -17738,11 +17850,16 @@ addEventListener("hashchange", () => setTimeout(() => { tourPilleAbgleichen(); a
    Rollens. Neu gezeichnete Gläser bekommen den Wert beim nächsten Bild; bis dahin gilt der Rückfall 30 %. */
 const GLAS_LICHT = ".zurueck,.tl-pfeil,.tour-pille,.hauptnav,.kopfwahl,.auswahlbalken,.stepper,.pp button,.aw-werkzeug .knopf.zweit";
 (function glasLicht(){
-  let geplant = false;
+  let geplant = false, ruhe = 0;
+  /* Auf dem Telefon (html.glas-ruhig) wandert das Licht erst, wenn die Seite steht: in jedem Bild des Rollens mehrere Glasflächen
+     neu zu malen, kostet dort genau die Zeit, die das Rollen braucht. */
+  const still = document.documentElement.classList.contains("glas-ruhig");
   const setzen = () => { geplant = false;
     const x = (30 + 40 * (.5 + .5 * Math.sin((scrollY || 0) / 420))).toFixed(1) + "%";
     document.querySelectorAll(GLAS_LICHT).forEach(e => { if(e.style.getPropertyValue("--glas-x") !== x) e.style.setProperty("--glas-x", x); }); };
-  addEventListener("scroll", () => { if(geplant || ruhigeBewegung()) return; geplant = true; requestAnimationFrame(setzen); }, { passive:true });
+  addEventListener("scroll", () => { if(ruhigeBewegung()) return;
+    if(still){ clearTimeout(ruhe); ruhe = setTimeout(setzen, 260); return; }
+    if(geplant) return; geplant = true; requestAnimationFrame(setzen); }, { passive:true });
   setzen();
   const chromium = !!window.chrome && /Chrome|Chromium|CriOS/.test(navigator.userAgent) && !/CriOS|FxiOS|EdgiOS/.test(navigator.userAgent);
   if(!chromium || !window.CSS || !CSS.supports("backdrop-filter", "url(#glasLinse) blur(2px)")) return;
@@ -21101,14 +21218,32 @@ function katAbstand(){
   const l = document.querySelector("#inhalt .chips");
   return l ? Math.max(0, l.getBoundingClientRect().bottom) : 0;
 }
-function katJetzt(){
-  const ab = katAbstand();
+/* GEMESSEN WIRD EINMAL, NICHT JE BILD (16.11.): Vorher las katSpion in jedem Bild des Rollens getComputedStyle und je Kategorie
+   zwei Maße — erzwungenes Layout mitten im Rollen. Jetzt liegen die Lagen der Kategorien (Seitenhöhe, nicht Bildhöhe) und das
+   „top“ der Leiste im Speicher; ungültig werden sie, wenn #inhalt seine Größe ändert, neu gebaut wird oder das Fenster sich ändert. */
+let katMass = null;
+function katMassWeg(){ katMass = null; }
+function katMessen(l){
+  if(katMass && katMass.l === l && l.isConnected) return katMass;
+  const y0 = window.pageYOffset || 0, gr = [];
+  document.querySelectorAll("#inhalt .gruppe[data-gruppe]").forEach(g => { const e = g.nextElementSibling;
+    if(e) gr.push({ g: g.dataset.gruppe, y: e.getBoundingClientRect().top + y0 - g.offsetHeight }); });
+  katMass = { l, oben: parseFloat(getComputedStyle(l).top) || 0, gr };
+  return katMass;
+}
+addEventListener("resize", katMassWeg, { passive:true });
+addEventListener("hashchange", katMassWeg);
+(function katMassWache(){
+  const inh = document.getElementById("inhalt"); if(!inh) return;
+  if(typeof ResizeObserver === "function") new ResizeObserver(() => { katMassWeg(); katSpionPlanen(); }).observe(inh);
+  if(typeof MutationObserver === "function") new MutationObserver(m => { if(m.some(x => x.target === inh)) katMassWeg(); }).observe(inh, { childList:true });
+})();
+function katJetzt(abUnten){
+  const l = document.querySelector("#inhalt .chips");
+  if(!l) return null;
+  const ab = abUnten === undefined ? katAbstand() : abUnten, y = (window.pageYOffset || 0) + ab + 8;
   let jetzt = null;
-  document.querySelectorAll("#inhalt .gruppe[data-gruppe]").forEach(gr => {
-    const erstes = gr.nextElementSibling;
-    if(!erstes) return;
-    if(erstes.getBoundingClientRect().top - gr.offsetHeight <= ab + 8) jetzt = gr.dataset.gruppe;
-  });
+  katMessen(l).gr.forEach(e => { if(e.y <= y) jetzt = e.g; });
   return jetzt;
 }
 function katSpion(){
@@ -21122,15 +21257,19 @@ function katSpion(){
   /* Klebt die Leiste oben, wird „Zurück“ ihr erstes Element (selbst
      klebend, die Chips gleiten darunter durch), und die schwebende Pille
      tritt zurück — vorher lag sie über dem ersten Chip. */
-  const oben = parseFloat(getComputedStyle(l).top) || 0;   /* 0, unter kw-eng --kw-unten */
-  const klebt = !!document.querySelector(".zurueck.an") && l.getBoundingClientRect().top <= oben + 1;
-  l.classList.toggle("chips-neben", klebt);
-  document.body.classList.toggle("kat-klebt", klebt);
+  const oben = katMessen(l).oben;   /* 0, unter kw-eng --kw-unten */
+  const lr = l.getBoundingClientRect();
+  /* MIT SPIEL (16.11.): „klebt“ beginnt an der Klebekante, endet aber erst 8 px darunter. Ohne das Spiel schaltete ein Pixel
+     Flattern von rect.top (iOS beim Rollen, Gummiband) die Klasse hin und her — „Zurück“ sprang in die Leiste und wieder heraus. */
+  const war = l.classList.contains("chips-neben");
+  const klebt = !!document.querySelector(".zurueck.an") && lr.top <= oben + (war ? 8 : 1);
+  if(klebt !== war) l.classList.toggle("chips-neben", klebt);
+  if(document.body.classList.contains("kat-klebt") !== klebt) document.body.classList.toggle("kat-klebt", klebt);
   const alle = l.querySelector('.chip[data-g="Alle"]');
   /* Nur in „Alle“: Unter „Beliebt“ oder einem Filter steht ohnehin
      nur das Gewählte da. */
   if(!alle || filter[alle.dataset.seite] !== "Alle") return;
-  const g = Date.now() < katZielBis && katZiel ? katZiel : katJetzt();
+  const g = Date.now() < katZielBis && katZiel ? katZiel : katJetzt(Math.max(0, lr.bottom));
   let ziel = alle;
   l.querySelectorAll(".chip[data-g]").forEach(c => { if(g && c.dataset.g === g) ziel = c; });
   if(!ziel.classList.contains("an")){
@@ -22398,6 +22537,7 @@ function vorladen(urls, n, jeBild, leise){
   });
 }
 /* Alle Bild-Adressen eines Auszeichnungstexts (src und das Ersatzbild data-ersatz). */
+const STUFE1_FOLGE = ["auswahl", "bestellt", "service", "haus", "meintisch", "reservieren", "entdecken"];
 function bildAdressen(html){
   const aus = [], re = /\s(?:src|data-ersatz)="([^"]+)"/g;
   let m;
@@ -22414,6 +22554,8 @@ function bilderStufe1(){
   nurProbebau = true;
   try{ html.push(start()); }catch(e){}
   alleKarten().forEach(([id]) => { if(SEITEN[id]) try{ html.push(SEITEN[id]()); }catch(e){} });
+  /* Auch die Folgeseiten (16.11.): ihre Bilder und bewegten Zeichen kamen sonst erst beim ersten Öffnen aus dem Netz. */
+  STUFE1_FOLGE.forEach(id => { if(typeof SEITEN[id] === "function") try{ html.push(SEITEN[id]()); }catch(e){} });
   nurProbebau = false;
   if(ks === undefined) delete b.kartenstil; else b.kartenstil = ks;
   if(bs === undefined) delete b.beschreibung; else b.beschreibung = bs;
@@ -22443,8 +22585,9 @@ let stufe2Laeuft = false;
 function bilderHintergrund(){
   if(stufe2Laeuft || VORSCHAU) return;
   stufe2Laeuft = true;
-  const los = () => vorladen(bilderStufe2(), 2, null, true).then(() => { stufe2Laeuft = false; });
-  if(window.requestIdleCallback) requestIdleCallback(los, { timeout:1500 }); else setTimeout(los, 300);
+  /* Gleich nach dem Schirm und vier zugleich (16.11.): Wer sofort ein Gericht antippt, soll das große Foto schon haben. */
+  const los = () => vorladen(bilderStufe2(), 4, null, true).then(() => { stufe2Laeuft = false; });
+  setTimeout(los, 60);
 }
 /* Der Name im Schirm: beim Erzeugen schon eingesetzt, hier aus BETRIEB (Text, nie Auszeichnung). */
 function ladeName(){
@@ -22460,6 +22603,7 @@ function ladeGruss(){
   w.textContent = wkGrussText();
   w.classList.add("an");
 }
+const LADE_SCHLEIER_VOR = 1100;
 function ladeschirm(ersteKarte){
   const schirm = $("willkommen");
   const grund = wkGrund();
@@ -22485,10 +22629,16 @@ function ladeschirm(ersteKarte){
     .then(() => { teil.schrift = 1; melde(); });
   Promise.resolve(ersteKarte).catch(() => {}).then(() => {
     teil.daten = 1; melde();
-    /* Beim Neuladen im selben Besuch liegen die Bilder schon im Speicher des Browsers — der Schleier wartet nur auf die Daten. */
-    if(LADE.schleier) return;
+    /* Beim Neuladen im selben Besuch liegen die Bilder meist schon im Speicher des Browsers — aber der HUB wusste davon nichts
+       (16.11., gemessen): BILD_BEREIT blieb leer, jedes Bild kam „lazy“ und blendete beim Rollen einzeln ein, 23–26 Anfragen beim
+       ersten Wechsel und rund 70 beim Rollen. Jetzt lädt auch der Schleier vor; er wartet darauf höchstens LADE_SCHLEIER_VOR. */
+    const hausschrift = (document.fonts && document.fonts.ready) ? frist(document.fonts.ready.catch(() => {}), 2000) : Promise.resolve();
+    if(LADE.schleier){
+      const b = vorladen(bilderStufe1(), 8);
+      return frist(Promise.all([b, bzVorladen(), hausschrift]), LADE_SCHLEIER_VOR);
+    }
     const bilder = vorladen(bilderStufe1(), 6, (n, alle) => { teil.bilder = n / alle; melde(); });
-    return Promise.all([bilder, frist(bzVorladen(), 4000)]);
+    return Promise.all([bilder, frist(bzVorladen(), 4000), hausschrift]);
   }).then(() => {
     teil.bilder = 1; melde();
     return schrift;

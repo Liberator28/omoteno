@@ -158,6 +158,81 @@ const ZEILEN = rows => rows.map(r => {
     await r.ctx.close();
   }
 
+  /* ── 3b · Schnellzugriff-Kunst (16.11.): Rad, Tischglocke, Gedeck, Herz in EINER Sprache ──
+     Anlass (Nutzer): „wirken eher wie die Zeichnung von einem kleinen Kind“ — Gesichter, Hände, Schild, Sterne, feste Braun-/Pinktöne.
+     Soll: keine Schrift/Figuren im Bild, keine festen Farben (Metall und Akzent kommen aus dem Haus), die Kunst liegt nicht unter
+     der Kachelschrift, nur transform/opacity, Einflug nur beim ersten Zeichnen (§4.1), reduzierte Bewegung still. */
+  console.log("\n══ 3b · Schnellzugriff-Kunst ══");
+  {
+    const OHNE_FOTO = rows => rows.map(r => Object.assign({}, r, { bild: "" }));
+    const lesen = async (haus, breite, extra) => {
+      const h = await oeffneHub(b, Object.assign({ haus, kopf: "dunkel", stil: "premium", breite, hoehe: 900, startgrafik: { botschaft: ["Ihr Besuch.", "Alles da."], karte: {} } }, extra || {}));
+      await h.p.evaluate(() => { const t = document.getElementById("tourPille"); if(t) t.hidden = true; });
+      /* Die Karte-Kachel zeigt das Gedeck nur, wenn es im ganzen Haus kein Foto gibt (die eingebaute Gerüst-Karte trägt Beispielfotos). */
+      await h.p.evaluate(() => { karteFoto = () => ""; zeichne(); });
+      await h.p.waitForTimeout(1200);   /* der Einflug (0,7 s + Staffel) ist zu Ende, bevor gemessen wird */
+      return h;
+    };
+    const FAMILIE = [["herz", ".sz-k-herz svg.sg-herzk"], ["rad", ".sz-k-box svg.sg-rad"], ["glocke", ".sz-k-glocke svg.sg-bell"], ["gedeck", ".sz-k-teller svg.sg-gedeck"]];
+    const farben = {};
+    for(const [haus, breite] of [["chocolamour", 360], ["chocolamour", 430], ["blend", 390]]){
+      const h = await lesen(haus, breite, { zeilen: OHNE_FOTO });
+      const p = h.p, tag = haus + " " + breite + " px: ";
+      const da = await p.evaluate(F => F.map(([n, sel]) => [n, !!document.querySelector(sel)]), FAMILIE);
+      pruef(tag + "Voraussetzung: alle vier Zeichnungen stehen da (Herz bei leerer Auswahl, Gedeck ohne Foto)", da.every(x => x[1]), da);
+      /* keine Schrift, keine Figuren: kein <text>, kein Satz „Wir helfen gerne“ */
+      const schrift = await p.evaluate(F => ({ text: F.reduce((n, [, sel]) => n + (document.querySelector(sel) ? document.querySelector(sel).querySelectorAll("text,tspan").length : 0), 0), satz: document.body.innerText.indexOf("Wir helfen gerne") }), FAMILIE);
+      pruef(tag + "keine Schrift in den Zeichnungen und kein Schild-Satz", schrift.text === 0 && schrift.satz < 0, schrift);
+      /* keine festen Farben: außer Weiß/Schwarz (Glanz, Schatten) steht keine Hex-Farbe im Auszeichnungstext */
+      const fest = await p.evaluate(F => F.flatMap(([n, sel]) => { const e = document.querySelector(sel); return e ? (e.outerHTML.match(/#[0-9a-fA-F]{3,8}\b(?![^"]*\))/g) || []).filter(c => !/^#(fff|000)$/i.test(c)).map(c => n + ":" + c) : []; }), FAMILIE);
+      pruef(tag + "keine feste Farbe im Zeichnungstext (Metall und Akzent kommen aus dem Haus)", fest.length === 0, fest);
+      farben[haus + breite] = await p.evaluate(() => getComputedStyle(document.querySelector(".sgq-fa")).fill);
+      /* Schlechtester Bildpunkt der Kachelschrift (die Kunst darf nicht darunter liegen) und Überschneidung der Zeichnung mit dem Text */
+      await p.evaluate(() => { document.querySelector(".schnellzeile").scrollIntoView({ block: "center" }); });
+      const tt = {}; for(const [k, sel] of [["Auswahl", '[data-sz="auswahl"] .sz-text'], ["Karte", '[data-sz="karte"] .sz-text'], ["Foodroulette", '[data-sz="roulette"] .sz-text'], ["Ruf", '[data-sz="ruf"] .sz-text']]) tt[k] = await schlechtester(p, sel, true);
+      pruef(tag + "Kachelschrift ≥ 4,5:1 am schlechtesten Bildpunkt, auch über der neuen Kunst", Object.values(tt).every(v => v !== null && v >= 4.5), tt);
+      const ueber = await p.evaluate(() => [...document.querySelectorAll(".sz-p")].map(a => {
+        const kids = [...a.querySelectorAll(".sz-kunst svg > *")].map(e => e.getBoundingClientRect()).filter(r => r.width > 0 && r.height > 0 && !/ellipse/.test(""));
+        const rg = document.createRange(); rg.selectNodeContents(a.querySelector(".sz-text")); const t = rg.getBoundingClientRect();
+        let n = 0; for(const r of kids) n = Math.max(n, Math.max(0, Math.min(r.right, t.right) - Math.max(r.left, t.left)) * Math.max(0, Math.min(r.bottom, t.bottom) - Math.max(r.top, t.top)));
+        return { id: a.dataset.sz, anteil: kids.length ? Math.round(n / Math.max(1, t.width * t.height) * 100) / 100 : 0 };
+      }));
+      pruef(tag + "die Zeichnung liegt höchstens zu einem Zehntel unter dem Titel (Fläche eines Teils ÷ Fläche des Titels)", ueber.every(x => x.anteil <= .1), ueber);
+      await h.ctx.close();
+    }
+    pruef("Farben folgen dem Haus: der Akzent der Zeichnungen ist bei Choco und Blend verschieden, bei zwei Breiten desselben Hauses gleich", farben.chocolamour360 === farben.chocolamour430 && farben.chocolamour360 !== farben.blend390, farben);
+
+    /* Bewegung: nur transform/opacity, bekannte Namen, höchstens sechs laufende Animationen, mehrere laufen wirklich */
+    {
+      const h = await lesen("chocolamour", 390, { zeilen: OHNE_FOTO });
+      const p = h.p;
+      await p.waitForTimeout(1300);
+      const an = await p.evaluate(() => [...document.querySelectorAll(".sz-kunst, .sz-kunst *")].flatMap(e => e.getAnimations().map(a => ({ n: a.animationName, props: (a.effect.getKeyframes() || []).flatMap(k => Object.keys(k)).filter(k => !["offset", "easing", "composite", "computedOffset"].includes(k)), dauer: a.effect.getTiming().duration }))));
+      const namen = [...new Set(an.map(x => x.n))];
+      pruef("Bewegung: es laufen mindestens vier verschiedene Animationen (Rad, Lichtstreifen, Glocke, Schallbögen/Dampf/Herz)", namen.filter(n => /^sgq/.test(n)).length >= 4, namen);
+      pruef("… höchstens sechs auf der Seite (ruhige Seite, §4.2)", an.filter(x => /^sgq(Dreh|Glanz|Wippe|Welle|Dampf|Puls)$/.test(x.n)).length <= 6, an.map(x => x.n));
+      pruef("… und jede bewegt NUR transform/opacity", an.every(x => x.props.every(k => k === "transform" || k === "opacity")), an);
+      pruef("… jede Dauer ≥ 3 s (nichts hektisch)", an.filter(x => /^sgq(Dreh|Glanz|Wippe|Welle|Dampf|Puls)$/.test(x.n)).every(x => x.dauer >= 3000), an.map(x => [x.n, x.dauer]));
+      /* §4.1: Einflug nur beim ersten Zeichnen */
+      const e1 = await p.evaluate(() => { sgqEingeflogen = false; zeichne(); return document.querySelectorAll(".sgq-ein").length; });
+      await p.waitForTimeout(1300);
+      const flag = await p.evaluate(() => sgqEingeflogen);
+      const e2 = await p.evaluate(() => { zeichne(); return document.querySelectorAll(".sgq-ein").length; });
+      pruef("Einflug nur beim ersten Zeichnen (§4.1): erstes Zeichnen trägt ihn an allen vier Zeichnungen, nach seinem Ende keiner mehr", e1 >= 4 && flag === true && e2 === 0, { e1, flag, e2 });
+      /* Drücken: der Knopf der Glocke sinkt, das Rad dreht ein Stück */
+      const ziel = await p.evaluate(() => { const r = document.querySelector('[data-sz="ruf"]').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+      await p.mouse.move(ziel.x, ziel.y); await p.mouse.down(); await p.waitForTimeout(300);
+      const druck = await p.evaluate(() => new DOMMatrix(getComputedStyle(document.querySelector(".sgq-knopf")).transform).m42);
+      await p.mouse.move(2, 2); await p.mouse.up();
+      pruef("Drücken: der Knopf der Glocke sinkt um 3 px", Math.abs(druck - 3) < .6, druck);
+      await h.ctx.close();
+      const r = await lesen("chocolamour", 390, { zeilen: OHNE_FOTO, reduziert: true });
+      const ar = await r.p.evaluate(() => ({ lauf: [...document.querySelectorAll(".sz-kunst, .sz-kunst *")].flatMap(e => e.getAnimations()).length, ein: document.querySelectorAll(".sgq-ein").length, welle: +getComputedStyle(document.querySelector(".sgq-welle")).opacity }));
+      pruef("reduzierte Bewegung: nichts läuft, kein Einflug, die Schallbögen stehen ruhig sichtbar", ar.lauf === 0 && ar.ein === 0 && ar.welle > .3, ar);
+      await r.ctx.close();
+    }
+  }
+
   /* ── 4 · Glas-Knopfzeile ── */
   console.log("\n══ 4 · Glas-Knopfzeile ══");
   for(const bild of ["hell", "dunkel"]){
@@ -172,7 +247,10 @@ const ZEILEN = rows => rows.map(r => {
     pruef("Bild " + bild + ": Zeichen auf dem Glas ≥ 3:1 am schlechtesten Bildpunkt (Bedienzeichen, WCAG 1.4.11)", Object.values(kz).every(v => v !== null && v >= 3), kz);
     await p.evaluate(() => window.scrollTo(0, 700)); await p.waitForTimeout(500);
     const f = await p.evaluate(() => { const cs = getComputedStyle(document.querySelector(".kopfwahl")); const m = /\/\s*([\d.]+)\s*\)|rgba\([^)]*,\s*([\d.]+)\)/.exec(cs.backgroundColor) || []; return { kw: document.body.dataset.kw || "", bg: cs.backgroundColor, a: m[1] !== undefined ? +m[1] : m[2] !== undefined ? +m[2] : 1 }; });
-    pruef("Bild " + bild + ": ist der Kopf aus dem Bild, wird die Leiste wieder fast deckend (≥ 85 %)", f.kw === "fest" && f.a >= .85, f);
+    /* 16.11.: Die Probe verlangte noch 85 % aus der Zeit vor dem Flüssigglas (13.11., pruef-fluessigglas: Glas 45–80 % deckend, Weichzeichner,
+       Licht). Seitdem malt die feste Leiste 62 % — gewollt; seit dem 13.11. stand die Probe rot und wurde als „vorbestehend“ weitergereicht
+       (§8.2). Verlangt wird, was die Absicht war: DECKENDER als im Bild (≤ 45 %) und mindestens so deckend wie das Glas der Auswahl (≥ 60 %). */
+    pruef("Bild " + bild + ": ist der Kopf aus dem Bild, wird die Leiste deckender (≥ 60 %, im Bild höchstens 45 %)", f.kw === "fest" && f.a >= .6 && f.a > g.a + .15, f);
     await h.ctx.close();
   }
 

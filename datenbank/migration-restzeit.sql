@@ -1,5 +1,5 @@
 -- ═══════════════════════════════════════════════════════════════════
---  NOCH NICHT ANGEWENDET · Der Gast soll sehen, wie lange es noch dauert
+--  NOCH NICHT ANGEWENDET (VERALTETER VERMERK: laut dokumente/omni/OMOTENO_IST_BERICHT.md §3, Stand 31.10., sind Storno, Restzeit und Lieferung LIVE — vor dem Einspielen mit pruefungen/…/datenbank/pruef-bestand.sql nachsehen; nicht blind einspielen) · Der Gast soll sehen, wie lange es noch dauert
 --
 --  Anwenden im SQL-Editor von Supabase. Danach die zwei Proben ganz
 --  unten fahren — eine Migration, die „success" meldet, sagt NICHTS
