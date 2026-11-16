@@ -170,6 +170,7 @@ const ZEILEN = rows => rows.map(r => {
       await h.p.evaluate(() => { const t = document.getElementById("tourPille"); if(t) t.hidden = true; });
       /* Die Karte-Kachel zeigt das Gedeck nur, wenn es im ganzen Haus kein Foto gibt (die eingebaute Gerüst-Karte trägt Beispielfotos). */
       await h.p.evaluate(() => { karteFoto = () => ""; zeichne(); });
+      await h.p.waitForTimeout(1200);   /* der Einflug (0,7 s + Staffel) ist zu Ende, bevor gemessen wird */
       return h;
     };
     const FAMILIE = [["herz", ".sz-k-herz svg.sg-herzk"], ["rad", ".sz-k-box svg.sg-rad"], ["glocke", ".sz-k-glocke svg.sg-bell"], ["gedeck", ".sz-k-teller svg.sg-gedeck"]];
