@@ -172,7 +172,10 @@ const ZEILEN = rows => rows.map(r => {
     pruef("Bild " + bild + ": Zeichen auf dem Glas ≥ 3:1 am schlechtesten Bildpunkt (Bedienzeichen, WCAG 1.4.11)", Object.values(kz).every(v => v !== null && v >= 3), kz);
     await p.evaluate(() => window.scrollTo(0, 700)); await p.waitForTimeout(500);
     const f = await p.evaluate(() => { const cs = getComputedStyle(document.querySelector(".kopfwahl")); const m = /\/\s*([\d.]+)\s*\)|rgba\([^)]*,\s*([\d.]+)\)/.exec(cs.backgroundColor) || []; return { kw: document.body.dataset.kw || "", bg: cs.backgroundColor, a: m[1] !== undefined ? +m[1] : m[2] !== undefined ? +m[2] : 1 }; });
-    pruef("Bild " + bild + ": ist der Kopf aus dem Bild, wird die Leiste wieder fast deckend (≥ 85 %)", f.kw === "fest" && f.a >= .85, f);
+    /* 16.11.: Die Probe verlangte noch 85 % aus der Zeit vor dem Flüssigglas (13.11., pruef-fluessigglas: Glas 45–80 % deckend, Weichzeichner,
+       Licht). Seitdem malt die feste Leiste 62 % — gewollt; seit dem 13.11. stand die Probe rot und wurde als „vorbestehend“ weitergereicht
+       (§8.2). Verlangt wird, was die Absicht war: DECKENDER als im Bild (≤ 45 %) und mindestens so deckend wie das Glas der Auswahl (≥ 60 %). */
+    pruef("Bild " + bild + ": ist der Kopf aus dem Bild, wird die Leiste deckender (≥ 60 %, im Bild höchstens 45 %)", f.kw === "fest" && f.a >= .6 && f.a > g.a + .15, f);
     await h.ctx.close();
   }
 
