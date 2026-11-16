@@ -98,7 +98,7 @@ ist, prüft `pruef-sicherheit.js` gegen `datenbank/stand-anon-funktionen.sql` [R
 | `migration-loeschfristen.sql` (90 Tage u. a.) | Entwurf, Schalter `LOESCHFRISTEN_LIVE=false` | nicht eingespielt |
 | `migration-gericht-fertig.sql` (`gericht_fertig_setzen`) | vorhanden, Code nutzt sie | **fehlt** (Küche fällt laut Code auf den alten Weg zurück [R]) |
 | `migration-saal-raeume.sql` (Räume in Metern) | vorhanden | **fehlt** (`saal_einstellungen_setzen` ohne `raeume`) |
-| `migration-vertraege.sql` (`vertrag_akzeptieren`) | Entwurf, `VERTRAEGE_AN` aus | fehlt (gewollt bis Anwaltsprüfung) |
+| `migration-vertraege.sql` (`vertrag_annehmen`) | Entwurf, `VERTRAEGE_AN` aus | fehlt (gewollt bis Anwaltsprüfung) |
 | `migration-bild-ki-marke.sql` (`gerichte.bild_ki`) | Entwurf | fehlt (Hub zeigt ohne Spalte keine Marke) |
 | Edge `melden` | 19.10. (SSRF-Positivliste) | 26.09. — **älter** |
 | Edge `zahlung-starten`, `stripe-webhook` | 26.10. (`ZAHLUNG_AN`-Sperre) | 19.10. — **älter** |
