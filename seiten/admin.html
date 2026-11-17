@@ -26817,14 +26817,16 @@ if($("#runnerAuf")){
     if(k) k.disabled = !AKSTIL || JSON.stringify(aktionStilSauber(AKSTIL)) === AKSTIL_BASIS || !istInhaberRolle();
   };
   /* Die Vorschau zeigt die Wahl mit OFFENEM Blatt — die Szene ist das, was der Gast nach einem Tipp sieht. */
-  window.akVorschau = () => {
+  /* offen = true nur nach einer Wahl im Aussehen: Beim Öffnen des Formulars bleibt das Blatt zu — sonst schlösse der erste
+     Tipp des Wirts auf den Knopf es wieder (gefunden von pruef-vorschau, 17.11.). */
+  window.akVorschau = offen => {
     hvSenden("aktion", { hub_stil:{ aktion: aktionStilSauber(AKSTIL) } }, "aktion");
-    setTimeout(() => { const h = hvAlle().aktion; try{ if(h && h.bereit) h.frame.contentWindow.aktionBlattAuf(true); }catch(e){} }, 450);
+    if(offen) setTimeout(() => { const h = hvAlle().aktion; try{ if(h && h.bereit) h.frame.contentWindow.aktionBlattAuf(true); }catch(e){} }, 450);
   };
   AK_FELDER.forEach(([id, k]) => { const el = $("#" + id); if(el) el.addEventListener("click", e => {
     const b = e.target.closest("[data-wahl]"); if(!b || !AKSTIL || !istInhaberRolle()) return;
     if(b.dataset.wahl) AKSTIL[k] = b.dataset.wahl; else delete AKSTIL[k];
-    $("#akSatz").textContent = ""; akZeichnen(); akVorschau();
+    $("#akSatz").textContent = ""; akZeichnen(); akVorschau(true);
   }); });
   $("#akSichern").onclick = async () => {
     if(!AKSTIL || !istInhaberRolle()) return;

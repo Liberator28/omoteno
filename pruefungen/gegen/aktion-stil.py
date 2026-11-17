@@ -22,7 +22,7 @@ SABOTAGEN = [
         '.aktion-knopf[data-ak-p="links"]{right:auto;left:max(12px, calc((100vw - 540px) / 2 + 12px))}', "390 ar"),
     ("B1 Speichern ersetzt hub_stil", "board", "const a = await hubStilTeilSichern({ aktion: roh || undefined });",
         'const a = await (async () => { const u = await db.from("betriebe").update({ hub_stil: { aktion: roh } }).eq("id", betriebId).select("id"); return { ok: !!(u.data && u.data.length), satz: "" }; })();', "zusammengeführt"),
-    ("B2 Vorschau ohne offenes Blatt", "board", "try{ if(h && h.bereit) h.frame.contentWindow.aktionBlattAuf(true); }catch(e){} }, 450);", "}, 450);", "offenem Blatt"),
+    ("B2 Vorschau ohne offenes Blatt", "board", "if(offen) setTimeout(() => { const h = hvAlle().aktion; try{ if(h && h.bereit) h.frame.contentWindow.aktionBlattAuf(true); }catch(e){} }, 450);", "", "offenem Blatt"),
 ]
 NUR = [n.strip() for n in os.environ.get("NUR", "").split(",") if n.strip()]
 schlecht = 0
