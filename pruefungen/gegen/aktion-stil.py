@@ -15,7 +15,7 @@ SABOTAGEN = [
         "'<span class=\"ak-preis\">' + hs(t(\"Aktionspreis\")) + '<b>' + preisText(a.preis_neu) + '</b><s>' + preisText(a.preis_alt) + '</s></span>' + funken", "R3"),
     ("A3 Band ohne Grund", "hub", "background:var(--akb, var(--rot));color:var(--akbt, var(--auf-rot));", "background:transparent;color:var(--akbt, var(--auf-rot));", "jede Schrift"),
     ("A4 Funken dauernd an", "hub", "@keyframes akFunke{0%,84%{opacity:0;", "@keyframes akFunke{0%,84%{opacity:1;", "springen ab und zu"),
-    ("A5 Stil nicht in der Signatur", "hub", 'if(sig + "#" + stilSig !== aktionKnopfSig){', "if(sig !== aktionKnopfSig){", "ohne Neuladen"),
+    ("A5 Stil nicht in der Signatur", "hub", 'if(sig + "#" + stilSig !== aktionKnopfSig){\n    aktionKnopfSig = sig + "#" + stilSig;', "if(sig !== aktionKnopfSig){\n    aktionKnopfSig = sig;", "ohne Neuladen"),
     ("A6 Ruhe-Regel weg", "hub", ".aktion-knopf[data-ak-v] *,.aktion-knopf[data-ak-v] *::before,.aktion-knopf[data-ak-v] *::after,.aktion-blatt[data-ak-v] *{animation:none !important}", "", "reduzierte Bewegung"),
     ("A7 Pille „Anleitung“ übergangen", "hub", 'if(st && (st.p || st.b === "breit")){', "if(false){", "Anleitung"),
     ("A8 Platz links ohne RTL", "hub", '.aktion-knopf[data-ak-p="links"]{inset-inline-end:auto;inset-inline-start:max(12px, calc((100vw - 540px) / 2 + 12px))}',

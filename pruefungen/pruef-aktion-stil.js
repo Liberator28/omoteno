@@ -53,7 +53,10 @@ const KONTRAST = () => {
   const paar = (sel, grundVon) => document.querySelectorAll(sel).forEach(el => { if(!el.getClientRects().length) return;
     const g = grundVon ? grundVon(el) : grund(el); aus.push([sel, v(zahl(getComputedStyle(el).color), g)]); });
   paar("#aktionTaste .ak-zeit"); paar("#aktionTaste .ak-kname"); paar("#aktionTaste .ak-zeichen");
-  paar("#aktionBlatt .ak-band .ak-wort", el => grund(el.closest(".ak-band")));
+  /* Das Wort steht auf dem FOTO — gemessen wird nur gegen eine deckende Fläche des Bandes selbst; ist es durchsichtig, gilt der
+     schlechteste Fall eines hellen Fotos (Weiß). Gegen die Bühne dahinter zu messen, hieß: das Foto übersehen (Gegenbeweis A3). */
+  paar("#aktionBlatt .ak-band .ak-wort", el => { const c = zahl(getComputedStyle(el.closest(".ak-band")).backgroundColor);
+    return c.length === 3 || (c.length === 4 && c[3] >= .99) ? c.slice(0, 3) : [255, 255, 255]; });
   const zacke = document.querySelector("#aktionBlatt .ak-zacke");
   paar("#aktionBlatt .ak-preisfeld .ak-preis b", el => zacke ? zahl(getComputedStyle(zacke).fill) : grund(el));
   paar("#aktionBlatt .ak-unter .ak-titel"); paar("#aktionBlatt .ak-unter .ak-name"); paar("#aktionBlatt .ak-unter .ak-rest");
