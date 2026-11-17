@@ -11,7 +11,7 @@ DIST = os.environ.get("QUELLE_DIST") or os.path.join(OBEN, "dist")
 SABOTAGEN = [
     ("G1 Hub greift den Schnellzugriff nicht", "hub", 'const q = e.target.closest && e.target.closest(".schnellzeile [data-sz-i]");', 'const q = null;', "Maus: Ziehen"),
     ("G2 Unsichtbares rückt nach", "board", "plaetze.forEach((p, j) => { neu[p] = w[reihe[j]]; });", "reihe.forEach((r, j) => { neu[j] = w[r]; });", "behält seinen Platz"),
-    ("G3 Seiten-Layouts werden nicht gespeichert", "board", "hubStilTeilSichern({ schnell: r.schnell || undefined, seiten: r.seiten || undefined })", "hubStilTeilSichern({ schnell: r.schnell || undefined })", "genau der geprüfte Entwurf"),
+    ("G3 Seiten-Layouts werden nicht gespeichert", "board", "hubStilTeilSichern({ schnell: schnellRaus, seiten: r.seiten || undefined, aktion: r.aktion || undefined })", "hubStilTeilSichern({ schnell: schnellRaus, aktion: r.aktion || undefined })", "genau der geprüfte Entwurf"),
     ("G4 Escape schließt", "board", "  e.stopPropagation();\n  if(GWK.wahl >= 0){", "  e.stopPropagation();\n  GWK.fertigFrage = true; gwkZu();\n  if(GWK.wahl >= 0){", "der Gestalter bleibt offen"),
     ("G5 Tippen zeichnet neu", "board", "  $(\"#gwkZurueck\").disabled = !GWK.verlauf.length;\n  $(\"#gwkSichern\").disabled = !gwkGeaendert() || !GWK.gelesen;\n  gwkVorschau();", "  gwkZeichnen();\n  gwkVorschau();", "der Fokus bleibt im Feld"),
     ("G6 Team darf ändern", "board", "  if(!istInhaberRolle()){ gwkSag(NUR_INHABER_SATZ); return; }\n  GWK.verlauf.push", "  GWK.verlauf.push", "keine Änderung möglich"),

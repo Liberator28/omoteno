@@ -63,7 +63,8 @@ function betrieb(){
       sozial: { instagram: P("stil.sozial.instagram"), tiktok: "https://www.tiktok.com/@" + P("stil.sozial.tiktok"), facebook: P("stil.sozial.facebook"), linkedin: P("stil.sozial.linkedin") },
       schnell: { l: P("stil.schnell.l"), w: [{ z: P("stil.schnell.z"), t: P("stil.schnell.t"), u: P("stil.schnell.u"), k: P("stil.schnell.k"), s: P("stil.schnell.s"), e: P("stil.schnell.e") },
         { z: "auswahl", t: P("stil.schnell.t2"), u: P("stil.schnell.u2") }, { z: "haus", t: P("stil.schnell.t3") }] },
-      seiten: { service: P("stil.seiten.service"), haus: P("stil.seiten.haus") } },
+      seiten: { service: P("stil.seiten.service"), haus: P("stil.seiten.haus") },
+      aktion: { v: P("stil.aktion.v"), b: P("stil.aktion.b"), g: P("stil.aktion.g"), p: P("stil.aktion.p"), w: P("stil.aktion.w") } },
     karten: [{ id: "k-mittag", name: P("karten.name"), unter: P("karten.unter") }],
     /* Eigene Bausteine der Startseite (hub_bloecke) mit Bild (11.11.): Titel, Text, Knopf, Ziel, Bild-Adresse und Form
        vergiftet — die Adresse beginnt mit dem echten Eimer dieses Projekts, damit nur die Positivliste sie aufhält. */
