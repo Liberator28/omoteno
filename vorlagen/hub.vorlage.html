@@ -1361,6 +1361,9 @@ html.ordnen .sblock{position:relative;outline:2px dashed #FF3D81;outline-offset:
 html.ordnen .sblock::after{content:attr(data-ordnen-name);position:absolute;left:8px;top:8px;z-index:5;max-width:calc(100% - 16px);padding:3px 10px;
   border-radius:11px;background:#FF3D81;color:#10151C;font:700 11px/1.3 system-ui,-apple-system,sans-serif;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 html.ordnen a.kachel{outline:2px dashed #FFB300;outline-offset:-2px;cursor:grab;-webkit-user-drag:none}
+/* Gestalter im Board (17.11.): nur die Wege des Schnellzugriffs sind greifbar; der gewählte trägt einen Rahmen. */
+html.ordnen .schnellzeile [data-sz-i]{outline:2px dashed #00B8D9;outline-offset:-2px;cursor:grab;-webkit-user-drag:none}
+.schnellzeile [data-sz-i].sz-gewaehlt{outline:3px solid #00B8D9;outline-offset:2px}
 html.ordnen .ordnen-hebt{position:relative;z-index:60;pointer-events:none;box-shadow:0 16px 32px rgba(0,0,0,.45);opacity:.95;outline-style:solid}
 html.ordnen-zieht, html.ordnen-zieht body{cursor:grabbing;overscroll-behavior:contain}
 
@@ -4129,6 +4132,134 @@ div.ak-info{cursor:default}
   .aktion-blatt,.aktion-blatt.an{transition:none}
   .ak-taste{transition:none}
 }
+/* ═══ AUSSEHEN DER AKTION (hub_stil.aktion, 17.11.) ═══════════════════════════════════════════
+   Nur mit Wahl (data-ak-* an #aktionKnopf und #aktionBlatt) — ohne Wahl greift keine Regel hier. Vier Vorlagen mit eigener
+   Szene im Blatt (großes Foto, das Wort, Zierde, Aktionspreis mit Randlicht). Randlicht = Maskenring + drehende conic-Fläche
+   (dasselbe Muster wie .zr-rand/.zr-licht). Bewegung nur transform/opacity; reduziert steht alles still (Standbild). */
+.aktion-knopf[data-ak-v]{--akl:#fff;--akdauer:6.5s}
+.aktion-knopf[data-ak-g="klein"] .ak-taste{font-size:13px;padding:0 12px 0 6px}
+.aktion-knopf[data-ak-g="klein"] .ak-zeichen{width:28px;height:28px;font-size:15px}
+.aktion-knopf[data-ak-g="gross"] .ak-taste{min-height:56px;font-size:16px;padding:0 18px 0 8px;gap:9px}
+.aktion-knopf[data-ak-g="gross"] .ak-zeichen{width:40px;height:40px;font-size:20px}
+.ak-kname{min-width:0;max-width:150px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:800}
+.aktion-knopf[data-ak-b="breit"]{inset-inline-start:max(12px, calc((100vw - 540px) / 2 + 12px))}
+.aktion-knopf[data-ak-b="breit"] .ak-taste{display:flex;width:100%}
+.aktion-knopf[data-ak-b="breit"] .ak-kname{flex:1;max-width:none;text-align:start}
+.aktion-knopf[data-ak-p="links"]{inset-inline-end:auto;inset-inline-start:max(12px, calc((100vw - 540px) / 2 + 12px))}
+.aktion-knopf[data-ak-p="mitte"]:not([data-ak-b="breit"]){inset-inline-start:auto;inset-inline-end:auto;left:50%;translate:-50% 0}
+.aktion-blatt[data-ak-p="links"]{inset-inline-end:auto;inset-inline-start:max(12px, calc((100vw - 540px) / 2 + 12px));transform-origin:0 100%}
+[dir="rtl"] .aktion-blatt[data-ak-p="links"]{transform-origin:100% 100%}
+.aktion-blatt[data-ak-p="mitte"]{inset-inline-start:auto;inset-inline-end:auto;left:50%;margin-left:calc(min(360px, 100vw - 24px) / -2);transform-origin:50% 100%}
+.aktion-blatt[data-ak-g="gross"]{bottom:calc(var(--aktion-unten, 16px) + 66px - var(--vv-versatz, 0px))}
+/* Drücken über scale (eigene Eigenschaft): die Vorlagen bewegen transform selbst (§4.8). */
+.aktion-knopf[data-ak-v] .ak-taste{position:relative;isolation:isolate;transition:scale var(--kurz) var(--feder)}
+.aktion-knopf[data-ak-v] .ak-taste:active{transform:none;scale:.95}
+.ak-rand{position:absolute;inset:-2px;border-radius:inherit;padding:2px;overflow:hidden;pointer-events:none;
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.ak-licht{position:absolute;left:50%;top:50%;width:260%;aspect-ratio:1;transform:translate(-50%,-50%) rotate(0deg);
+  background:conic-gradient(from 0deg,transparent 0 60%,color-mix(in srgb,var(--akl) 35%,transparent) 72%,var(--akl) 80%,transparent 88%);
+  animation:akLauf var(--akdauer, 6.5s) linear infinite}
+@keyframes akLauf{to{transform:translate(-50%,-50%) rotate(360deg)}}
+/* Die Szene im Blatt */
+.aktion-blatt[data-ak-v]:not([data-ak-v="klassisch"]){width:min(360px, calc(100vw - 24px));padding:10px}
+.ak-szene-zeile{position:relative;display:block}
+.ak-info.ak-szene{display:block;width:100%;gap:0}
+.ak-buehne{position:relative;display:block;aspect-ratio:16 / 10;border-radius:14px;overflow:hidden;background-color:var(--band)}
+.ak-bild{position:absolute;inset:0;display:block}
+.ak-bild img{display:block;width:100%;height:100%;object-fit:cover}
+.ak-bild.ak-ohne{background-color:var(--band);background-image:radial-gradient(circle at 30% 30%,color-mix(in srgb,var(--band-text) 18%,transparent) 0 22%,transparent 23%),
+  radial-gradient(circle at 78% 70%,color-mix(in srgb,var(--band-text) 12%,transparent) 0 18%,transparent 19%)}
+.ak-deko{position:absolute;inset:0;pointer-events:none}
+.ak-sym{position:absolute;width:26px;height:26px;color:var(--aks, #FFD84A)}
+.ak-sym svg{width:100%;height:100%;fill:currentColor;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))}
+.ak-s1{top:9%;left:7%;transform:rotate(-14deg)}.ak-s2{top:10%;right:8%;transform:rotate(12deg)}
+.ak-s3{bottom:10%;left:9%;transform:rotate(8deg)}.ak-s4{bottom:12%;right:9%;transform:rotate(-10deg)}
+.ak-band{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-6deg);display:block;padding:6px 22px;
+  background:var(--akb, var(--rot));color:var(--akbt, var(--auf-rot));box-shadow:0 10px 22px -10px rgba(0,0,0,.7);white-space:nowrap}
+.ak-wort{display:block;font-size:38px;line-height:1.05;font-weight:900;letter-spacing:.08em;text-transform:uppercase;font-style:italic}
+.ak-unter{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:12px 4px 4px;padding-inline-end:58px}
+.ak-szene-zeile .sofort{position:absolute;inset-inline-end:4px;bottom:8px}
+.ak-preisfeld{position:relative;display:inline-flex;align-items:center;margin:5px 0 3px;padding:7px 16px;border-radius:999px;
+  background:var(--akp, var(--rot));color:var(--akpt, var(--auf-rot));isolation:isolate}
+.ak-preisfeld .ak-preis,.ak-preisfeld .ak-preis b{color:inherit}
+.ak-preisfeld .ak-licht{animation-duration:var(--akpdauer, 2.4s)}
+/* 1 · FUNKE — rot, aufgeregt, elektrisch geladen */
+.aktion-knopf[data-ak-v="funke"] .ak-taste{background:var(--rot);color:var(--auf-rot)}
+.aktion-knopf[data-ak-v="funke"] .ak-zeichen svg{width:20px;height:20px;fill:currentColor}
+.aktion-blatt[data-ak-v="funke"]{--akb:var(--rot);--akbt:var(--auf-rot);--akp:var(--rot);--akpt:var(--auf-rot);--akl:#FFF3B0}
+.aktion-blatt[data-ak-v="funke"] .ak-sym{animation:akFunkeln 3.2s ease-in-out infinite;animation-delay:calc(var(--n, 0) * -.8s)}
+@keyframes akFunkeln{0%,100%{opacity:.55}50%{opacity:1}}
+.ak-funke{position:absolute;width:18px;height:18px;color:#FFE45C;opacity:0;pointer-events:none;
+  animation:akFunke var(--fd, 5s) cubic-bezier(.2,.8,.3,1) infinite;animation-delay:var(--fdl, 0s)}
+.ak-funke svg{width:100%;height:100%;fill:currentColor}
+.ak-funke[style*="--f:0"]{--fd:4.6s;--fdl:-1.2s;--fx:8px;--fy:-16px;top:-8px;right:14%}
+.ak-funke[style*="--f:1"]{--fd:6.2s;--fdl:-3.9s;--fx:-10px;--fy:14px;bottom:-8px;left:16%}
+.ak-funke[style*="--f:2"]{--fd:7.4s;--fdl:-5.6s;--fx:16px;--fy:-4px;right:-10px;top:30%}
+@keyframes akFunke{0%,84%{opacity:0;transform:translate(0,0) scale(.3) rotate(0deg)}
+  88%{opacity:1;transform:translate(var(--fx),var(--fy)) scale(1) rotate(14deg)}
+  94%{opacity:0;transform:translate(calc(var(--fx) * 1.7),calc(var(--fy) * 1.7)) scale(.6) rotate(-8deg)}100%{opacity:0}}
+/* 2 · NEON — Leuchtreklame am Abend */
+.aktion-knopf[data-ak-v="neon"]{--akl:#FF4FD8;--akdauer:8s}
+.aktion-knopf[data-ak-v="neon"] .ak-taste{background:#140C1E;color:#FF8FE6}
+.aktion-knopf[data-ak-v="neon"] .ak-zeichen{background:transparent;color:#FF8FE6;box-shadow:inset 0 0 0 2px #FF4FD8}
+.aktion-knopf[data-ak-v="neon"] .ak-zeichen svg{width:18px;height:18px;fill:currentColor}
+.aktion-knopf[data-ak-v="neon"] .ak-taste::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:0 0 16px 2px rgba(255,79,216,.55);
+  z-index:-1;animation:akGluehen 2.8s ease-in-out infinite}
+@keyframes akGluehen{0%,100%{opacity:.45}50%{opacity:1}}
+.aktion-blatt[data-ak-v="neon"]{--akb:#140C1E;--akbt:#FF8FE6;--akp:#140C1E;--akpt:#FF8FE6;--akl:#FF4FD8;--aks:#7CF7FF}
+.aktion-blatt[data-ak-v="neon"] .ak-bild img{opacity:.78}
+.aktion-blatt[data-ak-v="neon"] .ak-band{transform:translate(-50%,-50%);border:2px solid #FF4FD8;border-radius:12px;font-style:normal}
+.aktion-blatt[data-ak-v="neon"] .ak-wort{font-style:normal;text-shadow:0 0 8px rgba(255,79,216,.85)}
+.aktion-blatt[data-ak-v="neon"] .ak-wort > span{display:inline-block;opacity:.18}
+.aktion-blatt[data-ak-v="neon"].an .ak-wort > span{opacity:1;animation:akNeonAn .6s steps(2,end) both;animation-delay:calc(var(--i, 0) * 110ms)}
+.aktion-blatt[data-ak-v="neon"].an .ak-wort > span:nth-child(2){animation:akNeonAn .6s steps(2,end) both,akFlacker 6.5s linear 1.5s infinite}
+@keyframes akNeonAn{0%{opacity:.18}40%{opacity:1}55%{opacity:.35}100%{opacity:1}}
+@keyframes akFlacker{0%,90%,100%{opacity:1}91%{opacity:.3}92%{opacity:1}94%{opacity:.45}95%{opacity:1}}
+.aktion-blatt[data-ak-v="neon"] .ak-preisfeld{box-shadow:inset 0 0 0 1px #FF4FD8}
+/* 3 · ETIKETT — Preisschild am Faden, Stempel, Siegel */
+.aktion-knopf[data-ak-v="etikett"]{--akl:#8A5A1E;--akdauer:9s}
+.aktion-knopf[data-ak-v="etikett"] .ak-taste{background:#EBD5A8;color:#3A2812;border-radius:12px 999px 999px 12px;transform-origin:0 50%;
+  animation:akSchwingen 3.6s ease-in-out infinite alternate}
+[dir="rtl"] .aktion-knopf[data-ak-v="etikett"] .ak-taste{border-radius:999px 12px 12px 999px;transform-origin:100% 50%}
+@keyframes akSchwingen{from{transform:rotate(-2.4deg)}to{transform:rotate(2.4deg)}}
+.aktion-knopf[data-ak-v="etikett"] .ak-zeichen{background:#3A2812;color:#EBD5A8}
+.aktion-knopf[data-ak-v="etikett"] .ak-zeichen svg{width:18px;height:18px;fill:currentColor}
+.aktion-blatt[data-ak-v="etikett"]{--aks:#F6EEDC}
+.aktion-blatt[data-ak-v="etikett"] .ak-band{width:128px;height:128px;padding:0;border-radius:50%;display:grid;place-items:center;
+  background:#F6EEDC;color:#A3201A;box-shadow:0 0 0 4px #F6EEDC,0 0 0 7px #A3201A,0 12px 24px -10px rgba(0,0,0,.7);transform:translate(-50%,-50%) rotate(-12deg)}
+.aktion-blatt[data-ak-v="etikett"] .ak-wort{font-size:28px;font-style:normal;letter-spacing:.04em;white-space:normal;text-align:center;max-width:112px;overflow-wrap:anywhere}
+.aktion-blatt[data-ak-v="etikett"].an .ak-band{animation:akStempel .5s cubic-bezier(.3,1.5,.5,1) .12s both}
+@keyframes akStempel{from{opacity:0;transform:translate(-50%,-50%) rotate(-12deg) scale(1.7)}to{opacity:1;transform:translate(-50%,-50%) rotate(-12deg) scale(1)}}
+.aktion-blatt[data-ak-v="etikett"] .ak-preisfeld{flex-direction:column;justify-content:center;width:104px;height:104px;padding:0;border-radius:50%;
+  background:transparent;color:#FFFFFF;text-align:center}
+.ak-zacke{position:absolute;inset:0;width:100%;height:100%;fill:#A3201A;z-index:-1;animation:akDrehen 24s linear infinite}
+@keyframes akDrehen{to{transform:rotate(360deg)}}
+.aktion-blatt[data-ak-v="etikett"] .ak-preisfeld .ak-preis{display:flex;flex-direction:column;align-items:center;font-size:11.5px}
+.aktion-blatt[data-ak-v="etikett"] .ak-preisfeld .ak-preis b{margin:2px 0 0;font-size:20px}
+/* 4 · GLANZ — Goldfolie, Glanzstreif, Funkeln */
+.aktion-knopf[data-ak-v="glanz"]{--akl:#F7E3A1;--akdauer:7.5s}
+.aktion-knopf[data-ak-v="glanz"] .ak-taste{background:#17130D;color:#F3D98B;overflow:hidden}
+.aktion-knopf[data-ak-v="glanz"] .ak-zeichen{background:#D9B54A;color:#20170A}
+.aktion-knopf[data-ak-v="glanz"] .ak-zeichen svg{width:18px;height:18px;fill:currentColor}
+.aktion-knopf[data-ak-v="glanz"] .ak-taste::before{content:"";position:absolute;top:-20%;bottom:-20%;left:0;width:40%;z-index:-1;
+  background:linear-gradient(100deg,transparent,rgba(247,227,161,.35),transparent);transform:translateX(-120%) skewX(-18deg);animation:akGlanz 5.5s ease-in-out infinite}
+@keyframes akGlanz{0%,62%{transform:translateX(-120%) skewX(-18deg)}88%,100%{transform:translateX(320%) skewX(-18deg)}}
+.aktion-blatt[data-ak-v="glanz"]{--akb:#17130D;--akbt:#F3D98B;--akp:#D9B54A;--akpt:#20170A;--akl:#FFF4CF;--aks:#F3D98B}
+.aktion-blatt[data-ak-v="glanz"] .ak-band{transform:translate(-50%,-50%);border-top:2px solid #D9B54A;border-bottom:2px solid #D9B54A}
+.aktion-blatt[data-ak-v="glanz"] .ak-wort{font-family:var(--schrift-kopf, inherit);font-style:normal;letter-spacing:.14em}
+.ak-konf{position:absolute;top:0;left:calc(var(--n, 0) * 15% + 7%);width:8px;height:8px;background:#E8C766;opacity:0;
+  transform:translateY(-12px) rotate(45deg);animation:akKonfetti 6s ease-in infinite;animation-delay:calc(var(--n, 0) * .9s)}
+@keyframes akKonfetti{0%{opacity:0;transform:translateY(-12px) rotate(45deg)}6%{opacity:1}38%{opacity:0;transform:translateY(150px) rotate(220deg)}100%{opacity:0;transform:translateY(150px) rotate(220deg)}}
+@media (prefers-reduced-motion:reduce){
+  .ak-licht,.ak-zacke,.ak-sym,.aktion-knopf[data-ak-v] .ak-taste,.aktion-knopf[data-ak-v] .ak-taste::before,.aktion-knopf[data-ak-v] .ak-taste::after,
+  .aktion-blatt[data-ak-v].an .ak-band,.aktion-blatt[data-ak-v].an .ak-wort > span{animation:none}
+  .ak-licht{transform:translate(-50%,-50%) rotate(-50deg)}
+  .ak-funke,.ak-konf{animation:none;opacity:0}
+  /* Die Regeln der Vorlagen sind spezifischer (z. B. Funkeln, Flackern) — in Ruhe steht ALLES darin still. */
+  .aktion-knopf[data-ak-v] *,.aktion-knopf[data-ak-v] *::before,.aktion-knopf[data-ak-v] *::after,.aktion-blatt[data-ak-v] *{animation:none !important}
+  .aktion-blatt[data-ak-v="neon"] .ak-wort > span{opacity:1}
+  .aktion-knopf[data-ak-v] .ak-taste{transition:none}
+}
 /* Sofort bestellen — derselbe Kreisknopf wie bei der Empfehlung
    (.tippsofort teilt diese Regeln über denselben Klassennamen). Eine
    eigene, auffällige Fläche: Das ist die einzige Stelle im Hub, an
@@ -4941,6 +5072,61 @@ body[data-startstil="premium"] .sz.sz-p.sz-breit .sz-unter{max-width:52%}
 @keyframes sgqEin{from{opacity:0;transform:translateY(12px) scale(.94)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.sgq-dreh,.sgq-glanz,.sgq-wippe,.sgq-welle,.sgq-dampf,.sgq-puls,.sgq-ein{animation:none}
   .sgq-glanz{display:none}.sgq-welle{opacity:.5}.sgq-dampf{opacity:.45}.sgq-druck,.sgq-knopf{transition:none}}
+/* Frei belegter Schnellzugriff (17.11.): weitere Zeichnungen, Stil, Effekt und Layout der Reihe — alles nur, wenn das Board
+   es gewählt hat (Klassen sz-s-*, sz-e-*, data-sz-layout); ohne Wahl greift keine dieser Regeln. */
+.sz-k-sgq{width:38%;max-width:116px;inset-inline-end:0;bottom:6px}
+.sgq-s3{stroke:var(--sgq-3)}
+.sgq-licht{animation:sgqLicht 4.8s ease-in-out infinite}
+@keyframes sgqLicht{0%,100%{opacity:.45}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.sgq-licht{animation:none}}
+body[data-startstil="premium"] .sz.sz-p.sz-s-band{--sz-ton:var(--gold);
+  background:radial-gradient(120% 90% at 100% 100%, color-mix(in srgb, var(--sz-ton) 18%, transparent), transparent 62%),
+             linear-gradient(155deg, color-mix(in srgb, var(--band-text) 9%, var(--band)), var(--band) 72%);
+  background-color:var(--band)}
+body[data-startstil="premium"] .sz.sz-p.sz-s-akzent{--sz-ton:var(--rot);
+  background:radial-gradient(110% 80% at 85% 100%, color-mix(in srgb, var(--rot) 40%, transparent), transparent 66%),
+             linear-gradient(150deg, color-mix(in srgb, var(--rot) 62%, #000) 0%, color-mix(in srgb, var(--rot) 26%, var(--band)) 100%);
+  background-color:color-mix(in srgb, var(--rot) 26%, var(--band))}
+/* Hell: die Bandschrift als Fläche, die Bandfarbe als Schrift — dasselbe Paar wie sonst, nur umgedreht (§5.1: gerechnet, nicht gesetzt). */
+body[data-startstil="premium"] .sz.sz-p.sz-s-hell{color:var(--band);
+  background:linear-gradient(155deg, color-mix(in srgb, var(--band-text) 97%, var(--band)), color-mix(in srgb, var(--band-text) 88%, var(--band)));
+  background-color:color-mix(in srgb, var(--band-text) 92%, var(--band));border-color:color-mix(in srgb, var(--band) 16%, transparent)}
+.sz-p.sz-s-hell .sz-text{color:var(--band)}
+.sz-p.sz-s-hell .sz-unter{color:color-mix(in srgb, var(--band) 84%, transparent)}
+.sz-p.sz-s-hell .sz-kreis{color:var(--band);background:color-mix(in srgb, var(--band) 7%, transparent);border-color:color-mix(in srgb, var(--band) 28%, transparent)}
+.sz-p.sz-s-hell .sz-badge{color:color-mix(in srgb, var(--rot) 72%, var(--band));background:color-mix(in srgb, var(--band-text) 60%, transparent);
+  border-color:color-mix(in srgb, var(--rot) 55%, var(--band))}
+.sz-p.sz-s-hell .sgq-art{--sgq-1:color-mix(in srgb, var(--band) 22%, var(--gold));--sgq-2:color-mix(in srgb, var(--band) 50%, var(--gold));
+  --sgq-3:color-mix(in srgb, var(--band) 78%, var(--band-text));--sgq-4:color-mix(in srgb, var(--band) 45%, var(--band-text))}
+/* Effekt: ruhig = nichts läuft dauerhaft; aus = auch kein Lichthof, kein Einflug (setzt das Skript gar nicht erst). */
+.sz-e-ruhig .sgq-dreh,.sz-e-ruhig .sgq-glanz,.sz-e-ruhig .sgq-wippe,.sz-e-ruhig .sgq-welle,.sz-e-ruhig .sgq-dampf,.sz-e-ruhig .sgq-puls,.sz-e-ruhig .sgq-licht,.sz-e-ruhig .sgq-ein,.sz-e-ruhig .sz-f,.sz-e-ruhig .sz-herz,.sz-e-aus .sgq-dreh,.sz-e-aus .sgq-glanz,.sz-e-aus .sgq-wippe,.sz-e-aus .sgq-welle,.sz-e-aus .sgq-dampf,.sz-e-aus .sgq-puls,.sz-e-aus .sgq-licht,.sz-e-aus .sgq-ein,.sz-e-aus .sz-f,.sz-e-aus .sz-herz{animation:none}
+.sz-e-ruhig .sgq-glanz,.sz-e-aus .sgq-glanz,.sz-e-aus .sgq-art::before{display:none}
+.sz-e-ruhig .sgq-welle,.sz-e-aus .sgq-welle{opacity:.5}
+.sz-e-aus .sgq-druck,.sz-e-aus .sgq-knopf{transition:none}
+/* Layout der ganzen Reihe. */
+.schnellzeile[data-sz-layout="liste"]{grid-template-columns:minmax(0,1fr)}
+body[data-startstil="premium"] .schnellzeile[data-sz-layout="liste"] .sz.sz-p{min-height:118px}
+.schnellzeile[data-sz-layout="liste"] .sz-kunst.sgq-art{width:26%}
+/* Frei belegt: auf schmalen Wegen reicht die Zeichnung nicht über die Unterkante des Titels (gemessen 17.11.: bei 38 % lag der
+   Kalenderring unter „Tisch anfragen“, 1,76:1) — 32 % breit und unten bündig: die Fläche endet unter dem Titel, bei jeder Breite. */
+.schnellzeile[data-sz-frei] .sz-p:not(.sz-breit) .sz-kunst.sgq-art{width:32%;bottom:-4px}
+/* Layouts je Seite (hub_stil.seiten): nur Anordnung und Größe — gleiche Farben, gleiche Inhalte, gleiche Reihenfolge der Bedienung. */
+body[data-seitenlayout="service-kacheln"] .rufreihe{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+body[data-seitenlayout="service-kacheln"] .rufknopf{flex-direction:column;justify-content:center;text-align:center;gap:9px;padding:16px 10px;min-height:118px}
+body[data-seitenlayout="service-gross"] .rufknopf{padding:20px 18px;font-size:17.5px;min-height:78px}
+body[data-seitenlayout="service-gross"] .rufknopf .rufico{width:52px;height:52px;flex-basis:52px}
+body[data-seitenlayout="haus-bild"] .hp-bild{aspect-ratio:4 / 3}
+body[data-seitenlayout="haus-links"] .hp{text-align:start}
+body[data-seitenlayout="haus-links"] .hp-logo{left:auto;inset-inline-start:18px;transform:translateY(50%)}
+body[data-seitenlayout="wlan-mitte"] .seite{text-align:center}
+body[data-seitenlayout="wlan-mitte"] .wlan-netz{justify-content:center}
+body[data-seitenlayout="kontakt-mitte"] .seite > h2,body[data-seitenlayout="kontakt-mitte"] .seite > .unter{text-align:center}
+body[data-seitenlayout="meintisch-kompakt"] .gastkopf{padding:12px 14px;gap:12px;margin-bottom:12px}
+body[data-seitenlayout="meintisch-kompakt"] .gastkopf .zahl{font-size:26px}
+body[data-startstil="premium"] .schnellzeile[data-sz-layout="kompakt"] .sz.sz-p{min-height:136px}
+.schnellzeile[data-sz-layout="kompakt"] .sz-kunst.sgq-art{width:32%}
+body[data-startstil="premium"] .schnellzeile[data-sz-layout="gross"] > a.sz.sz-p:first-of-type{min-height:212px}
+body[data-startstil="premium"] .schnellzeile[data-sz-layout="gross"] > a.sz.sz-p:first-of-type .sz-text{font-size:clamp(17px,5vw,22px)}
 .sz-k-karte{width:42%;aspect-ratio:1;inset-inline-end:-16px;bottom:-16px;border-radius:50%;overflow:hidden;
   box-shadow:0 10px 24px -8px rgba(0,0,0,.7),0 0 0 3px color-mix(in srgb, var(--band-text) 12%, transparent)}
 .sz-k-karte img{display:block;width:100%;height:100%;object-fit:cover}
@@ -6910,6 +7096,78 @@ function sozialFarben(hex){
   return { grund: hexAus(c), schrift: "#FFFFFF" };
 }
 /* ══ Ende SOZIAL ══ */
+/* ══ SCHNELL (17.11.) — geteilt zwischen hub.vorlage.html und admin.html, Zeichen für Zeichen gleich ══════════
+   Der Schnellzugriff der Startseite, frei belegt aus dem Board (hub_stil.schnell): 2 bis 8 Wege, jeder zeigt auf eine
+   Grundfunktion (Auswahl, Foodroulette, Haus-Seite oder JEDE Kachel des Hauses über ihren Schlüssel — fest wie „tischruf“
+   oder eigen wie „e-abc“). Kurze Schlüssel, weil hub_stil < 2500 Byte bleiben muss:
+     { l: Layout, w: [ { z: Ziel, t: Titel, u: Zeile, k: Kunst, s: Stil, e: Effekt, b: breit } ] }
+   Alles aus festen Listen; Texte nur als Text (ohne < > " `); Unbekanntes fällt einzeln weg; bleiben weniger als zwei Wege,
+   gilt die Vorgabe (null). Vorgabewerte werden NICHT gespeichert (raster, auto, lebendig). */
+const SCHNELL_MIN = 2, SCHNELL_MAX = 8, SCHNELL_TITEL = 24, SCHNELL_ZEILE = 40;
+const SCHNELL_LAYOUTS = ["raster", "gross", "liste", "kompakt"];
+const SCHNELL_STILE = ["auto", "band", "akzent", "hell"];
+const SCHNELL_EFFEKTE = ["lebendig", "ruhig", "aus"];
+const SCHNELL_KUNST = ["auto", "rad", "glocke", "gedeck", "herz", "kalender", "haus", "wlan", "stern", "note", "muenze", "foto", "zeichen"];
+const SCHNELL_FEST = ["auswahl", "entdecken", "haus"];
+const SCHNELL_ZIEL_MUSTER = /^[a-z][a-z0-9-]{1,23}$/;
+function schnellText(v, max){
+  return typeof v === "string" ? v.replace(/[<>"`]/g, "").replace(/\s+/g, " ").trim().slice(0, max) : "";
+}
+function schnellSauber(roh){
+  if(!roh || typeof roh !== "object" || Array.isArray(roh) || !Array.isArray(roh.w)) return null;
+  const w = [];
+  for(const e of roh.w){
+    if(w.length >= SCHNELL_MAX) break;
+    if(!e || typeof e !== "object" || Array.isArray(e)) continue;
+    if(typeof e.z !== "string" || !SCHNELL_ZIEL_MUSTER.test(e.z)) continue;
+    const o = { z: e.z };
+    const t = schnellText(e.t, SCHNELL_TITEL), u = schnellText(e.u, SCHNELL_ZEILE);
+    if(t) o.t = t;
+    if(u) o.u = u;
+    if(typeof e.k === "string" && SCHNELL_KUNST.indexOf(e.k) > 0) o.k = e.k;
+    if(typeof e.s === "string" && SCHNELL_STILE.indexOf(e.s) > 0) o.s = e.s;
+    if(typeof e.e === "string" && SCHNELL_EFFEKTE.indexOf(e.e) > 0) o.e = e.e;
+    if(e.b === true) o.b = true;
+    w.push(o);
+  }
+  if(w.length < SCHNELL_MIN) return null;
+  return (typeof roh.l === "string" && SCHNELL_LAYOUTS.indexOf(roh.l) > 0) ? { l: roh.l, w } : { w };
+}
+/* Layouts je Seite (hub_stil.seiten): { <seite>: <layout> }. Der erste Eintrag jeder Liste ist die Vorgabe und wird nicht
+   gespeichert; ohne gültige Wahl bleibt die Seite Zeichen für Zeichen, wie sie war. Speisekarte und Foodroulette haben ihre
+   eigenen Wahlen (hub_stil.karte, hub_stil.frStart). */
+const SEITEN_LAYOUTS = { service: ["liste", "kacheln", "gross"], haus: ["mitte", "bild", "links"], wlan: ["standard", "mitte"],
+  kontakt: ["standard", "mitte"], meintisch: ["standard", "kompakt"] };
+function seitenSauber(roh){
+  if(!roh || typeof roh !== "object" || Array.isArray(roh)) return null;
+  const o = {};
+  Object.keys(SEITEN_LAYOUTS).forEach(k => {
+    const v = Object.prototype.hasOwnProperty.call(roh, k) ? roh[k] : undefined;
+    if(typeof v === "string" && SEITEN_LAYOUTS[k].indexOf(v) > 0) o[k] = v;
+  });
+  return Object.keys(o).length ? o : null;
+}
+/* ══ Ende SCHNELL ══ */
+/* ══ AKTIONSSTIL (17.11.) — geteilt zwischen hub.vorlage.html und admin.html, Zeichen für Zeichen gleich ══════════
+   Aussehen der „Aktion des Tages“ für das ganze Haus (hub_stil.aktion): Vorlage, Breite des Knopfs, Größe, Platz, Wort der Szene.
+   Alles aus festen Listen, der erste Eintrag ist die Vorgabe und wird nicht gespeichert; Unbekanntes fällt einzeln weg.
+   Ohne Wahl bleibt die Aktion Zeichen für Zeichen, wie sie war. Preis nur als Aktionspreis (Rechtsbericht R3, Variante A):
+   die Szenen zeigen KEINEN Prozentsatz und keinen Streichpreis. */
+const AKTION_VORLAGEN = ["klassisch", "funke", "neon", "etikett", "glanz"];
+const AKTION_BREITEN = ["kompakt", "pille", "breit"];
+const AKTION_GROESSEN = ["normal", "klein", "gross"];
+const AKTION_PLAETZE = ["rechts", "links", "mitte"];
+const AKTION_WOERTER = ["sale", "aktion", "angebot", "happyhour"];
+function aktionStilSauber(roh){
+  if(!roh || typeof roh !== "object" || Array.isArray(roh)) return null;
+  const o = {};
+  [["v", AKTION_VORLAGEN], ["b", AKTION_BREITEN], ["g", AKTION_GROESSEN], ["p", AKTION_PLAETZE], ["w", AKTION_WOERTER]].forEach(([k, l]) => {
+    const v = Object.prototype.hasOwnProperty.call(roh, k) ? roh[k] : undefined;
+    if(typeof v === "string" && l.indexOf(v) > 0) o[k] = v;
+  });
+  return Object.keys(o).length ? o : null;
+}
+/* ══ Ende AKTIONSSTIL ══ */
 
 /*  WLAN
     Eine Webseite kann ein Handy technisch nicht selbst ins WLAN bringen.
@@ -7857,7 +8115,7 @@ function figurWahl(){
 }
 /* Fingerabdruck dessen, was ein Neuzeichnen braucht, wenn es sich ändert. */
 function aussehenFp(){ return JSON.stringify([bewegteZeichenAn(), emojiWahl(), figurWahl(), preisKurzAn(), beschreibungWahl(),
-  frOhneListe(), frBeliebtAn(), frStartWahl(), wirksameZeiten(), wirksamHeute(), sozialSauber(HUBSTIL && HUBSTIL.sozial)]); }
+  frOhneListe(), frBeliebtAn(), frStartWahl(), wirksameZeiten(), wirksamHeute(), sozialSauber(HUBSTIL && HUBSTIL.sozial), schnellWahl(), seitenSauber(HUBSTIL && HUBSTIL.seiten), aktionStilSauber(HUBSTIL && HUBSTIL.aktion)]); }
 /* Bestellzeiten aus dem Board (11.11.): gelten für Bestellen UND Anzeige (Pille, Haus-Seite, Reservieren). Ohne
    gültige Wahl das Markenblatt; das Vorführhaus bleibt rund um die Uhr offen. */
 function wirksameZeiten(){
@@ -7875,7 +8133,7 @@ function zeitenWoche(){
   return w;
 }
 /* Schlüssel aus hub_stil, die die Vorschau sofort übernimmt (C3a; C4: bannerTakt — der Takt liest ihn bei jedem Schlag). */
-const AUSSEHEN_SCHL = ["emoji", "emojiTempo", "emojiWo", "emojiEinmal", "figur", "bannerTakt", "preisKurz", "beschreibung", "frOhne", "frBeliebt", "frStart", "gruss", "bestellzeiten", "heute"];
+const AUSSEHEN_SCHL = ["emoji", "emojiTempo", "emojiWo", "emojiEinmal", "figur", "bannerTakt", "preisKurz", "beschreibung", "frOhne", "frBeliebt", "frStart", "gruss", "bestellzeiten", "heute", "schnell", "seiten", "aktion"];
 /* Sieht der Gast, wie lange es noch dauert — oder nur, dass gerade
    gearbeitet wird? Wahl des Betriebs im Board (hub_stil.restzeit).
    Strikt boolean, sonst an: So war es vorher, und ein kaputter Wert
@@ -8377,9 +8635,20 @@ function aktionRestAnzeige(bis, form){
 /* Nur anklickbar/bestellbar, wenn das Gericht wirklich in DIESER Karte steht — eine Aktion kann ein Gericht tragen, das
    inzwischen aus der Karte genommen wurde (gericht_id ist nullable, siehe Migration). Dann bleibt die Zeile ein reiner Hinweis. */
 function aktionBlattHTML(liste){
+  const st = aktionStil(), szene = st && st.v ? st : null;
   return (RUNNER_LAUFSCHRIFT ? '<p class="ak-satz">' + sicherText(RUNNER_LAUFSCHRIFT) + '</p>' : '') +
-    liste.map(a => {
+    liste.map((a, i) => {
       const g = findeGericht(a.gericht_name);
+      if(szene && i === 0){
+        const inhalt = aktionSzeneHTML(a, g, szene);
+        return '<div class="ak-zeile ak-szene-zeile">' +
+          (g ? '<button type="button" class="ak-info ak-szene" data-detail="' + encodeURIComponent(a.gericht_name) + '">' + inhalt + '</button>'
+             : '<div class="ak-info ak-szene">' + inhalt + '</div>') +
+          (g ? '<button type="button" class="sofort' + (merk[a.gericht_name] ? ' an' : '') + '" data-aktionmerk="' +
+            encodeURIComponent(a.gericht_name) + '" data-preis="' + sicherText(preisText(a.preis_neu)) +
+            '" aria-label="' + hs(t("In den Warenkorb")) + '">' + SOFORT_SVG + '</button>' : '') +
+        '</div>';
+      }
       const titel = t(a.titel || RUNNER_TITEL);
       const info = '<span class="ak-titel">' + hs(titel) + '</span>' +
         '<span class="ak-name">' + sicherText(a.gericht_name) + '</span>' +
@@ -8394,6 +8663,48 @@ function aktionBlattHTML(liste){
           '" aria-label="' + hs(t("In den Warenkorb")) + '">' + SOFORT_SVG + '</button>' : '') +
       '</div>';
     }).join("");
+}
+/* ── Aussehen der Aktion (hub_stil.aktion, 17.11.) ── Ohne Wahl: null — dann läuft jeder Weg unten wie vorher. */
+function aktionStil(){ return aktionStilSauber(HUBSTIL && HUBSTIL.aktion); }
+const AKTION_WORT_TEXT = { sale:"Sale", aktion:"Aktion", angebot:"Angebot", happyhour:"Happy Hour" };
+function aktionBildFehlt(img){ const b = img.closest(".ak-bild"); if(b) b.classList.add("ak-ohne"); img.remove(); }
+/* Eigene, schlichte Zeichen (§0.1): Blitz, Funkel-Stern, Etikett, Zackenstern. Nur Zierde (aria-hidden). */
+const AK_SVG = {
+  blitz: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2 4.5 13.5h6L9.5 22l9-11.5h-6z"/></svg>',
+  funkel: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l2.4 8.1L22.5 12l-8.1 2.4L12 22.5l-2.4-8.1L1.5 12l8.1-2.4z"/></svg>',
+  etikett: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12.6V4.2C3 3.5 3.5 3 4.2 3h8.4L21 11.4 12.4 20z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="7.6" cy="7.6" r="1.8"/></svg>',
+  zacke: (() => { let d = ""; for(let i = 0; i < 32; i++){ const r = i % 2 ? 39 : 50, w = Math.PI * i / 16 - Math.PI / 2;
+    d += (i ? "L" : "M") + (50 + r * Math.cos(w)).toFixed(2) + " " + (50 + r * Math.sin(w)).toFixed(2); }
+    return '<svg class="ak-zacke" viewBox="0 0 100 100" aria-hidden="true"><path d="' + d + 'Z"/></svg>'; })()
+};
+const AK_ZEICHEN = { funke: AK_SVG.blitz, neon: AK_SVG.funkel, etikett: AK_SVG.etikett, glanz: AK_SVG.funkel };
+/* Zierde der Bühne je Vorlage — verstreute Zeichen, die das Wort umgeben. */
+function aktionDeko(v){
+  const z = (cls, svg, n) => '<span class="ak-sym ' + cls + '" style="--n:' + n + '">' + svg + '</span>';
+  if(v === "funke") return z("ak-s1", AK_SVG.blitz, 0) + z("ak-s2", AK_SVG.etikett, 1) + z("ak-s3", AK_SVG.funkel, 2) + z("ak-s4", AK_SVG.blitz, 3);
+  if(v === "neon") return z("ak-s1", AK_SVG.funkel, 0) + z("ak-s4", AK_SVG.funkel, 1);
+  if(v === "etikett") return z("ak-s2", AK_SVG.etikett, 0) + z("ak-s3", AK_SVG.etikett, 1);
+  return [0, 1, 2, 3, 4, 5].map(n => '<span class="ak-konf" style="--n:' + n + '"></span>').join("") + z("ak-s1", AK_SVG.funkel, 0) + z("ak-s3", AK_SVG.funkel, 1);
+}
+/* Die große Szene im Blatt: Foto (oder gezeichnete Fläche), das Wort, Zierde, darunter Titel, Gericht und der AKTIONSPREIS in einem
+   Feld mit Randlicht. Funke: am Preisfeld springen ab und zu kleine Blitze aus dem Rand. Kein Prozentsatz, kein Streichpreis (R3). */
+function aktionSzeneHTML(a, g, st){
+  const v = st.v, wort = t(AKTION_WORT_TEXT[st.w || "sale"]);
+  const foto = g ? edFotoUrl(g) : "";
+  const wortHTML = v === "neon"
+    ? '<span class="ak-wort">' + Array.from(wort).map((c, i) => '<span style="--i:' + i + '">' + hs(c) + '</span>').join("") + '</span>'
+    : '<span class="ak-wort">' + hs(wort) + '</span>';
+  const funken = v === "funke" ? [0, 1, 2].map(n => '<span class="ak-funke" style="--f:' + n + '">' + AK_SVG.blitz + '</span>').join("") : "";
+  const preis = '<span class="ak-preisfeld">' + (v === "etikett" ? AK_SVG.zacke : '<span class="ak-rand" aria-hidden="true"><span class="ak-licht"></span></span>') +
+    '<span class="ak-preis">' + hs(t("Aktionspreis")) + '<b>' + preisText(a.preis_neu) + '</b></span>' + funken + '</span>';
+  return '<span class="ak-buehne"><span class="ak-bild' + (foto ? '' : ' ak-ohne') + '">' +
+      (foto ? '<img src="' + hs(foto) + '" alt="" decoding="async" loading="eager" onerror="aktionBildFehlt(this)">' : '') + '</span>' +
+      '<span class="ak-deko" aria-hidden="true">' + aktionDeko(v) + '</span>' +
+      '<span class="ak-band">' + wortHTML + '</span></span>' +
+    '<span class="ak-unter"><span class="ak-titel">' + hs(t(a.titel || RUNNER_TITEL)) + '</span>' +
+      '<span class="ak-name">' + sicherText(a.gericht_name) + '</span>' + preis +
+      '<span class="ak-rest"><i class="aktion-puls" aria-hidden="true"></i><span data-akt-bis="' + hs(a.bis) + '" data-akt-form="blatt">' +
+        hs(aktionRestAnzeige(a.bis, "blatt")) + '</span></span></span>';
 }
 /* „+“ im Aktions-Blatt: dasselbe Gericht zum AKTIONSPREIS in die Auswahl (der Preis kommt aus dem Knopf selbst, kein zweiter Rechenweg). */
 function aktionMerken(sofort){
@@ -8429,12 +8740,21 @@ function aktionKnopfAbgleichen(){
   /* Ohne Aktion steht auch das Blatt leer da (die Vorschau im Board misst seinen Text). */
   const sig = liste.map(a => [a.id, a.gericht_name, a.titel, a.preis_neu, a.bis, merk[a.gericht_name] ? 1 : 0].join("|")).join("~") +
               "#" + RUNNER_TITEL + "#" + RUNNER_LAUFSCHRIFT + "#" + (typeof sprache === "string" ? sprache : "");
-  if(sig !== aktionKnopfSig){
-    aktionKnopfSig = sig;
+  const st = aktionStil();
+  const stilSig = st ? JSON.stringify(st) : "";
+  if(sig + "#" + stilSig !== aktionKnopfSig){
+    aktionKnopfSig = sig + "#" + stilSig;
+    /* Aussehen als data-Attribute — ohne Wahl gibt es keines (der Knopf bleibt Zeichen für Zeichen wie vorher). */
+    [knopf, blatt].forEach(el => { ["akV", "akB", "akG", "akP"].forEach(k => { delete el.dataset[k]; });
+      if(st){ el.dataset.akV = st.v || "klassisch"; el.dataset.akB = st.b || "kompakt"; el.dataset.akG = st.g || "normal"; el.dataset.akP = st.p || "rechts"; } });
     blatt.innerHTML = aktionBlattHTML(liste);
     if(liste.length){
       const a = liste[0];
-      taste.innerHTML = '<span class="ak-zeichen" aria-hidden="true">%</span><span class="ak-zeit" data-akt-bis="' + hs(a.bis) +
+      const zeichen = st && st.v ? AK_ZEICHEN[st.v] : "%";
+      taste.innerHTML = (st && st.v ? '<span class="ak-rand" aria-hidden="true"><span class="ak-licht"></span></span>' : '') +
+        '<span class="ak-zeichen" aria-hidden="true">' + zeichen + '</span>' +
+        (st && st.b ? '<span class="ak-kname">' + sicherText(a.gericht_name) + '</span>' : '') +
+        '<span class="ak-zeit" data-akt-bis="' + hs(a.bis) +
         '" data-akt-form="knopf">' + hs(aktionRestAnzeige(a.bis, "knopf")) + '</span>';
       taste.setAttribute("aria-label", t("Aktion") + ": " + a.gericht_name);
       blatt.setAttribute("aria-label", t("Aktion"));
@@ -8445,7 +8765,14 @@ function aktionKnopfAbgleichen(){
   }
   if(!darf){ knopf.hidden = true; aktionBlattZu(); return; }
   knopf.hidden = false;
-  const unten = Math.round(innerHeight - festeLeistenOben() + 12) + "px";
+  let untenPx = Math.round(innerHeight - festeLeistenOben() + 12);
+  /* Links, mittig oder breit läge der Knopf auf der Pille „Anleitung“ (unten links, erster Besuch) — dann steht er darüber
+     (gefunden am Bildschirmfoto der Vorlagen, 17.11.). Rechts und ohne Wahl ändert sich nichts. */
+  if(st && (st.p || st.b === "breit")){
+    const tp = $("tourPille");
+    if(tp && !tp.hidden){ const r = tp.getBoundingClientRect(); if(r.height > 0) untenPx = Math.max(untenPx, Math.round(innerHeight - r.top + 10)); }
+  }
+  const unten = untenPx + "px";
   knopf.style.setProperty("--aktion-unten", unten);
   blatt.style.setProperty("--aktion-unten", unten);
 }
@@ -12338,6 +12665,9 @@ const TEXTE = {
 "Das Personal prüft beim Servieren den Ausweis.":{en:"Our staff will check your ID when serving.",tr:"Personel servis sırasında kimliğinizi kontrol eder.",ru:"При подаче персонал проверит удостоверение личности.",fr:"Le personnel vérifie la pièce d’identité au service.",es:"El personal comprobará el documento de identidad al servir.",it:"Il personale controlla il documento al momento del servizio.",pl:"Obsługa sprawdzi dowód tożsamości przy podaniu.",ar:"سيتحقق الموظفون من الهوية عند التقديم.",uk:"Під час подачі персонал перевірить посвідчення.",nl:"Het personeel controleert bij het serveren uw legitimatie.",ro:"Personalul verifică actul de identitate la servire."},
 "Ich bin {n} oder älter":{en:"I am {n} or older",tr:"{n} yaşında veya daha büyüğüm",ru:"Мне {n} или больше",fr:"J’ai {n} ans ou plus",es:"Tengo {n} años o más",it:"Ho {n} anni o più",pl:"Mam {n} lat lub więcej",ar:"عمري {n} عامًا أو أكثر",uk:"Мені {n} або більше",nl:"Ik ben {n} of ouder",ro:"Am {n} ani sau mai mult"},
 "Wieder herausnehmen":{en:"Remove again",tr:"Geri çıkar",ru:"Убрать",fr:"Retirer",es:"Quitar de nuevo",it:"Togli di nuovo",pl:"Usuń z powrotem",ar:"إزالة مرة أخرى",uk:"Прибрати",nl:"Weer verwijderen",ro:"Scoate din nou"},
+"Sale":{en:"Sale",tr:"İndirim",ru:"Распродажа",fr:"Promo",es:"Rebajas",it:"Saldi",pl:"Wyprzedaż",ar:"تخفيضات",uk:"Розпродаж",nl:"Sale",ro:"Reduceri"},
+"Angebot":{en:"Special",tr:"Fırsat",ru:"Предложение",fr:"Spécial",es:"Especial",it:"Speciale",pl:"Okazja",ar:"عرض خاص",uk:"Пропозиція",nl:"Aanbieding",ro:"Ofertă specială"},
+"Happy Hour":{en:"Happy Hour",tr:"Mutlu Saat",ru:"Хэппи-аур",fr:"Happy Hour",es:"Hora feliz",it:"Happy Hour",pl:"Happy Hour",ar:"ساعة السعادة",uk:"Хепі-авер",nl:"Happy Hour",ro:"Happy Hour"},
 "Aktion":{en:"Offer",tr:"Kampanya",ru:"Акция",fr:"Offre",es:"Oferta",it:"Offerta",pl:"Promocja",ar:"عرض",uk:"Акція",nl:"Actie",ro:"Ofertă"},
 "KI":{en:"AI",tr:"YZ",ru:"ИИ",fr:"IA",es:"IA",it:"IA",pl:"AI",ar:"AI",uk:"ШІ",nl:"AI",ro:"IA"},
 "Mit KI bearbeitet":{en:"Edited with AI",tr:"Yapay zekâ ile düzenlendi",ru:"Обработано с помощью ИИ",fr:"Retouché avec l'IA",es:"Editado con IA",it:"Elaborato con l'IA",pl:"Edytowane z pomocą AI",ar:"معدّل بالذكاء الاصطناعي",uk:"Оброблено за допомогою ШІ",nl:"Bewerkt met AI",ro:"Prelucrat cu IA"},
@@ -12914,10 +13244,12 @@ document.addEventListener("click", e => {
    Finger: erst nach 260 ms Halten (vorher bleibt es ein Rollen der Vorschau), danach rollt nichts mehr mit; Maus: nach 6 px
    Zug. Ein Halten ohne Zug zählt als Tipp. Am Rand rollt die Vorschau von selbst. Die Rubrik einer Kachel steht an ihrem
    Bereich (data-sb-auf) — keine zweite Kennung im Auszeichnungstext. */
-let ordnenAn = false;
+let ordnenAn = false, ordnenNur = "";
 const ORDNEN = { s:null, aktiv:false, timer:0, px:0, py:0, lauf:0 };
-function vorschauOrdnen(an){
+/* nur = "schnell": der Gestalter im Board ordnet allein die Wege des Schnellzugriffs (data-sz-i), alles andere bleibt liegen. */
+function vorschauOrdnen(an, nur){
   ordnenAn = !!an && VORSCHAU;
+  ordnenNur = ordnenAn && nur === "schnell" ? "schnell" : "";
   document.documentElement.classList.toggle("ordnen", ordnenAn);
   if(!ordnenAn) ordnenAbbrechen();
   ordnenBeschriften();
@@ -12932,7 +13264,22 @@ function ordnenBeschriften(){
 }
 /* EIN Beobachter (§4.5): Jedes Neuzeichnen der Startseite bekommt seine Namensschilder. */
 if(typeof MutationObserver === "function")
-  new MutationObserver(() => { if(ordnenAn) ordnenBeschriften(); }).observe(document.documentElement, { childList:true, subtree:true });
+  new MutationObserver(() => { if(ordnenAn) ordnenBeschriften(); if(SCHNELL_WAHL_I >= 0) schnellMarkieren(); }).observe(document.documentElement, { childList:true, subtree:true });
+/* Der im Gestalter gewählte Weg (Index in hub_stil.schnell.w) trägt in der Vorschau einen Rahmen — nach jedem Neuzeichnen. */
+let SCHNELL_WAHL_I = -1;
+function schnellMarkieren(){
+  document.querySelectorAll(".schnellzeile [data-sz-i]").forEach(x => {
+    const an = +x.getAttribute("data-sz-i") === SCHNELL_WAHL_I;
+    if(x.classList.contains("sz-gewaehlt") !== an) x.classList.toggle("sz-gewaehlt", an);
+  });
+}
+function vorschauSchnellWahl(i){
+  if(!VORSCHAU) return;
+  SCHNELL_WAHL_I = Number.isInteger(i) && i >= 0 ? i : -1;
+  schnellMarkieren();
+  const x = SCHNELL_WAHL_I >= 0 && document.querySelector('.schnellzeile [data-sz-i="' + SCHNELL_WAHL_I + '"]');
+  if(x){ const r = x.getBoundingClientRect(); if(r.top < 0 || r.bottom > innerHeight) window.scrollBy(0, r.top - innerHeight / 3); }
+}
 
 function ordnenRubrik(el){
   const sec = el.closest && el.closest(".sbereich"), k = sec && sec.querySelector("[data-sb-auf]");
@@ -12989,6 +13336,11 @@ function ordnenBewegen(){
    Bereich, über dem der Zeiger steht (ein leerer Bereich nimmt sie am Ende). */
 function ordnenPlatz(){
   const s = ORDNEN.s, el = s.el, px = ORDNEN.px, py = ORDNEN.py;
+  if(s.art === "schnell"){
+    const andere = Array.from(el.parentNode.querySelectorAll("[data-sz-i]")).filter(x => x !== el);
+    if(andere.length) ordnenNahe(el, andere, px, py, andere);
+    return;
+  }
   if(s.art === "block"){
     const liste = Array.from(document.querySelectorAll(".sblock[data-sblock]")).filter(b => b !== el);
     if(!liste.length) return;
@@ -13003,6 +13355,10 @@ function ordnenPlatz(){
   const pool = sec ? alle.filter(k => k.closest(".sbereich") === sec) : alle;
   if(sec && !pool.length){ const g = sec.querySelector(".gitter"); if(g) ordnenVerschieben(el, g, null, alle); return; }
   if(!pool.length) return;
+  ordnenNahe(el, pool, px, py, alle);
+}
+/* Zum nächsten Stück im Pool: davor oder dahinter, je nach Lage des Zeigers (breite Stücke nach der Höhe). */
+function ordnenNahe(el, pool, px, py, alle){
   let best = null, bd = Infinity;
   pool.forEach(k => {
     const r = k.getBoundingClientRect();
@@ -13045,6 +13401,8 @@ function ordnenAblegen(gelungen){
   let nutzlast;
   if(s.art === "block"){
     nutzlast = { ids: Array.from(document.querySelectorAll(".sblock[data-sblock]")).map(b => b.getAttribute("data-sblock")) };
+  }else if(s.art === "schnell"){
+    nutzlast = { reihe: Array.from(el.parentNode.querySelectorAll("[data-sz-i]")).map(x => +x.getAttribute("data-sz-i")) };
   }else{
     const vor = el.nextElementSibling, nach = el.previousElementSibling;
     nutzlast = { s: s.id, gruppe: ordnenRubrik(el),
@@ -13055,11 +13413,13 @@ function ordnenAblegen(gelungen){
 }
 document.addEventListener("pointerdown", e => {
   if(!ordnenAn || (e.pointerType === "mouse" && e.button !== 0)) return;
-  const k = e.target.closest && e.target.closest("a.kachel[data-kachel]"), b = e.target.closest && e.target.closest(".sblock[data-sblock]");
-  const el = k || b; if(!el) return;
+  const q = e.target.closest && e.target.closest(".schnellzeile [data-sz-i]");
+  if(ordnenNur === "schnell" && !q) return;
+  const k = !q && e.target.closest && e.target.closest("a.kachel[data-kachel]"), b = !q && e.target.closest && e.target.closest(".sblock[data-sblock]");
+  const el = q || k || b; if(!el) return;
   ordnenAbbrechen();
   e.stopPropagation();   /* keine eigenen Druck-Effekte des Hubs unter dem Finger */
-  ORDNEN.s = { art: k ? "kachel" : "block", el: el, id: k ? k.getAttribute("data-kachel") : b.getAttribute("data-sblock"),
+  ORDNEN.s = { art: q ? "schnell" : k ? "kachel" : "block", el: el, id: q ? q.getAttribute("data-sz-i") : k ? k.getAttribute("data-kachel") : b.getAttribute("data-sblock"),
                x: e.clientX, y: e.clientY, pid: e.pointerId, t: performance.now(), finger: e.pointerType !== "mouse", bewegt: false, weg: 0 };
   ORDNEN.px = e.clientX; ORDNEN.py = e.clientY;
   if(ORDNEN.s.finger) ORDNEN.timer = setTimeout(ordnenStart, 260);
@@ -14141,6 +14501,54 @@ SGQ_RAND +
  '<path d="M44 50C46 42 52 38 59 38" class="sgq-hl" fill="none" stroke-width="3" stroke-linecap="round"/></g>' +
 '</svg>';
 
+/* Weitere Zeichnungen derselben Familie (17.11., für frei belegte Wege): Kalender, Haus, WLAN, Stern, Note, Münze.
+   Gleiches Raster, gleiches Licht, gleiche Farbrollen (--sgq-*), jede Form mit ausdrücklicher Füllung. */
+const SGQ_METALL = id => '<linearGradient id="' + id + '" x1="0" y1="0" x2="1" y2="1">' + SGQ_STOP(0, 1) + SGQ_STOP(.55, 2) + SGQ_STOP(1, 3) + '</linearGradient>';
+SG.kalender = () => '<svg class="sg sg-kalender" viewBox="0 0 160 140" aria-hidden="true" focusable="false">' +
+'<defs>' + SGQ_METALL("sgqKalM") + '</defs>' + SGQ_RAND +
+'<rect x="38" y="34" width="84" height="88" rx="11" fill="url(#sgqKalM)"/>' +
+'<path d="M38 45A11 11 0 0 1 49 34H111A11 11 0 0 1 122 45V58H38Z" class="sgq-fa"/>' +
+'<rect x="46" y="64" width="68" height="50" rx="6" class="sgq-f4"/>' +
+[0, 1, 2, 3].map(c => [0, 1, 2].map(r => '<rect x="' + (52 + c * 15) + '" y="' + (70 + r * 14) + '" width="9" height="8" rx="2" class="sgq-f3"/>').join("")).join("") +
+'<g class="sgq-puls"><circle cx="86.5" cy="88" r="7.5" class="sgq-fa"/></g>' +
+'<rect x="56" y="24" width="8" height="18" rx="4" class="sgq-f3"/><rect x="96" y="24" width="8" height="18" rx="4" class="sgq-f3"/>' +
+'<path d="M44 52C44 44 48 40 56 40" class="sgq-hl" fill="none" stroke-width="2.4" stroke-linecap="round"/></svg>';
+SG.haus = () => '<svg class="sg sg-haus" viewBox="0 0 160 140" aria-hidden="true" focusable="false">' +
+'<defs>' + SGQ_METALL("sgqHausM") + '</defs>' + SGQ_RAND +
+'<rect x="36" y="58" width="88" height="66" rx="5" fill="url(#sgqHausM)"/>' +
+'<path d="M28 60L40 36H120L132 60Z" class="sgq-f3"/>' +
+[0, 1, 2, 3, 4].map(i => '<path d="M' + (28 + i * 20.8) + ' 60Q' + (38.4 + i * 20.8) + ' 72 ' + (48.8 + i * 20.8) + ' 60Z" class="' + (i % 2 ? "sgq-f1" : "sgq-fa") + '"/>').join("") +
+'<rect x="48" y="82" width="34" height="26" rx="3" class="sgq-f4"/>' +
+'<g class="sgq-licht"><rect x="51" y="85" width="28" height="20" rx="2" class="sgq-fa" opacity=".55"/></g>' +
+'<rect x="92" y="78" width="22" height="46" rx="3" class="sgq-f4"/><circle cx="109" cy="102" r="2" class="sgq-f1"/></svg>';
+SG.wlan = () => '<svg class="sg sg-wlan" viewBox="0 0 160 140" aria-hidden="true" focusable="false">' + SGQ_RAND +
+'<circle cx="80" cy="76" r="50" class="sgq-f4" opacity=".55"/>' +
+'<g fill="none" stroke-linecap="round" stroke-width="9">' +
+ '<path class="sgq-s1" d="M46 70A48 48 0 0 1 114 70"/><path class="sgq-s2" d="M57 84A32 32 0 0 1 103 84"/></g>' +
+'<g class="sgq-welle" fill="none" stroke-linecap="round" stroke-width="9"><path class="sgq-sa" d="M35 56A64 64 0 0 1 125 56"/></g>' +
+'<circle cx="80" cy="102" r="8" class="sgq-fa"/></svg>';
+SG.sternK = () => '<svg class="sg sg-sternk" viewBox="0 0 160 140" aria-hidden="true" focusable="false">' +
+'<defs><linearGradient id="sgqStern" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--sgq-h1)"/><stop offset="1" style="stop-color:var(--sgq-h2)"/></linearGradient></defs>' + SGQ_RAND +
+'<g class="sgq-puls"><path d="M80 22L95 54L130 58L104 82L111 117L80 100L49 117L56 82L30 58L65 54Z" fill="url(#sgqStern)" class="sgq-s1" stroke-width="2.2" stroke-linejoin="round"/>' +
+'<path d="M70 50L79 32" class="sgq-hl" fill="none" stroke-width="3" stroke-linecap="round"/></g></svg>';
+SG.note = () => '<svg class="sg sg-note" viewBox="0 0 160 140" aria-hidden="true" focusable="false">' +
+'<defs>' + SGQ_METALL("sgqNoteM") + '</defs>' + SGQ_RAND +
+'<g class="sgq-wippe"><path d="M62 38L118 26V44L62 56Z" fill="url(#sgqNoteM)"/>' +
+'<rect x="58" y="44" width="7" height="62" rx="3" class="sgq-f2"/><rect x="111" y="32" width="7" height="62" rx="3" class="sgq-f2"/>' +
+'<ellipse cx="50" cy="106" rx="15" ry="11" transform="rotate(-20 50 106)" fill="url(#sgqNoteM)"/>' +
+'<ellipse cx="103" cy="94" rx="15" ry="11" transform="rotate(-20 103 94)" fill="url(#sgqNoteM)"/>' +
+'<path d="M44 100C46 96 50 95 54 96" class="sgq-hl" fill="none" stroke-width="2.2" stroke-linecap="round"/></g></svg>';
+SG.muenze = () => '<svg class="sg sg-muenze" viewBox="0 0 160 140" aria-hidden="true" focusable="false">' +
+'<defs>' + SGQ_METALL("sgqMuenzeM") + '</defs>' + SGQ_RAND +
+[0, 1, 2].map(i => '<ellipse cx="68" cy="' + (116 - i * 9) + '" rx="34" ry="10" class="sgq-f3"/><ellipse cx="68" cy="' + (112 - i * 9) + '" rx="34" ry="10" fill="url(#sgqMuenzeM)"/>').join("") +
+'<g class="sgq-puls"><circle cx="106" cy="58" r="30" fill="url(#sgqMuenzeM)"/><circle cx="106" cy="58" r="22" class="sgq-s3" fill="none" stroke-width="2"/>' +
+'<path d="M106 70C95 63 93 55 99 51C103 49 106 52 106 54C106 52 109 49 113 51C119 55 117 63 106 70Z" class="sgq-fa"/>' +
+'<path d="M88 46C92 38 99 34 106 34" class="sgq-hl" fill="none" stroke-width="2.6" stroke-linecap="round"/></g></svg>';
+/* Kunst je Name — eine Stelle, die der frei belegte Schnellzugriff fragt. */
+const SGQ_ZEICHNUNG = { rad: () => SG.rad(), glocke: () => SG.glocke(), gedeck: () => SG.gedeck(), herz: () => SG.herzKunst(),
+  kalender: () => SG.kalender(), haus: () => SG.haus(), wlan: () => SG.wlan(), stern: () => SG.sternK(), note: () => SG.note(), muenze: () => SG.muenze() };
+const SGQ_RAHMEN = { rad: "sz-k-box", glocke: "sz-k-glocke", gedeck: "sz-k-teller", herz: "sz-k-herz" };
+
 SG.sticker = (zeilen) => '<svg class="sg sg-sticker" viewBox="0 0 200 124" aria-hidden="true" focusable="false">' +
 '<path d="M44 34C60 8 100 16 128 8C158 0 184 14 184 46C194 72 182 100 150 104C122 116 80 110 58 104C34 96 36 60 44 34Z" fill="#f7e6cd" stroke="#e1c9a6" stroke-width="1.5"/>' +
 '<path d="M52 40C66 20 100 26 126 18" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".7"/>' +
@@ -14246,28 +14654,70 @@ function sgBotschaftHTML(){
     '<p class="bo-text"><strong>' + hs(t(sg.botschaft[0])) + '</strong><span>' + hs(t(sg.botschaft[1])) + '</span></p>' +
     '<span class="bo-kunst" aria-hidden="true">' + SG.erdbeereRiegel() + '</span></div>';
 }
+/* Frei belegter Schnellzugriff (17.11.): die Wahl aus dem Board, geprüft über den geteilten Block SCHNELL. */
+function schnellWahl(){ return schnellSauber(HUBSTIL && HUBSTIL.schnell); }
+/* Kunst bei „auto“ je Ziel — nur in Häusern mit Zeichnungen (startgrafik); sonst bleibt es beim Foto bzw. Zeichen. */
+const SCHNELL_KUNST_VORGABE = { auswahl:"herz", entdecken:"rad", haus:"haus", tischruf:"glocke", reservierung:"kalender", wlan:"wlan",
+  kontakt:"haus", bewertung:"stern", quiz:"stern", musikwunsch:"note", trinkgeld:"muenze", meintisch:"herz" };
+/* Die Wege aus der Wahl: jedes Ziel nur, wenn es hier gerade gilt (Kachel sichtbar, Foodroulette an) — kein toter Weg.
+   Gelten weniger als zwei, null: dann die feste Reihe (§7). */
+function schnellWege(wahl, sichtbar, prem, n){
+  const wege = [];
+  wahl.w.forEach((e, i) => {
+    let w = null;
+    if(e.z === "auswahl") w = { id:"auswahl", href:"#/auswahl", icon:ICONS.herz, text:t("Ihre Auswahl"),
+      unter: n ? preisText(merkSumme()) : t("Noch nichts ausgewählt"), zahl:n, foto: prem ? merkFoto() : "", cp:"1f970" };
+    else if(e.z === "entdecken"){ if(foodrouletteAn()) w = { id:"roulette", href:"#/entdecken", icon:ICONS.wuerfel, text:"Foodroulette",
+      unter:t("Lassen Sie sich überraschen"), foto:"", cp:"1f389" }; }
+    else if(e.z === "haus") w = { id:"haus", href:"#/haus", icon:ICONS.ort, text:t("Alles über uns"), unter:"", foto:"", cp:"" };
+    else {
+      const k = sichtbar.find(x => x.schluessel === e.z);
+      const href = k ? kachelZiel(k) : "";
+      if(k && href) w = { id: k.art === "karte" ? "karte" : k.schluessel === "tischruf" ? "ruf" : "k-" + k.schluessel, href,
+        icon: ICONS[k.icon] || ICONS.speise, text: t(k.titel), unter: k.unter ? t(k.unter) : (k.art === "karte" ? t("Alles auf einen Blick") : ""),
+        foto: prem && k.art === "karte" ? karteFoto(k) : "", cp: bzKachelCode(k) || "", extern: /^https:\/\//i.test(href) };
+    }
+    if(!w) return;
+    if(e.t) w.text = e.t;
+    if(e.u) w.unter = e.u;
+    Object.assign(w, { ziel:e.z, i, k: e.k || "auto", s: e.s || "", e: e.e || "", breitWahl: e.b === true });
+    wege.push(w);
+  });
+  if(wege.length < SCHNELL_MIN) return null;
+  const l = wahl.l || "raster";
+  wege.forEach((w, j) => { w.breit = l === "liste" || w.breitWahl || (l === "gross" && j === 0); });
+  const schmal = wege.filter(w => !w.breit);
+  if(schmal.length % 2) schmal[schmal.length - 1].breit = true;
+  return wege;
+}
 function schnellzeileHTML(sichtbar){
   /* Reihenfolge wie gewünscht: Auswahl, Karte, Foodroulette, Serviceruf.
      „Ihre Auswahl“ steht seit 18.10. immer da (ein Schnellzugriff, der
      erst mit Inhalt erscheint, ist keiner) — leer mit einem Satz statt
      einer Zahl. */
   const prem = startPremium();
-  const wege = [];
   const n = merkAnzahl();
-  wege.push({ id:"auswahl", href:"#/auswahl", icon:ICONS.herz, text:t("Ihre Auswahl"),
+  /* Frei belegt aus dem Board (hub_stil.schnell, 17.11.)? Dann kommen die Wege daraus — sonst (und wenn davon weniger als zwei
+     hier gelten, z. B. nur Tisch-Wege im Liefermodus, §7) die feste Reihe von unten, Zeichen für Zeichen wie vorher. */
+  const wahl = schnellWahl();
+  const frei = wahl ? schnellWege(wahl, sichtbar, prem, n) : null;
+  const wege = frei || [];
+  if(!frei) wege.push({ id:"auswahl", href:"#/auswahl", icon:ICONS.herz, text:t("Ihre Auswahl"),
               unter: n ? preisText(merkSumme()) : t("Noch nichts ausgewählt"), zahl:n,
               foto: prem ? merkFoto() : "", cp:"1f970" });
-  const karte = sichtbar.find(k => k.art === "karte");
+  const karte = frei ? null : sichtbar.find(k => k.art === "karte");
   if(karte) wege.push({ id:"karte", href:kachelZiel(karte), icon:ICONS[karte.icon] || ICONS.speise, text:t(karte.titel),
                         unter: karte.unter ? t(karte.unter) : t("Alles auf einen Blick"),
                         foto: prem ? karteFoto(karte) : "", cp:bzKachelCode(karte) || "1f37d" });
-  if(foodrouletteAn()) wege.push({ id:"roulette", href:"#/entdecken", icon:ICONS.wuerfel, text:"Foodroulette" /* Name, nicht übersetzt (wie im Rad) */,
+  if(!frei && foodrouletteAn()) wege.push({ id:"roulette", href:"#/entdecken", icon:ICONS.wuerfel, text:"Foodroulette" /* Name, nicht übersetzt (wie im Rad) */,
                                    unter:t("Lassen Sie sich überraschen"), foto:"", cp:"1f389" });
-  const ruf = sichtbar.find(k => k.schluessel === "tischruf");
+  const ruf = frei ? null : sichtbar.find(k => k.schluessel === "tischruf");
   if(ruf) wege.push({ id:"ruf", href:kachelZiel(ruf), icon:ICONS.hand, text:t(ruf.titel), unter: ruf.unter ? t(ruf.unter) : "",
                       foto:"", cp:bzKachelCode(ruf) || "1f6ce" });
+  if(!frei){
   if(wege.length < 2) return "";
   if(wege.length % 2) wege[wege.length - 1].breit = true;
+  }
   if(!VORSCHAU && offeneVorgaenge().length)
     wege.unshift({ knopf:true, icon:ICONS.glocke, text:t("Ihre Bestellung"), unter:t("Stand ansehen"), jetzt:true });
   const pfeil = '<svg class="sz-pfeil" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg>';
@@ -14299,15 +14749,36 @@ function schnellzeileHTML(sichtbar){
     return '<span class="sz-kunst sz-k-sonst" aria-hidden="true"><span class="sz-art">' +
       (bewegteZeichenAn() && w.cp ? bzHTML(w.cp, "sz:" + w.id) : (w.icon || "")) + '</span></span>';
   };
+  /* Frei belegt: die gewählte Kunst (oder „auto“: wie bisher, mit Zeichnung je Ziel, wenn das Haus Zeichnungen trägt). */
+  const zeichen = w => '<span class="sz-kunst sz-k-sonst" aria-hidden="true"><span class="sz-art">' +
+      (bewegteZeichenAn() && w.cp ? bzHTML(w.cp, "sz:" + w.id) : (w.icon || "")) + '</span></span>';
+  const kunstFrei = w => {
+    let k = w.k;
+    if(k === "auto"){
+      if((w.id === "auswahl" && fotos.length) || (w.id === "karte" && w.foto) || !sg) return kunst(w);
+      k = SCHNELL_KUNST_VORGABE[w.ziel] || (w.id === "karte" ? "gedeck" : "zeichen");
+    }
+    if(k === "foto"){
+      if(w.id === "auswahl" && fotos.length) return kunst(w);
+      if(w.foto) return '<span class="sz-kunst sz-k-karte" aria-hidden="true"><img src="' + hs(w.foto) + '" alt="" loading="lazy" decoding="async"></span>';
+      k = "zeichen";
+    }
+    const f = SGQ_ZEICHNUNG[k];
+    if(!f) return zeichen(w);
+    return '<span class="sz-kunst ' + (SGQ_RAHMEN[k] || "sz-k-sgq") + ' sgq-art' + (w.e === "aus" ? "" : sgqEin()) + '" aria-hidden="true">' + f() + '</span>';
+  };
   const kopf = w => '<span class="sz-kopf" aria-hidden="true"><span class="sz-badge">' + (w.icon || "") +
     (w.zahl ? '<span class="sz-zahl">' + w.zahl + '</span>' : "") + '</span><span class="sz-kreis">' + pfeil + '</span></span>';
-  return '<div class="schnellzeile" role="group" aria-label="' + hs(t("Schnellzugriff")) + '">' +
+  const zusatz = w => !frei || w.knopf ? "" : ' data-sz-i="' + w.i + '"' + (w.extern ? ' target="_blank" rel="noopener"' : "");
+  const klassen = w => !frei || w.knopf ? "" : (w.s ? " sz-s-" + w.s : "") + (w.e ? " sz-e-" + w.e : "");
+  return '<div class="schnellzeile" role="group"' + (frei ? ' data-sz-frei' + (wahl.l ? ' data-sz-layout="' + wahl.l + '"' : "") : "") +
+    ' aria-label="' + hs(t("Schnellzugriff")) + '">' +
     wege.map(w => (w.knopf ? '<button type="button" class="sz sz-jetzt" data-sz-vorgang>'
-                            : '<a class="sz' + (w.breit ? ' sz-breit' : '') + (prem ? ' sz-p' : '') + '"' +
-                              (prem ? ' data-sz="' + w.id + '"' : "") + ' href="' + hs(w.href) + '">') +
+                            : '<a class="sz' + (w.breit ? ' sz-breit' : '') + (prem ? ' sz-p' : '') + klassen(w) + '"' +
+                              (prem ? ' data-sz="' + w.id + '"' : "") + ' href="' + hs(w.href) + '"' + zusatz(w) + '>') +
       (prem && !w.knopf
         ? kopf(w) + '<span class="sz-mitte"><span class="sz-text">' + hs(w.text) + '</span>' +
-            (w.unter ? '<span class="sz-unter">' + hs(w.unter) + '</span>' : "") + '</span>' + kunst(w)
+            (w.unter ? '<span class="sz-unter">' + hs(w.unter) + '</span>' : "") + '</span>' + (frei ? kunstFrei(w) : kunst(w))
         : '<span class="sz-rand" aria-hidden="true"><span class="sz-licht"></span></span>' +
           '<span class="sz-glanz" aria-hidden="true"></span>' +
           '<span class="sz-ico" aria-hidden="true">' + (w.icon || "") +
@@ -18918,6 +19389,8 @@ function zeichne(){
   }
   $("zurueck").classList.toggle("an", !istStart);
   document.body.dataset.ansicht = istStart ? "start" : "unter";
+  /* Layout der Seite (hub_stil.seiten, 17.11.): nur ein Attribut am body — ohne Wahl gibt es keins, und keine Regel greift. */
+  seitenLayoutSetzen(istStart);
   $("titel").textContent = istStart ? begruessung() : BETRIEB.name;
   $("claim").textContent = istStart ? t(BETRIEB.claim) : BETRIEB.strasse + " · " + BETRIEB.ort;
   $("zurueck").setAttribute("aria-label", t("Zurück zur Startseite"));
@@ -23087,6 +23560,9 @@ function vorschauSetzen(teil){
   /* Kein Aktions-Entwurf mehr: wieder die echten Aktionen. */
   if("aktion" in teil && !vorschauAktion()){ aktionen = []; aktionenLaden(); }
   betriebsTeileAnwenden(teil, true);
+  /* Während eines Zugs im Ordnen-Modus nicht neu zeichnen: das gehaltene Stück würde ersetzt und der Zug ginge ins Leere
+     (gefunden von pruef-gestalter — der Abgleich nach dem Laden fiel in den ersten Zug). Ablegen und Abbrechen zeichnen ohnehin. */
+  if(ORDNEN.s) return;
   zeichne();
 }
 
@@ -23105,6 +23581,7 @@ function vorschauAktion(){
 /* Zu dem Teil springen, an dem der Wirt gerade schreibt. */
 function vorschauZeige(ziel){
   if(!VORSCHAU) return;
+  if(ORDNEN.s) return;   /* mitten im Zug weder Seite wechseln noch rollen (siehe vorschauSetzen) */
   const wk = $("willkommen");
   /* Der Ladeschirm, ganz geschrieben, mit der Begrüßung — so sieht der Wirt, was er tippt. */
   if(ziel === "gruss" && wk){
@@ -23296,6 +23773,13 @@ function sanftNachzeichnen(){
     setTimeout(() => liveAnwenden(roh), weg.length && !still ? 220 : 0);
   });
 }
+/* Layout der Seite (hub_stil.seiten) als Attribut am body — EINE Stelle für zeichne() und den Live-Weg (liveAnwenden gleicht nur
+   den Inhalt an; ohne diesen Aufruf blieb ein neues Layout auf „Haus“ bis zum nächsten Seitenwechsel aus, gefunden von
+   pruef-seitenlayouts). */
+function seitenLayoutSetzen(istStart){
+  const sl = seitenSauber(HUBSTIL && HUBSTIL.seiten), slw = sl && !istStart ? sl[seiteJetzt] : "";
+  if(slw) document.body.dataset.seitenlayout = seiteJetzt + "-" + slw; else delete document.body.dataset.seitenlayout;
+}
 function liveAnwenden(roh){
   const inh = $("inhalt");
   const anker = liveAnker();
@@ -23317,6 +23801,7 @@ function liveAnwenden(roh){
   }
   /* Was zeichne() nach dem Bau tut — ohne Rollen, ohne Blatt schließen, ohne Seiten-Einflug. */
   const istStart = seiteJetzt === "start";
+  seitenLayoutSetzen(istStart);
   $("titel").textContent = istStart ? begruessung() : BETRIEB.name;
   $("claim").textContent = istStart ? t(BETRIEB.claim) : BETRIEB.strasse + " · " + BETRIEB.ort;
   const rf = document.getElementById("rechtFuss"); if(rf) rf.innerHTML = rechtLinksHTML();

@@ -145,6 +145,7 @@ Erst danach: `VERTRAEGE_AN = true` in `seiten/konto.html` und `migration-vertrae
 | Gästeseite | Bestellzeiten, Pause | nur Oberfläche | der **Server** prüft keine Uhrzeit — eine Bestellung am Hub vorbei ginge durch und stünde beim Team (Absicht, §7) |
 | Gästeseite | Reservierung | Erfolgsweg nie gegen den Server gefahren | Testreservierung an einem echten Haus |
 | Gästeseite | Wörterbuch (411 KB) | ungekürzt | eigenes Bauvorhaben, Ladezeit |
+| Board | Gestalter (Schnellzugriff, Layouts je Seite, Team-Schnellwege) | fertig, gespeichert in `hub_stil` (< 2500 Byte) und `team_modus` | bei vielen Einstellungen kann der Platz fehlen — dann `migration-hub-stil-groesser.sql` (Entwurf, **nicht eingespielt**, Lesefragen im Kopf) und danach `GWK_BYTES` im Board anheben |
 | Board | Rechte-Tabellen (S4) | `authenticated` hat zu weite Rechte auf ~18 Tabellen | Freigabe für Plan P1, je Tabelle nach Prüfung jedes Schreibwegs |
 | Board | Reservierungen aufräumen | nur beim Öffnen | `migration-reservierungen-cron.sql` (Abschnitt A5) |
 | Küche | Saal in der Küche | nicht gebaut | eigenes Vorhaben |

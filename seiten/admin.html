@@ -2680,6 +2680,24 @@ body.hell .katchip[aria-selected=true]{color:var(--flaeche)}
 /* Gleich breite Wahl, solange jedes Wort hineinpasst; sonst bricht die REIHE um, nicht das Wort (12.11.: „Freundlich“
    stand bei 390 px in 58 px). */
 .wahlreihe{display:flex;flex-wrap:wrap;gap:6px}
+.akw{border:1px solid var(--linie);border-radius:14px;padding:12px 12px 4px;margin:6px 0 10px;min-width:0}
+.akw legend{padding:0 6px;font-weight:700;font-size:14px}
+.akw legend small{font-weight:400;color:var(--gedaempft)}
+.akw-titel{display:block;font-size:13px;font-weight:600;margin:12px 0 6px}
+.akw-galerie{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(132px,100%),1fr));gap:8px}
+.akw-galerie button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:44px;padding:8px 10px;border:1px solid var(--linie);
+  border-radius:12px;background:var(--flaeche-2);color:var(--kreide);font-size:14px;font-weight:700;text-align:start}
+.akw-galerie button small{font-weight:400;font-size:12px;color:var(--gedaempft)}
+.akw-galerie button[aria-checked="true"]{border-color:var(--messing);box-shadow:inset 0 0 0 2px var(--messing)}
+.akw-mini{display:flex;align-items:center;width:100%;height:34px;padding:0 6px;border-radius:8px;background:var(--nacht)}
+.akw-mini i{display:block;width:62%;height:22px;border-radius:999px;background:#C42D2D}
+.akw-mini[data-v="funke"] i{box-shadow:0 0 0 2px #FFF3B0}
+.akw-mini[data-v="neon"] i{background:#140C1E;box-shadow:0 0 0 2px #FF4FD8,0 0 10px #FF4FD8}
+.akw-mini[data-v="etikett"] i{background:#EBD5A8;border-radius:5px 999px 999px 5px}
+.akw-mini[data-v="glanz"] i{background:#17130D;box-shadow:0 0 0 2px #D9B54A}
+.tsw-leiste{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr));gap:8px;margin:0 0 14px}
+.tsw-leiste button{min-height:52px;padding:8px 12px;border-radius:14px;border:1px solid var(--messing);background:var(--flaeche-2);
+  color:var(--kreide);font-size:15px;font-weight:700;text-align:start;overflow-wrap:anywhere}
 .wahlreihe > button{flex:1 1 0;min-width:max-content}
 .wahlreihe button{min-height:44px;padding:6px 8px;border:1px solid var(--linie);border-radius:10px;background:var(--flaeche-2);
   color:var(--kreide);font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;
@@ -3000,6 +3018,9 @@ label.afb-bildwahl{display:flex;align-items:center;justify-content:center;margin
 @media (max-width:400px){ .kbkopf{gap:6px;padding-left:4px} .kbkopfknopf{gap:7px;padding:0 2px}
   .kbkopf .kbmini{width:28px;height:28px;flex-basis:28px;border-radius:8px} .kbkopf .kbmini svg{width:15px;height:15px}
   .kbkopftext b{font-size:14px;overflow-wrap:break-word;-webkit-hyphens:auto;hyphens:auto} }
+/* Ganz schmal (≤ 380 px): Pfeile, Kopf und Schalter ließen dem Namen nur 82 px — „Öffnungszeiten & Weg“ brach dreizeilig
+   (pruef-board-luft, 17.11., in der Schrift Inter gemessen). Das Farbfeld ist dort Zierde und fällt weg; der Name bekommt die Breite. */
+@media (max-width:380px){ .kbkopf .kbmini{display:none} }
 .kbkopftext i{font-style:normal;font-size:12.5px;color:var(--gedaempft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .kbmini{width:36px;height:36px;flex:0 0 36px;border-radius:10px;display:flex;align-items:center;justify-content:center;
   background:rgba(201,162,39,.14);color:var(--messing)}
@@ -4578,6 +4599,8 @@ function lichtKlassen(licht){
 
   <!-- ══ BESTELLUNGEN ══ -->
   <section class="tafel" id="t-bestellungen">
+    <!-- Schnellwege fürs Team (17.11., team_modus.schnell): nur mit gespeicherter Wahl sichtbar, im Gestalter einzustellen. -->
+    <div class="tsw-leiste" id="tswLeiste" role="group" aria-label="Schnellwege" hidden></div>
     <!-- Bestellstopp: der wichtigste Knopf im Stress. Deshalb ganz oben
          und ohne Rückfrage - wer ihn drückt, hat gerade keine Zeit. -->
     <div class="pausezeile" id="pauseZeile">
@@ -4689,6 +4712,45 @@ function lichtKlassen(licht){
           </select>
         </label>
         <p class="runner-vorschau" id="runnerVorschau"></p>
+        <!-- Aussehen der Aktion (17.11., hub_stil.aktion): gilt für das ganze Haus, jede Wahl sofort in der Vorschau darunter. -->
+        <fieldset class="akw" id="akAussehen">
+          <legend>Aussehen der Aktion <small>(für alle Aktionen des Hauses)</small></legend>
+          <div class="akw-galerie" id="akVorlage" role="radiogroup" aria-label="Vorlage">
+            <button type="button" role="radio" data-wahl="" aria-checked="true"><span class="akw-mini" data-v="klassisch" aria-hidden="true"><i></i></span>Klassisch<small>wie bisher</small></button>
+            <button type="button" role="radio" data-wahl="funke" aria-checked="false"><span class="akw-mini" data-v="funke" aria-hidden="true"><i></i></span>Funke<small>rot, Randlicht, Blitze</small></button>
+            <button type="button" role="radio" data-wahl="neon" aria-checked="false"><span class="akw-mini" data-v="neon" aria-hidden="true"><i></i></span>Neon<small>Leuchtreklame</small></button>
+            <button type="button" role="radio" data-wahl="etikett" aria-checked="false"><span class="akw-mini" data-v="etikett" aria-hidden="true"><i></i></span>Etikett<small>Preisschild, Stempel</small></button>
+            <button type="button" role="radio" data-wahl="glanz" aria-checked="false"><span class="akw-mini" data-v="glanz" aria-hidden="true"><i></i></span>Glanz<small>Gold, Funkeln</small></button>
+          </div>
+          <span class="akw-titel">Breite des Knopfs</span>
+          <div class="wahlreihe" id="akBreite" role="radiogroup" aria-label="Breite des Knopfs">
+            <button type="button" data-wahl="" role="radio" aria-checked="true">Kompakt</button>
+            <button type="button" data-wahl="pille" role="radio" aria-checked="false">Mit Gericht</button>
+            <button type="button" data-wahl="breit" role="radio" aria-checked="false">Ganze Breite</button>
+          </div>
+          <span class="akw-titel">Größe</span>
+          <div class="wahlreihe" id="akGroesse" role="radiogroup" aria-label="Größe">
+            <button type="button" data-wahl="klein" role="radio" aria-checked="false">Klein</button>
+            <button type="button" data-wahl="" role="radio" aria-checked="true">Normal</button>
+            <button type="button" data-wahl="gross" role="radio" aria-checked="false">Groß</button>
+          </div>
+          <span class="akw-titel">Platz</span>
+          <div class="wahlreihe" id="akPlatz" role="radiogroup" aria-label="Platz">
+            <button type="button" data-wahl="links" role="radio" aria-checked="false">Links</button>
+            <button type="button" data-wahl="mitte" role="radio" aria-checked="false">Mitte</button>
+            <button type="button" data-wahl="" role="radio" aria-checked="true">Rechts</button>
+          </div>
+          <span class="akw-titel">Wort im Bild</span>
+          <div class="wahlreihe" id="akWort" role="radiogroup" aria-label="Wort im Bild">
+            <button type="button" data-wahl="" role="radio" aria-checked="true">Sale</button>
+            <button type="button" data-wahl="aktion" role="radio" aria-checked="false">Aktion</button>
+            <button type="button" data-wahl="angebot" role="radio" aria-checked="false">Angebot</button>
+            <button type="button" data-wahl="happyhour" role="radio" aria-checked="false">Happy Hour</button>
+          </div>
+          <p class="feldhilfe">Gezeigt wird nur der Aktionspreis — kein Prozentsatz und kein durchgestrichener Preis (Preisangaben). Wer es ruhiger mag, wählt das Wort „Aktion“.</p>
+          <div class="runner-knoepfe"><button type="button" class="knopf leise schmal" id="akSichern" disabled>Aussehen speichern</button></div>
+          <p class="ehilfe" id="akSatz" aria-live="polite"></p>
+        </fieldset>
         <div class="hvrahmen" data-hv="aktion"></div>
         <div class="runner-knoepfe">
           <button type="submit" class="knopf schmal" id="runnerStarten">Aktion anlegen</button>
@@ -5551,6 +5613,7 @@ function lichtKlassen(licht){
         </div>
         <div class="lo-knoepfe">
           <button type="button" class="knopf" id="loAn" aria-pressed="false">Ordnen starten</button>
+          <button type="button" class="knopf leise" id="gwkAuf">Im Vollbild gestalten</button>
           <button type="button" class="knopf leise" id="loSichern" hidden>Ordnung speichern</button>
         </div>
         <p class="lo-sage" id="loSage" role="status" aria-live="polite"></p>
@@ -11635,6 +11698,78 @@ function sozialFarben(hex){
   return { grund: hexAus(c), schrift: "#FFFFFF" };
 }
 /* ══ Ende SOZIAL ══ */
+/* ══ SCHNELL (17.11.) — geteilt zwischen hub.vorlage.html und admin.html, Zeichen für Zeichen gleich ══════════
+   Der Schnellzugriff der Startseite, frei belegt aus dem Board (hub_stil.schnell): 2 bis 8 Wege, jeder zeigt auf eine
+   Grundfunktion (Auswahl, Foodroulette, Haus-Seite oder JEDE Kachel des Hauses über ihren Schlüssel — fest wie „tischruf“
+   oder eigen wie „e-abc“). Kurze Schlüssel, weil hub_stil < 2500 Byte bleiben muss:
+     { l: Layout, w: [ { z: Ziel, t: Titel, u: Zeile, k: Kunst, s: Stil, e: Effekt, b: breit } ] }
+   Alles aus festen Listen; Texte nur als Text (ohne < > " `); Unbekanntes fällt einzeln weg; bleiben weniger als zwei Wege,
+   gilt die Vorgabe (null). Vorgabewerte werden NICHT gespeichert (raster, auto, lebendig). */
+const SCHNELL_MIN = 2, SCHNELL_MAX = 8, SCHNELL_TITEL = 24, SCHNELL_ZEILE = 40;
+const SCHNELL_LAYOUTS = ["raster", "gross", "liste", "kompakt"];
+const SCHNELL_STILE = ["auto", "band", "akzent", "hell"];
+const SCHNELL_EFFEKTE = ["lebendig", "ruhig", "aus"];
+const SCHNELL_KUNST = ["auto", "rad", "glocke", "gedeck", "herz", "kalender", "haus", "wlan", "stern", "note", "muenze", "foto", "zeichen"];
+const SCHNELL_FEST = ["auswahl", "entdecken", "haus"];
+const SCHNELL_ZIEL_MUSTER = /^[a-z][a-z0-9-]{1,23}$/;
+function schnellText(v, max){
+  return typeof v === "string" ? v.replace(/[<>"`]/g, "").replace(/\s+/g, " ").trim().slice(0, max) : "";
+}
+function schnellSauber(roh){
+  if(!roh || typeof roh !== "object" || Array.isArray(roh) || !Array.isArray(roh.w)) return null;
+  const w = [];
+  for(const e of roh.w){
+    if(w.length >= SCHNELL_MAX) break;
+    if(!e || typeof e !== "object" || Array.isArray(e)) continue;
+    if(typeof e.z !== "string" || !SCHNELL_ZIEL_MUSTER.test(e.z)) continue;
+    const o = { z: e.z };
+    const t = schnellText(e.t, SCHNELL_TITEL), u = schnellText(e.u, SCHNELL_ZEILE);
+    if(t) o.t = t;
+    if(u) o.u = u;
+    if(typeof e.k === "string" && SCHNELL_KUNST.indexOf(e.k) > 0) o.k = e.k;
+    if(typeof e.s === "string" && SCHNELL_STILE.indexOf(e.s) > 0) o.s = e.s;
+    if(typeof e.e === "string" && SCHNELL_EFFEKTE.indexOf(e.e) > 0) o.e = e.e;
+    if(e.b === true) o.b = true;
+    w.push(o);
+  }
+  if(w.length < SCHNELL_MIN) return null;
+  return (typeof roh.l === "string" && SCHNELL_LAYOUTS.indexOf(roh.l) > 0) ? { l: roh.l, w } : { w };
+}
+/* Layouts je Seite (hub_stil.seiten): { <seite>: <layout> }. Der erste Eintrag jeder Liste ist die Vorgabe und wird nicht
+   gespeichert; ohne gültige Wahl bleibt die Seite Zeichen für Zeichen, wie sie war. Speisekarte und Foodroulette haben ihre
+   eigenen Wahlen (hub_stil.karte, hub_stil.frStart). */
+const SEITEN_LAYOUTS = { service: ["liste", "kacheln", "gross"], haus: ["mitte", "bild", "links"], wlan: ["standard", "mitte"],
+  kontakt: ["standard", "mitte"], meintisch: ["standard", "kompakt"] };
+function seitenSauber(roh){
+  if(!roh || typeof roh !== "object" || Array.isArray(roh)) return null;
+  const o = {};
+  Object.keys(SEITEN_LAYOUTS).forEach(k => {
+    const v = Object.prototype.hasOwnProperty.call(roh, k) ? roh[k] : undefined;
+    if(typeof v === "string" && SEITEN_LAYOUTS[k].indexOf(v) > 0) o[k] = v;
+  });
+  return Object.keys(o).length ? o : null;
+}
+/* ══ Ende SCHNELL ══ */
+/* ══ AKTIONSSTIL (17.11.) — geteilt zwischen hub.vorlage.html und admin.html, Zeichen für Zeichen gleich ══════════
+   Aussehen der „Aktion des Tages“ für das ganze Haus (hub_stil.aktion): Vorlage, Breite des Knopfs, Größe, Platz, Wort der Szene.
+   Alles aus festen Listen, der erste Eintrag ist die Vorgabe und wird nicht gespeichert; Unbekanntes fällt einzeln weg.
+   Ohne Wahl bleibt die Aktion Zeichen für Zeichen, wie sie war. Preis nur als Aktionspreis (Rechtsbericht R3, Variante A):
+   die Szenen zeigen KEINEN Prozentsatz und keinen Streichpreis. */
+const AKTION_VORLAGEN = ["klassisch", "funke", "neon", "etikett", "glanz"];
+const AKTION_BREITEN = ["kompakt", "pille", "breit"];
+const AKTION_GROESSEN = ["normal", "klein", "gross"];
+const AKTION_PLAETZE = ["rechts", "links", "mitte"];
+const AKTION_WOERTER = ["sale", "aktion", "angebot", "happyhour"];
+function aktionStilSauber(roh){
+  if(!roh || typeof roh !== "object" || Array.isArray(roh)) return null;
+  const o = {};
+  [["v", AKTION_VORLAGEN], ["b", AKTION_BREITEN], ["g", AKTION_GROESSEN], ["p", AKTION_PLAETZE], ["w", AKTION_WOERTER]].forEach(([k, l]) => {
+    const v = Object.prototype.hasOwnProperty.call(roh, k) ? roh[k] : undefined;
+    if(typeof v === "string" && l.indexOf(v) > 0) o[k] = v;
+  });
+  return Object.keys(o).length ? o : null;
+}
+/* ══ Ende AKTIONSSTIL ══ */
 
 /* Social-Kanäle im Board: je Plattform ein Feld für Nutzername ODER Link (sozialName liest den Namen heraus). SZ ist
    null, bis der Stand gelesen ist (§8.1m) — vorher schreibt „Speichern“ nichts. Ein unbrauchbarer Eintrag sperrt das
@@ -21227,7 +21362,7 @@ function hvStart(schl){
       h.frame.addEventListener("load", () => {
         h.bereit = true;
         hvStand(h, echt === "aktion"
-          ? "Vorschau — ein Tipp auf den %-Knopf öffnet die Aktion wie beim Gast. Gäste sehen sie erst nach „Aktion anlegen“."
+          ? "Vorschau — ein Tipp auf den Knopf der Aktion öffnet sie wie beim Gast. Gäste sehen sie erst nach „Aktion anlegen“."
           : "Vorschau — ändert sich beim Tippen. Für Gäste gespeichert ist es erst nach „Speichern“.");
         /* Aktion (10.11.): In dieser Vorschau ist der %-Knopf antippbar — er öffnet das Blatt wie beim Gast (nur er). */
         if(echt === "aktion"){ try{ h.frame.contentWindow.vorschauAktionTippen(true); }catch(e){} }
@@ -25325,6 +25460,7 @@ function loKachelSetzen(d){
 }
 /* Vom Hub gerufen (window.parent.vorschauOrdnenFertig). Eine Ausnahme hier dürfte den Hub nie stören — er fängt sie ab. */
 window.vorschauOrdnenFertig = function(art, d){
+  if(typeof GWK !== "undefined" && GWK.offen){ gwkOrdnenFertig(art, d); return; }
   if(!LO_AN || !d) return;
   let geaendert = false, was = "";
   if(art === "block" && Array.isArray(d.ids)){
@@ -25348,6 +25484,7 @@ window.vorschauOrdnenFertig = function(art, d){
 };
 /* Antippen: die Einstellungen genau dieses Stücks öffnen. */
 window.vorschauOrdnenTipp = function(art, id, gruppe){
+  if(typeof GWK !== "undefined" && GWK.offen){ gwkOrdnenTipp(art, id); return; }
   if(!LO_AN || typeof id !== "string") return;
   if(art === "kachel" && kbFinden(id)){
     const al = $("#loAlt"); if(al) al.open = false;
@@ -26663,6 +26800,46 @@ if($("#vzWahl")){
 }
 
 if($("#runnerAuf")){
+  /* ── Aussehen der Aktion (hub_stil.aktion, 17.11.) ── AKSTIL ist null, bis der Stand gelesen ist (§8.1m). */
+  window.AKSTIL = null;
+  const AK_FELDER = [["akVorlage", "v"], ["akBreite", "b"], ["akGroesse", "g"], ["akPlatz", "p"], ["akWort", "w"]];
+  window.akLaden = () => {
+    const bb = (meineBetriebe || []).find(x => x.id === betriebId);
+    const h = bb && bb.hub_stil && typeof bb.hub_stil === "object" && !Array.isArray(bb.hub_stil) ? bb.hub_stil : null;
+    AKSTIL = bb || demo ? Object.assign({}, aktionStilSauber(h && h.aktion) || {}) : null;
+    window.AKSTIL_BASIS = JSON.stringify(aktionStilSauber(AKSTIL));
+    akZeichnen();
+  };
+  window.akZeichnen = () => {
+    const a = AKSTIL || {};
+    AK_FELDER.forEach(([id, k]) => wahlZeigen(id, a[k] || ""));
+    const k = $("#akSichern");
+    if(k) k.disabled = !AKSTIL || JSON.stringify(aktionStilSauber(AKSTIL)) === AKSTIL_BASIS || !istInhaberRolle();
+  };
+  /* Die Vorschau zeigt die Wahl mit OFFENEM Blatt — die Szene ist das, was der Gast nach einem Tipp sieht. */
+  /* offen = true nur nach einer Wahl im Aussehen: Beim Öffnen des Formulars bleibt das Blatt zu — sonst schlösse der erste
+     Tipp des Wirts auf den Knopf es wieder (gefunden von pruef-vorschau, 17.11.). */
+  window.akVorschau = offen => {
+    hvSenden("aktion", { hub_stil:{ aktion: aktionStilSauber(AKSTIL) } }, "aktion");
+    if(offen) setTimeout(() => { const h = hvAlle().aktion; try{ if(h && h.bereit) h.frame.contentWindow.aktionBlattAuf(true); }catch(e){} }, 450);
+  };
+  AK_FELDER.forEach(([id, k]) => { const el = $("#" + id); if(el) el.addEventListener("click", e => {
+    const b = e.target.closest("[data-wahl]"); if(!b || !AKSTIL || !istInhaberRolle()) return;
+    if(b.dataset.wahl) AKSTIL[k] = b.dataset.wahl; else delete AKSTIL[k];
+    $("#akSatz").textContent = ""; akZeichnen(); akVorschau(true);
+  }); });
+  $("#akSichern").onclick = async () => {
+    if(!AKSTIL || !istInhaberRolle()) return;
+    if(demo || !db){ $("#akSatz").textContent = "Im Vorführmodus wird nichts gespeichert."; return; }
+    const k = $("#akSichern"); k.disabled = true; k.textContent = "Wird gespeichert …";
+    const roh = aktionStilSauber(AKSTIL);
+    const a = await hubStilTeilSichern({ aktion: roh || undefined });
+    k.textContent = "Aussehen speichern";
+    if(!a.ok){ $("#akSatz").textContent = a.satz; akZeichnen(); return; }
+    AKSTIL_BASIS = JSON.stringify(roh);
+    $("#akSatz").textContent = "Gespeichert. Gäste sehen das neue Aussehen beim nächsten Öffnen.";
+    akZeichnen();
+  };
   $("#runnerAuf").onclick = () => {
     const f = $("#runnerForm"), auf = f.hidden;
     f.hidden = !auf;
@@ -26677,6 +26854,7 @@ if($("#runnerAuf")){
       }
       massVerdrahten();
       runnerVorschau();
+      akLaden(); akVorschau();
     }
   };
   $("#runnerAbbrechen").onclick = () => { $("#runnerAuf").click(); };
@@ -27969,7 +28147,7 @@ function tmModusAus(roh){
   return { an: roh.an === true, art, dienst: [...new Set(dienst)].sort((a, b) => a - b) };
 }
 async function teamLaden(id){
-  RSB = null; RSB_ENTWURF = null; rsbAnwenden(); rsbZeichnen();
+  RSB = null; RSB_ENTWURF = null; TSW = null; rsbAnwenden(); rsbZeichnen();
   TM.geladen = false; TM.fehlt = false; TM.modus = null; TM.nummern = [];
   try{ const g = localStorage.getItem(tmSchluessel()); TM.geraet = g ? Number(g) : null; }catch(_){ TM.geraet = null; }
   if(demo || !db){
@@ -27977,6 +28155,7 @@ async function teamLaden(id){
                   { nummer:3, name:"Mia", rolle:"team", ich:false }];
     TM.modus = TM.modus || { an:false, art:"fair", dienst:[1, 2, 3] };
     RSB = rsbSauber(null);
+    TSW = [];
   }else{
     const [m, n] = await Promise.all([
       db.from("betriebe").select("team_modus").eq("id", id).maybeSingle(),
@@ -27984,6 +28163,7 @@ async function teamLaden(id){
     ]);
     if(id !== betriebId) return;
     RSB = rsbSauber(!m.error && m.data && m.data.team_modus && m.data.team_modus.bereicheAus);
+    TSW = m.error ? null : tswSauber(m.data && m.data.team_modus && m.data.team_modus.schnell);
     if(m.error || n.error){ TM.fehlt = true; }
     else{
       TM.modus = tmModusAus(m.data && m.data.team_modus);
@@ -28121,6 +28301,22 @@ function rsbSauber(roh){
   });
   return r;
 }
+/* Schnellwege fürs Team (17.11.): team_modus.schnell = Liste von Reitern in gewählter Folge, höchstens 8. Nur Reiter aus
+   RSB_TAFELN; ein für die Rolle ausgeblendeter Reiter erscheint auch hier nicht (rsbAus). Ohne Wahl bleibt die Leiste weg. */
+var TSW = null;
+const TSW_MAX = 8;
+function tswSauber(roh){
+  const ids = RSB_TAFELN.map(t => t.id), o = [];
+  (Array.isArray(roh) ? roh : []).forEach(x => { if(typeof x === "string" && ids.indexOf(x) >= 0 && o.indexOf(x) < 0 && o.length < TSW_MAX) o.push(x); });
+  return o;
+}
+function tswZeichnen(){
+  const l = $("#tswLeiste"); if(!l) return;
+  const aus = rsbAus(), w = (TSW || []).filter(id => aus.indexOf(id) < 0);
+  l.hidden = !w.length;
+  l.innerHTML = w.map(id => '<button type="button" data-tsw="' + id + '">' + sicher((RSB_TAFELN.find(t => t.id === id) || {}).name || id) + '</button>').join("");
+}
+$("#tswLeiste").addEventListener("click", e => { const b = e.target.closest("[data-tsw]"); if(b) tafelZeigen(b.dataset.tsw); });
 function rsbGruppe(){ return ROLLE === "manager" ? "manager" : (ROLLE === "team" || ROLLE === "kueche") ? "personal" : null; }
 function rsbAus(){ if(!RSB) return []; const g = rsbGruppe(); return g ? RSB[g] : []; }
 function rsbErste(){ const aus = rsbAus(), t = RSB_TAFELN.find(x => aus.indexOf(x.id) < 0); return t ? t.id : "bestellungen"; }
@@ -28130,6 +28326,7 @@ function rsbAnwenden(){
   const jetzt = document.querySelector('nav[role=tablist] [data-tafel][aria-selected="true"]');
   if(jetzt && aus.indexOf(jetzt.dataset.tafel) >= 0) tafelZeigen(rsbErste());
   else if(typeof leistePilleBewegen === "function") leistePilleBewegen();
+  tswZeichnen();
 }
 function rsbZeichnen(){
   const ziel = $("#rsbListe"); if(!ziel) return;
@@ -30725,5 +30922,479 @@ ruekAnpassen();
 
 start();
 </script>
+<!-- ══ GESTALTER (17.11.) ════════════════════════════════════════════════════════════════════════════════
+     Wunsch des Nutzers: „Die einzelnen Blöcke der Schnellauswahl sollen individuell anpassbar sein und verschoben werden …
+     die Seiten frei zugeordnet wie ein Link … voreingestellte Layouts … mehr wie ein Grafikprogramm … per Drag and drop im
+     vollen Fenster, das man wieder verlassen kann, aber im Vollbildmodus trotzdem alle Bearbeitungsmöglichkeiten.“
+     Ein Fenster über allem (#gwk): oben die Leiste (Seite, Rückgängig, Speichern, Vollbild, Fertig), in der Mitte der ECHTE
+     Hub als Vorschau (hvStart, data-hv="gestalter"), daneben die Eigenschaften. Ziehen geht direkt in der Vorschau (Ordnen-
+     Modus des Hubs, Art „schnell“); dieselbe Reihenfolge lässt sich in der Liste mit Pfeilen und Tasten ändern. Gespeichert
+     wird NUR hub_stil.schnell und hub_stil.seiten, frisch gelesen und zusammengeführt (hubStilTeilSichern). -->
+<style>
+#gwk{position:fixed;inset:0;z-index:300;display:grid;grid-template-rows:auto minmax(0,1fr);background:var(--nacht);color:var(--kreide)}
+.gwk-leiste{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 12px;padding-top:max(8px, env(safe-area-inset-top));
+  border-bottom:1px solid var(--linie);background:var(--flaeche)}
+.gwk-leiste h2{font-size:17px;margin:0 auto 0 4px;white-space:nowrap}
+.gwk-leiste button{min-height:44px;min-width:44px;padding:0 14px;border-radius:var(--ecke-pille);border:1px solid var(--linie);
+  background:transparent;color:var(--kreide);font-size:14px;font-weight:600}
+.gwk-leiste button[disabled]{opacity:.6}
+.gwk-leiste #gwkSichern:not([disabled]){background:var(--messing);border-color:var(--messing);color:var(--sockel)}
+.gwk-leiste button[aria-pressed="true"]{border-color:var(--messing);color:var(--kreide);box-shadow:inset 0 0 0 1px var(--messing)}
+.gwk-flaeche{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,400px);min-height:0}
+.gwk-mitte{position:relative;min-height:0;overflow:hidden;display:flex;align-items:center;justify-content:center;padding:12px}
+.hvrahmen.gwk-vorschau{margin:0}
+.hvrahmen.gwk-vorschau .hvkopf{display:none}
+.hvrahmen.gwk-vorschau .hvstand{margin-top:6px}
+.hvrahmen.gwk-vorschau .hvfenster iframe{pointer-events:auto}
+.gwk-feld{min-height:0;overflow-y:auto;overscroll-behavior:contain;border-left:1px solid var(--linie);background:var(--flaeche);padding:14px 16px 28px}
+.gwk-feld h3{font-size:14px;margin:18px 0 8px;letter-spacing:.02em}
+.gwk-feld h3:first-child{margin-top:4px}
+.gwk-feld .feldhilfe{margin:6px 0 0}
+.gwk-seiten{display:flex;flex-wrap:wrap;gap:6px}
+.gwk-seiten button,.gwk-ziele button,.gwk-galerie button{min-height:44px;padding:6px 10px;border:1px solid var(--linie);border-radius:10px;
+  background:var(--flaeche-2);color:var(--kreide);font-size:14px;font-weight:600;text-align:start}
+.gwk-seiten button[aria-pressed="true"],.gwk-ziele button[aria-checked="true"],.gwk-galerie button[aria-checked="true"]{
+  border-color:var(--messing);box-shadow:inset 0 0 0 2px var(--messing)}
+.gwk-galerie{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.gwk-galerie button{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.gwk-mini{display:grid;width:100%;height:42px;gap:3px;padding:4px;border-radius:7px;background:var(--nacht)}
+.gwk-mini i{display:block;border-radius:4px;background:var(--gedaempft);opacity:.55}
+.gwk-mini[data-l="raster"]{grid-template-columns:1fr 1fr}
+.gwk-mini[data-l="gross"]{grid-template-columns:1fr 1fr}.gwk-mini[data-l="gross"] i:first-child{grid-column:1 / -1}
+.gwk-mini[data-l="liste"]{grid-template-columns:1fr}
+.gwk-mini[data-l="kompakt"]{grid-template-columns:1fr 1fr 1fr 1fr}
+.gwk-mini[data-l="seite"]{grid-template-columns:1fr}
+.gwk-mini[data-l="kacheln"]{grid-template-columns:1fr 1fr}
+.gwk-mini[data-l="mitte"] i,.gwk-mini[data-l="zentriert"] i{justify-self:center;width:60%}
+.gwk-mini[data-l="links"] i{justify-self:start;width:60%}
+.gwk-mini[data-l="bild"] i:first-child{height:24px}
+.gwk-liste{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.gwk-zeile{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:4px;border:1px solid var(--linie);border-radius:12px;
+  background:var(--flaeche-2)}
+.gwk-zeile[aria-current="true"]{border-color:var(--messing);box-shadow:inset 0 0 0 1px var(--messing)}
+.gwk-zeile > button{min-height:44px;min-width:44px;border:0;background:transparent;color:var(--kreide);font-size:14px;border-radius:12px}
+.gwk-zeile > button:first-child{text-align:start;padding:6px 12px;font-weight:600;overflow-wrap:anywhere}
+.gwk-zeile small{display:block;font-weight:400;color:var(--gedaempft);font-size:12.5px}
+.gwk-zeile > button[disabled]{opacity:.35}
+.gwk-ziele{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.gwk-ziele small{display:block;font-weight:400;color:var(--gedaempft);font-size:12px;margin-top:2px}
+.gwk-feld input.feld{width:100%}
+.gwk-knoepfe{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.gwk-knoepfe button{min-height:44px;padding:0 14px;border-radius:var(--ecke-pille);border:1px solid var(--linie);background:transparent;
+  color:var(--kreide);font-size:14px;font-weight:600}
+.gwk-team{width:min(420px,100%);border:1px solid var(--linie);border-radius:22px;background:var(--flaeche);padding:16px;align-self:center}
+.gwk-team-kopf{font-weight:700;margin:0 0 12px}
+.gwk-team-leer{color:var(--gedaempft);font-size:13.5px;margin:0 0 12px}
+.gwk-team .tsw-leiste:empty{display:none}
+.gwk-team .tsw-leiste:not(:empty) + .gwk-team-leer{display:none}
+.gwk-team-karte{display:grid;gap:6px;padding:12px;border:1px solid var(--linie);border-radius:14px;margin-top:10px}
+.gwk-team-karte i{display:block;height:10px;border-radius:5px;background:var(--gedaempft);opacity:.4}
+.gwk-team-karte i:first-child{width:55%;height:13px;opacity:.6}
+#gwkSatz{min-height:20px;font-size:13px;color:var(--gedaempft);margin:10px 0 0}
+#gwkSatz:empty{display:none}
+@media (max-width:900px){
+  .gwk-flaeche{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,46dvh) minmax(0,1fr)}
+  .gwk-feld{border-left:0;border-top:1px solid var(--linie)}
+  .gwk-leiste h2{display:none}
+  .gwk-leiste{flex-wrap:nowrap;gap:6px;padding-left:8px;padding-right:8px}
+  .gwk-leiste button{flex:1 1 0;min-width:0;padding:0 6px;font-size:13.5px}
+}
+</style>
+<div id="gwk" role="dialog" aria-modal="true" aria-labelledby="gwkTitel" hidden>
+  <div class="gwk-leiste">
+    <h2 id="gwkTitel">Gestalter</h2>
+    <button type="button" id="gwkZurueck" disabled aria-label="Letzte Änderung zurücknehmen">Rückgängig</button>
+    <button type="button" id="gwkSichern" disabled>Speichern</button>
+    <button type="button" id="gwkVoll" aria-pressed="false">Vollbild</button>
+    <button type="button" id="gwkFertig">Fertig</button>
+  </div>
+  <div class="gwk-flaeche">
+    <div class="gwk-mitte" id="gwkMitte"><div class="hvrahmen gwk-vorschau" data-hv="gestalter"></div>
+      <div class="gwk-team" id="gwkTeamBild" hidden aria-label="So sieht das Team den Reiter Bestellungen">
+        <p class="gwk-team-kopf">Bestellungen · so sieht es das Team</p>
+        <div class="tsw-leiste" id="gwkTeamLeiste"></div>
+        <p class="gwk-team-leer" id="gwkTeamLeer">Ohne Schnellwege bleibt der Reiter, wie er ist.</p>
+        <div class="gwk-team-karte" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div class="gwk-team-karte" aria-hidden="true"><i></i><i></i></div>
+      </div></div>
+    <div class="gwk-feld" id="gwkFeld">
+      <h3>Seite</h3>
+      <div class="gwk-seiten" id="gwkSeiten" role="group" aria-label="Welche Seite gestalten"></div>
+      <div id="gwkInhalt"></div>
+      <p id="gwkSatz" aria-live="polite"></p>
+    </div>
+  </div>
+</div>
+<script>
+/* ══ GESTALTER · Zustand und Wege ══ */
+const GWK_SEITEN = [["start", "Startseite"], ["service", "Service"], ["haus", "Über uns"], ["wlan", "WLAN"], ["kontakt", "Kontakt"], ["meintisch", "Mein Tisch"], ["team", "Team-Board"], ["aktion", "Aktion"]];
+const GWK_LAYOUTNAMEN = { raster:"Raster", gross:"Große erste Karte", liste:"Liste", kompakt:"Kompakt" };
+const GWK_SEITENNAMEN = {
+  service:{ liste:"Liste", kacheln:"Kacheln", gross:"Große Knöpfe" }, haus:{ mitte:"Logo mittig", bild:"Großes Bild", links:"Logo links" },
+  wlan:{ standard:"Standard", mitte:"Zentriert" }, kontakt:{ standard:"Standard", mitte:"Zentriert" }, meintisch:{ standard:"Standard", kompakt:"Kompakt" } };
+const GWK_MINI = { service:{ liste:"seite", kacheln:"kacheln", gross:"liste" }, haus:{ mitte:"mitte", bild:"bild", links:"links" },
+  wlan:{ standard:"links", mitte:"mitte" }, kontakt:{ standard:"links", mitte:"mitte" }, meintisch:{ standard:"liste", kompakt:"kompakt" } };
+const GWK_KUNST = { auto:"Passend", rad:"Rad", glocke:"Glocke", gedeck:"Gedeck", herz:"Herz", kalender:"Kalender", haus:"Haus", wlan:"WLAN",
+  stern:"Stern", note:"Note", muenze:"Münze", foto:"Foto", zeichen:"Zeichen" };
+const GWK_STIL = { auto:"Wie das Haus", band:"Band", akzent:"Akzent", hell:"Hell" };
+const GWK_EFFEKT = { lebendig:"Lebendig", ruhig:"Ruhig", aus:"Still" };
+const GWK_SAETZE = {
+  cafe:      { name:"Café",       l:"raster",  w:["auswahl", "speisekarte", "entdecken", "reservierung"] },
+  restaurant:{ name:"Restaurant", l:"gross",   w:["speisekarte", "reservierung", "tischruf", "kontakt", "auswahl"] },
+  bar:       { name:"Bar",        l:"kompakt", w:["cocktails", "getraenke", "tischruf", "musikwunsch"] } };
+const GWK_VORGABE = ["auswahl", "speisekarte", "entdecken", "tischruf"];
+const GWK_BYTES = 2400;   /* hub_stil < 2500 (pg_column_size) — mit Abstand, die Datenbank prüft ohnehin */
+const GWK = { offen:false, seite:"start", e:null, basis:"", wahl:-1, verlauf:[], gelesen:false, inert:[], fertigFrage:false, vollEigen:false, wegFrage:-1 };
+
+function gwkZiele(){
+  const z = [{ z:"auswahl", n:"Ihre Auswahl", h:"Gemerktes und Bestellen" }, { z:"entdecken", n:"Foodroulette", h:"Nur wenn das Foodroulette an ist" },
+             { z:"haus", n:"Alles über uns", h:"Zeiten, Weg, Über uns" }];
+  KACHELPLAN.forEach(k => z.push({ z:k.s, n:k.titel, h: k.gruppe === "Jetzt am Tisch" ? "Nur am Tisch sichtbar" : "" }));
+  (typeof KACHELSTAND !== "undefined" && Array.isArray(KACHELSTAND) ? KACHELSTAND : []).forEach(k => {
+    if(k && /^e-[a-z0-9]{3,12}$/.test(k.schluessel || "") && !z.some(x => x.z === k.schluessel))
+      z.push({ z:k.schluessel, n: String(k.titel || "Eigene Kachel").slice(0, 40), h:"Eigene Kachel" });
+  });
+  return z;
+}
+function gwkHinweis(z){ const x = gwkZiele().find(y => y.z === z); return x && x.h ? x.h : "Titel wie vorgegeben"; }
+function gwkName(z){ const x = gwkZiele().find(y => y.z === z); return x ? x.n : z; }
+function gwkBetrieb(){ return (typeof meineBetriebe !== "undefined" ? meineBetriebe : []).find(x => x.id === betriebId) || null; }
+function gwkStil(){ const bb = gwkBetrieb(), h = bb && bb.hub_stil; return h && typeof h === "object" && !Array.isArray(h) ? h : {}; }
+function gwkRoh(){ return { schnell: schnellSauber(GWK.e.schnell), seiten: seitenSauber(GWK.e.seiten), aktion: aktionStilSauber(GWK.e.aktion) }; }
+function gwkFp(r){ return JSON.stringify([r.schnell, r.seiten, r.aktion || null]); }
+function gwkHubGeaendert(){ return !!GWK.e && gwkFp(gwkRoh()) !== GWK.basis; }
+function gwkTeamGeaendert(){ return !!GWK.e && JSON.stringify(tswSauber(GWK.e.team)) !== GWK.basisTeam; }
+function gwkGeaendert(){ return gwkHubGeaendert() || gwkTeamGeaendert(); }
+function gwkSag(t){ const s = $("#gwkSatz"); if(s) s.textContent = t || ""; }
+function gwkKopie(o){ return JSON.parse(JSON.stringify(o)); }
+
+function gwkLaden(){
+  const bb = gwkBetrieb();
+  GWK.gelesen = !!bb || !!demo;
+  const h = gwkStil(), s = schnellSauber(h.schnell), se = seitenSauber(h.seiten), ak = aktionStilSauber(h.aktion);
+  GWK.e = { schnell: s ? gwkKopie(s) : { w: GWK_VORGABE.map(z => ({ z })) }, seiten: se ? gwkKopie(se) : {}, aktion: ak ? gwkKopie(ak) : {} };
+  /* Ohne gespeicherte Wahl beginnt der Entwurf mit der Vorgabe — und gilt dann als unverändert (Speichern bleibt zu). */
+  GWK.basis = s ? gwkFp({ schnell:s, seiten:se, aktion:ak }) : gwkFp({ schnell: schnellSauber(GWK.e.schnell), seiten:se, aktion:ak });
+  GWK.basisLeer = !s;
+  GWK.vorgabeFp = JSON.stringify(schnellSauber({ w: GWK_VORGABE.map(z => ({ z })) }));
+  GWK.e.team = Array.isArray(TSW) ? TSW.slice() : [];
+  GWK.basisTeam = JSON.stringify(GWK.e.team);
+  GWK.teamGelesen = Array.isArray(TSW) || !!demo;
+  GWK.verlauf = []; GWK.wahl = -1; GWK.fertigFrage = false;
+}
+/* Jede Änderung: vorher den Stand merken (Rückgängig), dann zeichnen und die Vorschau nachziehen. */
+function gwkAendern(fn){
+  if(!istInhaberRolle()){ gwkSag(NUR_INHABER_SATZ); return; }
+  GWK.verlauf.push(gwkKopie({ e:GWK.e, wahl:GWK.wahl }));
+  if(GWK.verlauf.length > 60) GWK.verlauf.shift();
+  fn(GWK.e);
+  GWK.fertigFrage = false;
+  gwkZeichnen(); gwkVorschau();
+}
+function gwkVorschau(){
+  const r = gwkRoh();
+  const teil = { hub_stil:{ schnell:r.schnell, seiten:r.seiten, aktion:r.aktion } };
+  /* Seite „Aktion“: eine Probe-Aktion auf das erste Gericht der Karte, damit Knopf und Szene zu sehen sind (nur im Rahmen). */
+  if(GWK.seite === "aktion"){
+    const g = (typeof gerichte !== "undefined" && Array.isArray(gerichte) ? gerichte : []).find(x => x && x.name && Number(x.preis) > 1);
+    teil.aktion = { titel:null, gericht_name: g ? g.name : "Gericht des Tages", preis_alt: g ? Number(g.preis) : 10, preis_neu: g ? Math.round(Number(g.preis) * 70) / 100 : 7, minuten:120 };
+  }else teil.aktion = null;
+  hvSenden("gestalter", teil, GWK.seite === "start" || GWK.seite === "team" || GWK.seite === "aktion" ? "start" : GWK.seite);
+  setTimeout(gwkRahmenModus, 260);
+  if(GWK.seite === "aktion") setTimeout(() => { const h = hvAlle().gestalter; try{ if(h && h.bereit) h.frame.contentWindow.aktionBlattAuf(true); }catch(e){} }, 520);
+}
+/* Im Rahmen: auf der Startseite ist der Schnellzugriff greifbar (Ordnen „schnell“), der gewählte trägt einen Rahmen. */
+function gwkRahmenModus(){
+  const h = hvAlle().gestalter; if(!h || !h.bereit) return;
+  try{
+    const w = h.frame.contentWindow;
+    w.vorschauOrdnen(GWK.offen && GWK.seite === "start" && istInhaberRolle(), "schnell");
+    w.vorschauSchnellWahl(GWK.seite === "start" ? GWK.wahl : -1);
+  }catch(e){}
+}
+
+/* ══ Zeichnen des Eigenschaften-Felds ══ */
+function gwkZeichnen(){
+  const seiten = $("#gwkSeiten");
+  seiten.innerHTML = GWK_SEITEN.map(([k, n]) => '<button type="button" data-gwk-seite="' + k + '" aria-pressed="' + (GWK.seite === k) + '">' + n + '</button>').join("");
+  const raus = $("#gwkInhalt");
+  raus.innerHTML = GWK.seite === "start" ? gwkStartHTML() : GWK.seite === "team" ? gwkTeamHTML() : GWK.seite === "aktion" ? gwkAktionHTML() : gwkSeiteHTML(GWK.seite);
+  const team = GWK.seite === "team";
+  document.querySelector('.hvrahmen[data-hv="gestalter"]').hidden = team;
+  $("#gwkTeamBild").hidden = !team;
+  if(team) $("#gwkTeamLeiste").innerHTML = tswSauber(GWK.e.team).map(id => '<button type="button" tabindex="-1">' + sicher((RSB_TAFELN.find(t => t.id === id) || {}).name || id) + '</button>').join("");
+  $("#gwkZurueck").disabled = !GWK.verlauf.length;
+  $("#gwkSichern").disabled = !gwkGeaendert() || !GWK.gelesen || !istInhaberRolle();
+  raus.querySelectorAll("button,input").forEach(x => { if(!istInhaberRolle()) x.disabled = true; });
+}
+function gwkGalerie(werte, namen, mini, aktiv, attr){
+  return '<div class="gwk-galerie" role="radiogroup">' + werte.map(v =>
+    '<button type="button" role="radio" ' + attr + '="' + v + '" aria-checked="' + (v === aktiv) + '">' +
+    '<span class="gwk-mini" data-l="' + (mini ? mini[v] : v) + '" aria-hidden="true"><i></i><i></i><i></i><i></i></span>' + sicher(namen[v]) + '</button>').join("") + '</div>';
+}
+function gwkWahlreihe(id, werte, namen, aktiv, attr){
+  return '<div class="wahlreihe" id="' + id + '" role="radiogroup">' + werte.map(v =>
+    '<button type="button" role="radio" ' + attr + '="' + v + '" aria-checked="' + (v === aktiv) + '">' + sicher(namen[v]) + '</button>').join("") + '</div>';
+}
+function gwkStartHTML(){
+  const s = GWK.e.schnell, w = s.w, n = w.length;
+  let h = '<h3>Anordnung</h3>' + gwkGalerie(SCHNELL_LAYOUTS, GWK_LAYOUTNAMEN, null, s.l || "raster", "data-gwk-layout");
+  h += '<h3>Fertige Sätze</h3><div class="gwk-knoepfe">' + Object.keys(GWK_SAETZE).map(k =>
+    '<button type="button" data-gwk-satz="' + k + '">' + GWK_SAETZE[k].name + '</button>').join("") + '</div>';
+  h += '<h3>Blöcke (' + n + ' von ' + SCHNELL_MAX + ')</h3>' +
+    '<p class="feldhilfe">In der Vorschau ziehen oder hier mit den Pfeilen ordnen. Ein Tipp wählt einen Block.</p><ul class="gwk-liste" id="gwkListe">' +
+    w.map((e, i) => '<li class="gwk-zeile" data-gwk-i="' + i + '" aria-current="' + (i === GWK.wahl) + '">' +
+      '<button type="button" data-gwk-wahl="' + i + '">' + sicher(e.t || gwkName(e.z)) + '<small>' + sicher(e.t ? "führt zu: " + gwkName(e.z) : gwkHinweis(e.z)) + '</small></button>' +
+      '<button type="button" data-gwk-hoch="' + i + '" aria-label="Nach oben"' + (i === 0 ? " disabled" : "") + '>↑</button>' +
+      '<button type="button" data-gwk-runter="' + i + '" aria-label="Nach unten"' + (i === n - 1 ? " disabled" : "") + '>↓</button></li>').join("") + '</ul>' +
+    '<div class="gwk-knoepfe"><button type="button" id="gwkNeu"' + (n >= SCHNELL_MAX ? " disabled" : "") + '>＋ Block</button></div>';
+  if(n < SCHNELL_MIN) h += '<p class="feldhilfe">Mindestens zwei Blöcke — sonst gilt die Vorgabe.</p>';
+  const e = w[GWK.wahl];
+  if(e){
+    h += '<h3>Block „' + sicher(e.t || gwkName(e.z)) + '“</h3><h3>Führt zu</h3><div class="gwk-ziele" role="radiogroup" aria-label="Führt zu">' +
+      gwkZiele().map(z => '<button type="button" role="radio" data-gwk-ziel="' + z.z + '" aria-checked="' + (z.z === e.z) + '">' + sicher(z.n) +
+        (z.h ? '<small>' + sicher(z.h) + '</small>' : "") + '</button>').join("") + '</div>' +
+      '<h3><label for="gwkT">Titel</label></h3><input class="feld" id="gwkT" type="text" maxlength="' + SCHNELL_TITEL + '" placeholder="' + sicher(gwkName(e.z)) + '" value="' + sicher(e.t || "") + '">' +
+      '<h3><label for="gwkU">Zeile darunter</label></h3><input class="feld" id="gwkU" type="text" maxlength="' + SCHNELL_ZEILE + '" placeholder="Wie vorgegeben" value="' + sicher(e.u || "") + '">' +
+      '<h3>Bild</h3>' + gwkWahlreihe("gwkKunst", SCHNELL_KUNST, GWK_KUNST, e.k || "auto", "data-gwk-kunst") +
+      '<h3>Farbe</h3>' + gwkWahlreihe("gwkStilWahl", SCHNELL_STILE, GWK_STIL, e.s || "auto", "data-gwk-stil") +
+      '<h3>Bewegung</h3>' + gwkWahlreihe("gwkEffekt", SCHNELL_EFFEKTE, GWK_EFFEKT, e.e || "lebendig", "data-gwk-effekt") +
+      '<h3>Breite</h3>' + gwkWahlreihe("gwkBreit", ["", "b"], { "":"Automatisch", b:"Ganze Breite" }, e.b ? "b" : "", "data-gwk-breit") +
+      '<div class="gwk-knoepfe"><button type="button" id="gwkDoppel"' + (n >= SCHNELL_MAX ? " disabled" : "") + '>Duplizieren</button>' +
+      '<button type="button" id="gwkWeg" data-zweiter="' + (GWK.wegFrage === GWK.wahl ? "1" : "") + '">' + (GWK.wegFrage === GWK.wahl ? "Wirklich entfernen?" : "Entfernen") + '</button></div>';
+  }
+  return h;
+}
+const GWK_AKNAMEN = { v:{ klassisch:"Klassisch", funke:"Funke", neon:"Neon", etikett:"Etikett", glanz:"Glanz" },
+  b:{ kompakt:"Kompakt", pille:"Mit Gericht", breit:"Ganze Breite" }, g:{ normal:"Normal", klein:"Klein", gross:"Groß" },
+  p:{ rechts:"Rechts", links:"Links", mitte:"Mitte" }, w:{ sale:"Sale", aktion:"Aktion", angebot:"Angebot", happyhour:"Happy Hour" } };
+function gwkAktionHTML(){
+  const a = GWK.e.aktion || {}, reihe = (k, l) => gwkWahlreihe("gwkAk" + k, l, GWK_AKNAMEN[k], a[k] || l[0], "data-gwk-ak" + k);
+  return '<h3>Vorlage der Aktion</h3><div class="akw-galerie" role="radiogroup" aria-label="Vorlage">' + AKTION_VORLAGEN.map(v =>
+      '<button type="button" role="radio" data-gwk-akv="' + v + '" aria-checked="' + ((a.v || "klassisch") === v) + '"><span class="akw-mini" data-v="' + v +
+      '" aria-hidden="true"><i></i></span>' + GWK_AKNAMEN.v[v] + '</button>').join("") + '</div>' +
+    '<h3>Breite des Knopfs</h3>' + reihe("b", AKTION_BREITEN) + '<h3>Größe</h3>' + reihe("g", AKTION_GROESSEN) +
+    '<h3>Platz</h3>' + reihe("p", AKTION_PLAETZE) + '<h3>Wort im Bild</h3>' + reihe("w", AKTION_WOERTER) +
+    '<p class="feldhilfe">Die Vorschau zeigt eine Probe-Aktion mit offenem Blatt. Gezeigt wird nur der Aktionspreis — kein Prozentsatz, kein durchgestrichener Preis.</p>';
+}
+function gwkTeamHTML(){
+  const l = GWK.e.team, n = l.length, frei = RSB_TAFELN.filter(t => l.indexOf(t.id) < 0);
+  const name = id => (RSB_TAFELN.find(t => t.id === id) || {}).name || id;
+  return '<h3>Schnellwege fürs Team (' + n + ' von ' + TSW_MAX + ')</h3>' +
+    '<p class="feldhilfe">Große Knöpfe oben im Reiter „Bestellungen“. Personal und Manager sehen nur Reiter, die für sie sichtbar sind („Was Personal und Manager sehen“).</p>' +
+    '<ul class="gwk-liste" id="gwkTeamListe">' + l.map((id, i) => '<li class="gwk-zeile"><button type="button" tabindex="-1">' + sicher(name(id)) + '</button>' +
+      '<button type="button" data-gwk-thoch="' + i + '" aria-label="' + sicher(name(id)) + ' nach oben"' + (i === 0 ? " disabled" : "") + '>↑</button>' +
+      '<button type="button" data-gwk-tweg="' + i + '" aria-label="' + sicher(name(id)) + ' entfernen">✕</button></li>').join("") + '</ul>' +
+    (frei.length && n < TSW_MAX ? '<h3>Dazunehmen</h3><div class="gwk-ziele">' + frei.map(t => '<button type="button" data-gwk-tdazu="' + t.id + '">＋ ' + sicher(t.name) + '</button>').join("") + '</div>' : "") ;
+}
+function gwkSeiteHTML(k){
+  const liste = SEITEN_LAYOUTS[k] || [];
+  return '<h3>Layout der Seite</h3>' + gwkGalerie(liste, GWK_SEITENNAMEN[k] || {}, GWK_MINI[k], GWK.e.seiten[k] || liste[0], "data-gwk-seitenlayout") +
+    '<p class="feldhilfe">Ein Tipp zeigt es in der Vorschau. Für Gäste gilt es erst nach „Speichern“.</p>';
+}
+
+/* ══ Bedienen ══ */
+function gwkIndexAusVorschau(reihe){
+  /* reihe = Indizes der SICHTBAREN Wege in neuer Folge. Nicht sichtbare (z. B. Serviceruf außerhalb des Tisches) behalten ihre Plätze (§7). */
+  const w = GWK.e.schnell.w, sicht = new Set(reihe);
+  const plaetze = w.map((_, i) => i).filter(i => sicht.has(i));
+  if(reihe.length !== plaetze.length || reihe.some(i => !Number.isInteger(i) || i < 0 || i >= w.length)) return null;
+  const neu = w.slice(); plaetze.forEach((p, j) => { neu[p] = w[reihe[j]]; });
+  const wahl = GWK.wahl >= 0 ? neu.indexOf(w[GWK.wahl]) : -1;
+  return { neu, wahl };
+}
+function gwkVerschieben(i, d){
+  const w = GWK.e.schnell.w, j = i + d;
+  if(j < 0 || j >= w.length) return;
+  gwkAendern(e => { const x = e.schnell.w; [x[i], x[j]] = [x[j], x[i]]; GWK.wahl = j; });
+  const k = document.querySelector('[data-gwk-' + (d < 0 ? "hoch" : "runter") + '="' + j + '"]');
+  (k && !k.disabled ? k : document.querySelector('[data-gwk-wahl="' + j + '"]')).focus();
+}
+function gwkWaehle(i){
+  GWK.wahl = i; GWK.wegFrage = -1; gwkZeichnen(); gwkRahmenModus();
+  const k = document.querySelector('[data-gwk-wahl="' + i + '"]'); if(k) k.focus({ preventScroll:false });
+}
+$("#gwkSeiten").addEventListener("click", e => {
+  const b = e.target.closest("[data-gwk-seite]"); if(!b) return;
+  GWK.seite = b.dataset.gwkSeite; GWK.wahl = -1; gwkZeichnen(); gwkVorschau();
+});
+$("#gwkInhalt").addEventListener("click", e => {
+  const t = e.target.closest("button"); if(!t || t.disabled) return;
+  const d = t.dataset, w = GWK.e.schnell.w, e0 = w[GWK.wahl];
+  if(d.gwkLayout) gwkAendern(x => { if(d.gwkLayout === "raster") delete x.schnell.l; else x.schnell.l = d.gwkLayout; });
+  else if(d.gwkSatz){ const s = gwkSatz(d.gwkSatz); if(s) gwkAendern(x => { x.schnell = s; GWK.wahl = -1; }); gwkSag("Satz „" + GWK_SAETZE[d.gwkSatz].name + "“ übernommen — Blöcke, die es hier nicht gibt, erscheinen nicht."); }
+  else if(d.gwkWahl !== undefined) gwkWaehle(+d.gwkWahl);
+  else if(d.gwkHoch !== undefined) gwkVerschieben(+d.gwkHoch, -1);
+  else if(d.gwkRunter !== undefined) gwkVerschieben(+d.gwkRunter, 1);
+  else if(t.id === "gwkNeu"){ gwkAendern(x => { x.schnell.w.push({ z:"auswahl" }); GWK.wahl = x.schnell.w.length - 1; }); }
+  else if(d.gwkZiel && e0) gwkAendern(() => { e0.z = d.gwkZiel; });
+  else if(d.gwkKunst && e0) gwkAendern(() => { if(d.gwkKunst === "auto") delete e0.k; else e0.k = d.gwkKunst; });
+  else if(d.gwkStil && e0) gwkAendern(() => { if(d.gwkStil === "auto") delete e0.s; else e0.s = d.gwkStil; });
+  else if(d.gwkEffekt && e0) gwkAendern(() => { if(d.gwkEffekt === "lebendig") delete e0.e; else e0.e = d.gwkEffekt; });
+  else if(d.gwkBreit !== undefined && e0) gwkAendern(() => { if(d.gwkBreit === "b") e0.b = true; else delete e0.b; });
+  else if(t.id === "gwkDoppel" && e0) gwkAendern(x => { x.schnell.w.splice(GWK.wahl + 1, 0, gwkKopie(e0)); GWK.wahl++; });
+  else if(t.id === "gwkWeg" && e0){
+    if(GWK.wegFrage !== GWK.wahl){ GWK.wegFrage = GWK.wahl; gwkZeichnen(); const k = $("#gwkWeg"); if(k) k.focus(); return; }
+    GWK.wegFrage = -1; gwkAendern(x => { x.schnell.w.splice(GWK.wahl, 1); GWK.wahl = -1; });
+  }
+  else if(d.gwkAkv || d.gwkAkb || d.gwkAkg || d.gwkAkp || d.gwkAkw){
+    const k = d.gwkAkv ? "v" : d.gwkAkb ? "b" : d.gwkAkg ? "g" : d.gwkAkp ? "p" : "w", wert = d["gwkAk" + k];
+    const liste = { v:AKTION_VORLAGEN, b:AKTION_BREITEN, g:AKTION_GROESSEN, p:AKTION_PLAETZE, w:AKTION_WOERTER }[k];
+    gwkAendern(x => { x.aktion = x.aktion || {}; if(wert === liste[0]) delete x.aktion[k]; else x.aktion[k] = wert; });
+    const f = document.querySelector('#gwkInhalt [data-gwk-ak' + k + '="' + wert + '"]'); if(f) f.focus();
+    return;
+  }
+  else if(d.gwkTdazu) gwkAendern(x => { if(x.team.indexOf(d.gwkTdazu) < 0 && x.team.length < TSW_MAX) x.team.push(d.gwkTdazu); });
+  else if(d.gwkThoch !== undefined){ const i = +d.gwkThoch; if(i > 0) gwkAendern(x => { [x.team[i - 1], x.team[i]] = [x.team[i], x.team[i - 1]]; }); }
+  else if(d.gwkTweg !== undefined) gwkAendern(x => { x.team.splice(+d.gwkTweg, 1); });
+  else if(d.gwkSeitenlayout) gwkAendern(x => { const k = GWK.seite; if(d.gwkSeitenlayout === SEITEN_LAYOUTS[k][0]) delete x.seiten[k]; else x.seiten[k] = d.gwkSeitenlayout; });
+  else return;
+  const fokus = d.gwkLayout ? '[data-gwk-layout="' + d.gwkLayout + '"]' : d.gwkZiel ? '[data-gwk-ziel="' + d.gwkZiel + '"]' : d.gwkKunst ? '[data-gwk-kunst="' + d.gwkKunst + '"]' :
+    d.gwkStil ? '[data-gwk-stil="' + d.gwkStil + '"]' : d.gwkEffekt ? '[data-gwk-effekt="' + d.gwkEffekt + '"]' : d.gwkBreit !== undefined ? '[data-gwk-breit="' + d.gwkBreit + '"]' :
+    d.gwkSeitenlayout ? '[data-gwk-seitenlayout="' + d.gwkSeitenlayout + '"]' : "";
+  if(fokus){ const k = document.querySelector("#gwkInhalt " + fokus); if(k) k.focus(); }
+});
+function gwkSatz(k){ const s = GWK_SAETZE[k]; if(!s) return null; const o = { w: s.w.map(z => ({ z })) }; if(s.l !== "raster") o.l = s.l; return o; }
+/* Tippen: der Text geht sofort in die Vorschau, das Feld behält den Fokus (es wird nicht neu gezeichnet). */
+let gwkTippUhr = 0, gwkTippStand = null;
+$("#gwkInhalt").addEventListener("input", e => {
+  const f = e.target, e0 = GWK.e.schnell.w[GWK.wahl]; if(!e0 || (f.id !== "gwkT" && f.id !== "gwkU") || !istInhaberRolle()) return;
+  if(!gwkTippStand){ gwkTippStand = gwkKopie({ e:GWK.e, wahl:GWK.wahl }); GWK.verlauf.push(gwkTippStand); }
+  const v = schnellText(f.value, f.id === "gwkT" ? SCHNELL_TITEL : SCHNELL_ZEILE), k = f.id === "gwkT" ? "t" : "u";
+  if(v) e0[k] = v; else delete e0[k];
+  clearTimeout(gwkTippUhr); gwkTippUhr = setTimeout(() => { gwkTippStand = null; }, 900);
+  const z = document.querySelector('[data-gwk-wahl="' + GWK.wahl + '"]');
+  if(z && k === "t") z.firstChild.textContent = e0.t || gwkName(e0.z);
+  $("#gwkZurueck").disabled = !GWK.verlauf.length;
+  $("#gwkSichern").disabled = !gwkGeaendert() || !GWK.gelesen;
+  gwkVorschau();
+});
+$("#gwkInhalt").addEventListener("keydown", e => {
+  const z = e.target.closest && e.target.closest("[data-gwk-wahl]"); if(!z || !e.altKey) return;
+  if(e.key === "ArrowUp"){ e.preventDefault(); gwkVerschieben(+z.dataset.gwkWahl, -1); }
+  if(e.key === "ArrowDown"){ e.preventDefault(); gwkVerschieben(+z.dataset.gwkWahl, 1); }
+});
+$("#gwkZurueck").onclick = () => {
+  const v = GWK.verlauf.pop(); if(!v) return;
+  GWK.e = v.e; GWK.wahl = v.wahl; gwkTippStand = null; gwkZeichnen(); gwkVorschau(); gwkSag("Zurückgenommen.");
+};
+$("#gwkSichern").onclick = async () => {
+  if(!gwkGeaendert()) return;
+  if(!istInhaberRolle()){ gwkSag(NUR_INHABER_SATZ); return; }
+  if(demo || !db){ gwkSag("Im Vorführmodus wird nichts gespeichert."); return; }
+  if(!GWK.gelesen){ gwkSag("Der gespeicherte Stand ist noch nicht gelesen — bitte kurz warten."); return; }
+  const r = gwkRoh();
+  const k = $("#gwkSichern");
+  if(gwkTeamGeaendert()){
+    if(!GWK.teamGelesen){ gwkSag("Der Stand des Teams ist noch nicht gelesen — bitte kurz warten."); return; }
+    k.disabled = true; k.textContent = "Wird gespeichert …";
+    const liste = tswSauber(GWK.e.team);
+    let grund = "";
+    try{
+      const f = await db.from("betriebe").select("team_modus").eq("id", betriebId).maybeSingle();
+      if(f.error) throw f.error;
+      const alt = f.data && f.data.team_modus && typeof f.data.team_modus === "object" && !Array.isArray(f.data.team_modus) ? f.data.team_modus : {};
+      const tm = Object.assign({}, alt);
+      if(liste.length) tm.schnell = liste; else delete tm.schnell;
+      const u = await db.from("betriebe").update({ team_modus: tm }).eq("id", betriebId).select("id");
+      if(u.error) throw u.error;
+      if(!Array.isArray(u.data) || !u.data.length) grund = NUR_INHABER_SATZ;
+    }catch(f){ grund = /nur_inhaber|42501/.test(String(f && (f.message || f.code))) ? NUR_INHABER_SATZ : "Nicht gespeichert — bitte Verbindung prüfen."; }
+    k.textContent = "Speichern";
+    if(grund){ gwkSag(grund); gwkZeichnen(); return; }
+    TSW = liste; GWK.basisTeam = JSON.stringify(liste); tswZeichnen();
+    if(!gwkHubGeaendert()){ GWK.fertigFrage = false; gwkSag("Gespeichert. Das Team sieht die Schnellwege beim nächsten Öffnen des Boards."); gwkZeichnen(); return; }
+  }
+  /* Ohne gespeicherten Schnellzugriff und unverändert: die Vorgabe NICHT mitschreiben (sie gilt ohnehin). */
+  const schnellRaus = GWK.basisLeer && JSON.stringify(r.schnell) === GWK.vorgabeFp ? undefined : r.schnell || undefined;
+  const probe = Object.assign({}, gwkStil(), { schnell: schnellRaus, seiten: r.seiten || undefined, aktion: r.aktion || undefined });
+  const bytes = new TextEncoder().encode(JSON.stringify(probe)).length;
+  if(bytes > GWK_BYTES){ gwkSag("Zu viel für den Speicherplatz der Gestaltung (" + bytes + " von höchstens " + GWK_BYTES + " Zeichen). Kürzere Titel oder weniger Blöcke helfen."); return; }
+  k.disabled = true; k.textContent = "Wird gespeichert …";
+  const a = await hubStilTeilSichern({ schnell: schnellRaus, seiten: r.seiten || undefined, aktion: r.aktion || undefined });
+  k.textContent = "Speichern";
+  if(!a.ok){ gwkSag(a.satz); gwkZeichnen(); return; }
+  GWK.basis = gwkFp(r); GWK.fertigFrage = false;
+  gwkSag("Gespeichert. Gäste sehen es beim nächsten Öffnen.");
+  gwkZeichnen();
+};
+
+/* ══ Öffnen, Vollbild, Schließen ══ */
+function gwkMasse(){
+  const m = $("#gwkMitte"), r = document.querySelector('.hvrahmen[data-hv="gestalter"]'); if(!m || !r) return;
+  const b = m.clientWidth - 24, h = m.clientHeight - 54;
+  const mass = Math.max(.4, Math.min(1, b / 390, h / 640));
+  r.style.setProperty("--hv-mass", mass.toFixed(3));
+  r.style.setProperty("--hv-hoehe", Math.max(220, h) + "px");
+}
+function gwkAuf(){
+  if(GWK.offen) return;
+  gwkLaden();
+  GWK.offen = true; GWK.seite = "start";
+  const g = $("#gwk"); g.hidden = false;
+  GWK.inert = [...document.body.children].filter(x => x !== g && x.tagName !== "SCRIPT" && x.tagName !== "STYLE" && !x.inert);
+  GWK.inert.forEach(x => { x.inert = true; });
+  document.documentElement.style.overflow = "hidden";
+  gwkZeichnen(); gwkMasse();
+  hvStart("gestalter");
+  gwkVorschau();
+  /* Der Rahmen lädt den Hub erst — danach den Modus setzen, und noch einmal, wenn er mit der Datenbank abgeglichen hat. */
+  [600, 1700, 2600].forEach(t => setTimeout(gwkRahmenModus, t));
+  if(!GWK.gelesen) gwkSag("Bitte zuerst einen Betrieb wählen.");
+  else if(!istInhaberRolle()) gwkSag(NUR_INHABER_SATZ);
+  else gwkSag("");
+  const s = document.querySelector('[data-gwk-seite="start"]'); if(s) s.focus();
+}
+function gwkZu(){
+  if(!GWK.offen) return;
+  if(gwkGeaendert() && !GWK.fertigFrage){ GWK.fertigFrage = true; gwkSag("Nicht gespeichert. Noch einmal „Fertig“ tippen, um ohne Speichern zu schließen."); $("#gwkFertig").focus(); return; }
+  GWK.offen = false;
+  const h = hvAlle().gestalter;
+  try{ if(h && h.bereit){ h.frame.contentWindow.vorschauOrdnen(false); h.frame.contentWindow.vorschauSchnellWahl(-1); } }catch(e){}
+  if(GWK.vollEigen && document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+  GWK.vollEigen = false;
+  $("#gwk").hidden = true;
+  GWK.inert.forEach(x => { x.inert = false; }); GWK.inert = [];
+  document.documentElement.style.overflow = "";
+  const k = $("#gwkAuf"); if(k) k.focus();
+}
+$("#gwkFertig").onclick = gwkZu;
+$("#gwkVoll").onclick = () => {
+  if(document.fullscreenElement){ if(document.exitFullscreen) document.exitFullscreen().catch(() => {}); return; }
+  const r = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
+  if(r && r.then){ GWK.vollEigen = true; r.catch(() => { GWK.vollEigen = false; gwkSag("Vollbild ist in diesem Browser nicht möglich — das Fenster bleibt trotzdem groß."); }); }
+  else gwkSag("Vollbild ist in diesem Browser nicht möglich — das Fenster bleibt trotzdem groß.");
+};
+/* Der Schalter weiß, ob er an ist (§8.1d). Escape verlässt im Browser nur das Vollbild — der Gestalter bleibt offen. */
+document.addEventListener("fullscreenchange", () => {
+  const k = $("#gwkVoll"); if(k) k.setAttribute("aria-pressed", String(!!document.fullscreenElement));
+  if(!document.fullscreenElement) GWK.vollEigen = false;
+  if(GWK.offen) setTimeout(gwkMasse, 60);
+});
+document.addEventListener("keydown", e => {
+  if(!GWK.offen || e.key !== "Escape") return;
+  e.stopPropagation();
+  if(GWK.wahl >= 0){ GWK.wahl = -1; GWK.wegFrage = -1; gwkZeichnen(); gwkRahmenModus(); }
+}, true);
+window.addEventListener("resize", () => { if(GWK.offen) gwkMasse(); });
+
+/* Aus der Vorschau (vom Hub gerufen über vorschauOrdnenFertig/Tipp): Ziehen ordnet, ein Tipp wählt. */
+function gwkOrdnenFertig(art, d){
+  if(art !== "schnell" || !d || !Array.isArray(d.reihe)) return;
+  const x = gwkIndexAusVorschau(d.reihe);
+  if(!x || x.neu.every((v, i) => v === GWK.e.schnell.w[i])){ gwkVorschau(); return; }
+  gwkAendern(e => { e.schnell.w = x.neu; GWK.wahl = x.wahl; });
+  gwkSag("Neu angeordnet.");
+}
+function gwkOrdnenTipp(art, id){
+  if(art !== "schnell") return;
+  const i = +id; if(!Number.isInteger(i) || i < 0 || i >= GWK.e.schnell.w.length) return;
+  gwkWaehle(i);
+  const z = document.querySelector('[data-gwk-i="' + i + '"]'); if(z) z.scrollIntoView({ block:"nearest" });
+}
+$("#gwkAuf").onclick = gwkAuf;
+</script>
+<!-- ══ Ende GESTALTER ══ -->
+
 </body>
 </html>

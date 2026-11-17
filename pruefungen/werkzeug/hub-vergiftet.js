@@ -60,7 +60,11 @@ function betrieb(){
     liefer: { an: true, plz: [P("liefer.plz")], zeiten: { von: P("liefer.von"), bis: P("liefer.bis") }, tage: [P("liefer.tage")] , mindest: P("liefer.mindest")},
     hub_avatar: { figur: P("avatar.figur"), art: P("avatar.art"), name: P("avatar.name"), haende: { a: P("avatar.haende") } },
     hub_stil: { emoji: P("stil.emoji"), schrift: { kopf: P("stil.schrift.kopf"), text: P("stil.schrift.text") }, farben: { tag: { grund: P("stil.farben.grund") } }, kopf: { bild: "https://x.test/" + P("stil.kopf.bild"), logo: "https://x.test/" + P("stil.kopf.logo"), form: P("stil.kopf.form") }, karte: P("stil.karte"), lade: P("stil.lade"),
-      sozial: { instagram: P("stil.sozial.instagram"), tiktok: "https://www.tiktok.com/@" + P("stil.sozial.tiktok"), facebook: P("stil.sozial.facebook"), linkedin: P("stil.sozial.linkedin") } },
+      sozial: { instagram: P("stil.sozial.instagram"), tiktok: "https://www.tiktok.com/@" + P("stil.sozial.tiktok"), facebook: P("stil.sozial.facebook"), linkedin: P("stil.sozial.linkedin") },
+      schnell: { l: P("stil.schnell.l"), w: [{ z: P("stil.schnell.z"), t: P("stil.schnell.t"), u: P("stil.schnell.u"), k: P("stil.schnell.k"), s: P("stil.schnell.s"), e: P("stil.schnell.e") },
+        { z: "auswahl", t: P("stil.schnell.t2"), u: P("stil.schnell.u2") }, { z: "haus", t: P("stil.schnell.t3") }] },
+      seiten: { service: P("stil.seiten.service"), haus: P("stil.seiten.haus") },
+      aktion: { v: P("stil.aktion.v"), b: P("stil.aktion.b"), g: P("stil.aktion.g"), p: P("stil.aktion.p"), w: P("stil.aktion.w") } },
     karten: [{ id: "k-mittag", name: P("karten.name"), unter: P("karten.unter") }],
     /* Eigene Bausteine der Startseite (hub_bloecke) mit Bild (11.11.): Titel, Text, Knopf, Ziel, Bild-Adresse und Form
        vergiftet — die Adresse beginnt mit dem echten Eimer dieses Projekts, damit nur die Positivliste sie aufhält. */
