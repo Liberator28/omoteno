@@ -91,17 +91,18 @@ async function hub(browser) {
   };
   const rufen = async () => {
     await p.evaluate(() => { const m = document.getElementById("melde"); if (m) m.textContent = ""; });
-    const knopf = await p.$("[data-ruf]");
-    if (knopf) await knopf.click();
+    /* Seit dem Bedienpult (18.11.) sendet EIN Tipp; eine schon angeforderte Art ist gesperrt — also die erste freie Taste. */
     if (await p.$("#sTisch")) await p.fill("#sTisch", "12");
     const vor = netz.rufe.length;
-    await p.click('[data-aktion="service"]');
+    const knopf = await p.$("#inhalt .rufknopf[data-ruf]:not([disabled])");
+    if (!knopf) return { raus: -1, satz: "keine freie Taste" };
+    await knopf.click();
     await p.waitForTimeout(500);
     return { raus: netz.rufe.length - vor, satz: await p.evaluate(() => (document.getElementById("melde") || {}).textContent || "") };
   };
 
   await oeffnen();
-  const da = await p.evaluate(() => !!document.querySelector("[data-ruf]") && !!document.querySelector('[data-aktion="service"]'));
+  const da = await p.evaluate(() => !!document.querySelector("[data-ruf]"));
   pruef(da, "Voraussetzung: Service-Seite mit Rufknöpfen steht");
   if (!da) { await ctx.close(); return; }
 
