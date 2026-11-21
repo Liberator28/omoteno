@@ -40,6 +40,15 @@ SABOTAGEN = [
     ("P15 Übermittelt und angenommen sehen gleich aus", [('.rufknopf[data-zustand="angenommen"] .svc-voll{background:var(--pistazie);opacity:1}', '.rufknopf[data-zustand="angenommen"] .svc-voll{opacity:.9}'),
         ('.rufknopf[data-zustand="angenommen"] .svc-linie{background:var(--pistazie);opacity:1;animation:none}', '.rufknopf[data-zustand="angenommen"] .svc-linie{opacity:.85;animation:none}')], "nicht zu verwechseln"),
     ("P16 Kappe ohne Anschlag (geht nicht hinab)", [('{translate:0 4px;transition:translate .07s ease-out}', '{translate:none;transition:translate .07s ease-out}')], "4 px hinab"),
+    # Feinschliff (21.11.)
+    ("P17 sehr kurzer Tipp bleibt unsichtbar", [('const SVC_DRUCK_MIN = 130;', 'const SVC_DRUCK_MIN = 0;')], "sehr kurzer Tipp"),
+    ("P18 Hof der LED unter dem Finger nur angehalten", [('opacity:.55;transform:scale(1.15);animation:none}', 'opacity:.55;transform:scale(1.15);animation-play-state:paused}')], "größer und heller"),
+    ("P19 LEDs atmen im Gleichtakt", [('.rufknopf:nth-child(%d) .svc-led::after{animation-delay:' % i, '.rufknopf:nth-child(9%d) .svc-led::after{animation-delay:' % i) for i in range(2, 7)], "versetzt"),
+    ("P20 Übermittelt pulsiert wieder endlos", [('opacity:.22;animation:none}', 'opacity:.22;animation:svcPuls 1.6s ease-in-out infinite}')], "stehen nach der Aktivierung still"),
+    ("P21 Fehler blinkt endlos", [('animation:svcWarnen .42s ease-in-out 3}', 'animation:svcWarnen .42s ease-in-out infinite}')], "warnt ein paar Mal"),
+    ("P22 Schmuckpunkte zurück", [("'<div class=\"rufreihe\" role=\"group\"", "'<div class=\"svc-kkopf\"><span class=\"svc-kled\"></span></div><div class=\"rufreihe\" role=\"group\"")], "Schmuckpunkte"),
+    ("P23 Service Center ohne Schirm", [("'<div class=\"svc-zschirm\"><p class=\"svc-leer\">'", "'<div><p class=\"svc-leer\">'"),
+        ("return kopf + '<div class=\"svc-zschirm\">'", "return kopf + '<div>'")], "hellem Schirm"),
 ]
 NUR = [n.strip() for n in os.environ.get("NUR", "").split(",") if n.strip()]
 schlecht = 0

@@ -127,6 +127,33 @@ const melde = p => p.evaluate(() => (document.getElementById("melde") || {}).tex
       pruef(unten.schatten < vor.schatten - .4 && unten.linie > .9, "gedrückt: Schatten flacher, Lichtkante an", { schatten: [vor.schatten, unten.schatten], linie: unten.linie });
       pruef(Math.abs(nach.kappe - vor.kappe) <= .3, "losgelassen: die Kappe federt an ihre Stelle zurück", { vor: vor.kappe, nach: nach.kappe });
       pruef(h.netz.rufe.length === 0, "Voraussetzung: der weggezogene Finger hat nichts gesendet", h.netz.rufe.length);
+      /* Feinschliff 21.11.: ein sehr kurzer Tipp (iPhone: oft < 50 ms) muss trotzdem sichtbar drücken — die Kappe bleibt
+         mindestens 130 ms unten; danach federt sie zurück. Gemessen mit weggezogenem Finger, damit nichts gesendet wird. */
+      await h.p.mouse.move(box.x, box.y); await h.p.mouse.down(); await h.p.mouse.move(box.x, 5); await h.p.mouse.up();
+      await h.p.waitForTimeout(60);
+      const kurz = await lage();
+      await h.p.waitForTimeout(450);
+      const kurzNach = await lage();
+      pruef(Math.abs(kurz.kappe - vor.kappe - 4) <= .8, "sehr kurzer Tipp: 60 ms nach dem Loslassen ist die Kappe noch unten (sichtbarer Druck)", { vor: vor.kappe, kurz: kurz.kappe });
+      pruef(Math.abs(kurzNach.kappe - vor.kappe) <= .3 && h.netz.rufe.length === 0, "… und federt danach zurück, ohne etwas zu senden", { nach: kurzNach.kappe, rufe: h.netz.rufe.length });
+      await h.p.mouse.move(box.x, box.y); await h.p.mouse.down(); await h.p.waitForTimeout(150);
+      const led = await h.p.evaluate(() => { const l = document.querySelector('[data-ruf="runde"] .svc-led');
+        return { scale: getComputedStyle(l).scale, hof: +getComputedStyle(l, "::after").opacity }; });
+      await h.p.mouse.move(box.x, 5); await h.p.mouse.up(); await h.p.waitForTimeout(400);
+      pruef(parseFloat(led.scale) > 1.05 && led.hof >= .5, "gedrückt: die LED wird sofort größer und heller", led);
+      pruef(h.netz.rufe.length === 0, "Voraussetzung: auch dieser Druck hat nichts gesendet", h.netz.rufe.length);
+    }
+    /* — LEDs in Bereitschaft: langsam atmend, versetzt (keine Lichterkette), nur transform/opacity — */
+    {
+      const b = await h.p.evaluate(() => [...document.querySelectorAll('#inhalt .rufknopf[data-zustand="bereit"] .svc-led')].map(l => {
+        const a = l.getAnimations({ subtree: true }).find(x => x.animationName === "svcLedAtmen");
+        return a ? { dauer: a.effect.getTiming().duration, endlos: a.effect.getTiming().iterations === Infinity, zeit: Math.round(a.currentTime % 3400) } : null; }));
+      pruef(b.length >= 4 && b.every(x => x && x.endlos && x.dauer >= 3000), "Bereitschaft: jede LED atmet langsam (≥ 3 s)", b);
+      pruef(new Set(b.filter(Boolean).map(x => Math.round(x.zeit / 100))).size >= 3, "… versetzt, nicht im Gleichtakt", b.map(x => x && x.zeit));
+      const alt = await h.p.evaluate(() => ({ punkte: document.querySelectorAll("#inhalt .svc-kled, #inhalt .svc-kkopf").length,
+        schirm: !!document.querySelector("#svcZentrale .svc-zschirm") }));
+      pruef(alt.punkte === 0, "die drei Schmuckpunkte ohne Bedeutung sind weg", alt.punkte);
+      pruef(alt.schirm, "Service Center im Gehäuse des Pults: Rahmen mit hellem Schirm darin");
     }
 
     /* — ein Tipp = genau ein Ruf — */
@@ -175,6 +202,11 @@ const melde = p => p.evaluate(() => (document.getElementById("melde") || {}).tex
     z = await zustaende(h.p); zl = await zeilen(h.p);
     pruef(z.wasser === "fehler" && /bemerkbar/.test(await melde(h.p)), "500: Taste zeigt Fehler, bleibt bedienbar, ehrlicher Satz", z.wasser);
     pruef(!zl.some(x => x.stand === "ok" && /Wasser/.test(x.text)) && zl.some(x => x.stand === "fehler"), "500: kein „Übermittelt“, eine Fehlerzeile", zl.map(x => x.stand));
+    const warn = await h.p.evaluate(() => { const l = document.querySelector('[data-ruf="wasser"] .svc-led');
+      return { farbe: getComputedStyle(l).backgroundColor, rot: getComputedStyle(document.body).getPropertyValue("--rot"),
+        an: l.getAnimations({ subtree: true }).map(a => [a.animationName, a.effect.getTiming().iterations]) }; });
+    pruef(warn.an.some(([n, i]) => n === "svcWarnen" && i >= 2 && i <= 4) && !warn.an.some(([, i]) => i === Infinity),
+      "Fehler: die LED warnt ein paar Mal und steht dann rot (kein Dauerblinken)", warn.an);
     await h.p.clock.setFixedTime(new Date(UHR + 7000));
     await h.p.evaluate(() => serviceZentraleZeichnen()); await h.p.waitForTimeout(100);
     z = await zustaende(h.p); zl = await zeilen(h.p);
@@ -201,6 +233,13 @@ const melde = p => p.evaluate(() => (document.getElementById("melde") || {}).tex
     pruef(unter.ok.voll !== unter.an.voll && unter.ok.linie !== unter.an.linie && unter.ok.stand !== unter.an.stand,
       "„Übermittelt“ und „Vom Team angenommen“ sind nicht zu verwechseln (Rahmen, Lichtkante, Wort)", unter);
     pruef(unter.wechsel, "der Wechsel des Stands leuchtet an der Zeile kurz auf");
+    await h.p.waitForTimeout(1000);
+    const still = await h.p.evaluate(() => { const endlos = sel => [...document.querySelectorAll(sel)].flatMap(e => e.getAnimations({ subtree: true }))
+      .filter(a => a.effect && a.effect.getTiming().iterations === Infinity).map(a => a.animationName);
+      return { ok: endlos('[data-ruf="runde"] .svc-led, [data-ruf="runde"] .svc-linie, [data-ruf="runde"] .svc-rand'),
+        an: endlos('[data-ruf="kommen"] .svc-led, [data-ruf="kommen"] .svc-linie, [data-ruf="kommen"] .svc-rand'),
+        zeilen: endlos('#svcZentrale .svc-zeile') }; });
+    pruef(!still.ok.length && !still.an.length && !still.zeilen.length, "„Übermittelt“ und „Angenommen“ stehen nach der Aktivierung still (kein Dauerblinken)", still);
     pruef(z.kommen === "angenommen/zu" && await h.p.evaluate(() => document.querySelector('[data-ruf="kommen"]').__probe === 1 && document.querySelector("#svcZentrale").__probe === 1),
       "Taste „angenommen“, dieselben Elemente", z.kommen);
     h.netz.status = { [nr1]: { status: "fertig", wartezeit_min: 5, tagesnummer: null } };
@@ -261,7 +300,7 @@ const melde = p => p.evaluate(() => (document.getElementById("melde") || {}).tex
       return { n: a.length, props: [...props], trans: t };
     });
     pruef(an.n >= 2, "beim Senden laufen Lichtlauf und Impuls", an.n);
-    pruef(an.props.length && an.props.every(p => /^(transform|opacity)$/.test(p)), "Animationen nur transform/opacity", an.props);
+    pruef(an.props.length && an.props.every(p => /^(transform|opacity|translate|scale)$/.test(p)), "Animationen nur transform/translate/scale/opacity", an.props);
     const trans = an.trans.split(",").map(x => x.trim()).filter(x => x && x !== "all" && x !== "none");
     pruef(!/\ball\b/.test(an.trans) && trans.every(x => /^(transform|opacity|translate|scale)$/.test(x)), "Übergänge nur transform/translate/opacity", [...new Set(trans)]);
     await h.ctx.close();
@@ -293,9 +332,13 @@ const melde = p => p.evaluate(() => (document.getElementById("melde") || {}).tex
               const dy = Math.max(0, Math.max(a.top, b.top) - Math.min(a.bottom, b.bottom));
               abstand = Math.min(abstand, Math.max(dx, dy));
             }
-            const lies = c => { const x = /rgba?\(([\d.]+)[, ]+([\d.]+)[, ]+([\d.]+)/.exec(c); return x ? [+x[1], +x[2], +x[3]] : null; };
-            const grundVon = e => { for(let k = e; k; k = k.parentElement){ const c = lies(getComputedStyle(k).backgroundColor), a = /rgba\(.*,\s*([\d.]+)\)$/.exec(getComputedStyle(k).backgroundColor);
-              if(c && (!a || +a[1] > .95)) return c; } return null; };
+            /* Auch color(srgb 0–1 / a): color-mix() kommt so heraus — ohne das stieg die Messung über das dunkle Gehäuse
+               des Service Centers hinweg zum hellen Seitengrund (1,13:1, ein Messfehler, kein Befund). */
+            const lies = c => { let x = /rgba?\(([\d.]+)[, ]+([\d.]+)[, ]+([\d.]+)/.exec(c); if(x) return [+x[1], +x[2], +x[3]];
+              x = /color\(srgb ([\d.e-]+) ([\d.e-]+) ([\d.e-]+)/.exec(c); return x ? [x[1] * 255, x[2] * 255, x[3] * 255] : null; };
+            const alpha = c => { const a = /rgba\(.*,\s*([\d.]+)\)$/.exec(c) || /color\(srgb [^/]*\/\s*([\d.]+)\)/.exec(c); return a ? +a[1] : 1; };
+            const grundVon = e => { for(let k = e; k; k = k.parentElement){ const bg = getComputedStyle(k).backgroundColor, c = lies(bg);
+              if(c && alpha(bg) > .95) return c; } return null; };
             const paare = [];
             [["#inhalt .rufknopf .ruftext", ".svc-kappe"], ["#inhalt .rufknopf .svc-standtext", ".svc-kappe"],
              ["#svcZentrale .svc-zname", "#svcZentrale"], ["#svcZentrale .svc-zstand", "#svcZentrale"], ["#svcZentrale .svc-zzeit", "#svcZentrale"],
