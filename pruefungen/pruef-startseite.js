@@ -189,7 +189,11 @@ async function tippen(s, sel) {
     }
 
     /* Korb füllen → Weg mit Zahl */
-    await s.evaluate(() => { const g = SPEISEKARTE[0].eintraege[0]; merk[g.n] = { n: g.n, p: g.p, m: 3 }; merkSpeichern(); location.hash = "#/"; zeichne(); });
+    /* Ein Haus kann absichtlich OHNE eingebaute Karte kommen (Essbar, 21.11.: die Karte pflegt das Haus im Board) — dann
+       legt die Probe ein eigenes Gericht an, statt am leeren SPEISEKARTE[0] abzustürzen. */
+    await s.evaluate(() => { let g = SPEISEKARTE[0] && SPEISEKARTE[0].eintraege[0];
+      if(!g){ SPEISEKARTE.push({ gruppe:"Probe", eintraege:[{ n:"Probegericht", b:"", p:"9,50" }] }); g = SPEISEKARTE[SPEISEKARTE.length - 1].eintraege[0]; }
+      merk[g.n] = { n: g.n, p: g.p, m: 3 }; merkSpeichern(); location.hash = "#/"; zeichne(); });
     await s.waitForTimeout(400);
     w = await wege(s);
     const aw = w.find(x => x.href === "#/auswahl");
@@ -231,7 +235,7 @@ async function tippen(s, sel) {
     for (const [uhr, phase] of [["2026-10-10T14:00:00", "Tag"], ["2026-10-10T21:30:00", "Abend"]]) {
       for (const breite of [360, 430, 1280]) {
         ({ ctx, s, fehler } = await oeffnen(browser, haus, { uhr, breite }));
-        await s.evaluate(() => { const g = SPEISEKARTE[0].eintraege[0]; merk[g.n] = { n: g.n, p: g.p, m: 2 }; merkSpeichern(); zeichne(); });
+        await s.evaluate(() => { const g = (SPEISEKARTE[0] && SPEISEKARTE[0].eintraege[0]) || (SPEISEKARTE.push({ gruppe:"Probe", eintraege:[{ n:"Probegericht", b:"", p:"9,50" }] }), SPEISEKARTE[SPEISEKARTE.length - 1].eintraege[0]); merk[g.n] = { n: g.n, p: g.p, m: 2 }; merkSpeichern(); zeichne(); });
         const k = await s.evaluate(() => {
           const lies = t => (t.match(/[\d.]+/g) || []).slice(0, 3).map(Number).map((v, i, a) => /color\(/.test(t) ? v * 255 : v);
           const grundVon = el => { for (let e = el; e; e = e.parentElement) { const c = getComputedStyle(e).backgroundColor; const m = c.match(/[\d.]+/g); if (m && (m.length < 4 || +m[3] > .9)) return c; } return getComputedStyle(document.documentElement).backgroundColor; };
@@ -258,7 +262,7 @@ async function tippen(s, sel) {
   /* Arabisch und reduzierte Bewegung */
   {
     const { ctx, s, fehler } = await oeffnen(browser, HAEUSER[0], { sprache: "ar" });
-    await s.evaluate(() => { const g = SPEISEKARTE[0].eintraege[0]; merk[g.n] = { n: g.n, p: g.p, m: 1 }; merkSpeichern(); zeichne(); });
+    await s.evaluate(() => { const g = (SPEISEKARTE[0] && SPEISEKARTE[0].eintraege[0]) || (SPEISEKARTE.push({ gruppe:"Probe", eintraege:[{ n:"Probegericht", b:"", p:"9,50" }] }), SPEISEKARTE[SPEISEKARTE.length - 1].eintraege[0]); merk[g.n] = { n: g.n, p: g.p, m: 1 }; merkSpeichern(); zeichne(); });
     const w = await wege(s);
     const aria = await s.evaluate(() => document.querySelector(".schnellzeile").getAttribute("aria-label"));
     pruef(w.some(x => x.text === "اختياركم") && aria === "وصول سريع", "Arabisch: Wege und Bezeichnung übersetzt", w.map(x => x.text).join(" | ") + " / " + aria);
