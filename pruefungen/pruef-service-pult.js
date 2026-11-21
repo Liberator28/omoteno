@@ -145,11 +145,15 @@ const melde = p => p.evaluate(() => (document.getElementById("melde") || {}).tex
     }
     /* — LEDs in Bereitschaft: langsam atmend, versetzt (keine Lichterkette), nur transform/opacity — */
     {
-      const b = await h.p.evaluate(() => [...document.querySelectorAll('#inhalt .rufknopf[data-zustand="bereit"] .svc-led')].map(l => {
+      /* Auf einer FRISCHEN Seite: jeder Druck startet das Atmen seiner Taste neu — nach den Proben oben wären die Tasten
+         schon dadurch versetzt, und die Probe könnte den Gleichtakt nicht sehen (Gegenbeweis P19 blieb so grün). */
+      const fr = await oeffne(browser, haus, { tisch: "4" });
+      const b = await fr.p.evaluate(() => [...document.querySelectorAll('#inhalt .rufknopf[data-zustand="bereit"] .svc-led')].map(l => {
         const a = l.getAnimations({ subtree: true }).find(x => x.animationName === "svcLedAtmen");
         return a ? { dauer: a.effect.getTiming().duration, endlos: a.effect.getTiming().iterations === Infinity, zeit: Math.round(a.currentTime % 3400) } : null; }));
       pruef(b.length >= 4 && b.every(x => x && x.endlos && x.dauer >= 3000), "Bereitschaft: jede LED atmet langsam (≥ 3 s)", b);
-      pruef(new Set(b.filter(Boolean).map(x => Math.round(x.zeit / 100))).size >= 3, "… versetzt, nicht im Gleichtakt", b.map(x => x && x.zeit));
+      pruef(new Set(b.filter(Boolean).map(x => Math.round(x.zeit / 100))).size >= 4, "… versetzt, nicht im Gleichtakt", b.map(x => x && x.zeit));
+      await fr.ctx.close();
       const alt = await h.p.evaluate(() => ({ punkte: document.querySelectorAll("#inhalt .svc-kled, #inhalt .svc-kkopf").length,
         schirm: !!document.querySelector("#svcZentrale .svc-zschirm") }));
       pruef(alt.punkte === 0, "die drei Schmuckpunkte ohne Bedeutung sind weg", alt.punkte);
