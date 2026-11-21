@@ -28,6 +28,15 @@ SABOTAGEN = [
     ("P8 nie wieder rufen", [('return Date.now() - (offen.v.zeit || 0) < SVC_ERNEUT ? "ok" : "erneut";', 'return "ok";')], "Nochmal rufen"),
     ("P9 ohne Tischnummer gesendet", [('  if(!nr){\n    melden(t("Bitte tragen Sie noch Ihre Tischnummer ein."), true);', '  if(false){\n    melden(t("Bitte tragen Sie noch Ihre Tischnummer ein."), true);')], "ohne Tischnummer"),
     ("P10 Zusage des Teams verschluckt", [('(m && m > 0) ?', 'false ?')], "ca. 5 Min"),
+    # zweite Runde (18.11.)
+    ("P11 keine Zündung beim Tipp", [('  svcEinmal(knopf || document.querySelector', '  0 && svcEinmal(knopf || document.querySelector')], "Zündung"),
+    ("P12 keine Energie beim Ankommen", [('svcEinmal(k, "svc-energie", 950);', '')], "einmal Energie"),
+    ("P13 Erledigtes mitten unter Offenem", [("const offen = liste.filter(x => x.v.status !== \"fertig\"), fertig = liste.filter(x => x.v.status === \"fertig\");",
+        "const offen = liste, fertig = [];")], "Erledigtes darunter"),
+    ("P14 Erfolgssatz doppelt", [("      rufMerken();\n      if(erg.zeile && erg.zeile.id){", "      rufMerken(); melden(t(\"Ihr Ruf ist angekommen\"));\n      if(erg.zeile && erg.zeile.id){")], "keine Dopplung"),
+    ("P15 Übermittelt und angenommen sehen gleich aus", [('.rufknopf[data-zustand="angenommen"] .svc-voll{background:var(--pistazie);opacity:1}', '.rufknopf[data-zustand="angenommen"] .svc-voll{opacity:.9}'),
+        ('.rufknopf[data-zustand="angenommen"] .svc-linie{background:var(--pistazie);opacity:1;animation:none}', '.rufknopf[data-zustand="angenommen"] .svc-linie{opacity:.85;animation:none}')], "nicht zu verwechseln"),
+    ("P16 Kappe ohne Anschlag (geht nicht hinab)", [('{translate:0 4px;transition:translate .07s ease-out}', '{translate:none;transition:translate .07s ease-out}')], "4 px hinab"),
 ]
 NUR = [n.strip() for n in os.environ.get("NUR", "").split(",") if n.strip()]
 schlecht = 0

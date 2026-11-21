@@ -96,9 +96,12 @@ async function hub(browser) {
     const vor = netz.rufe.length;
     const knopf = await p.$("#inhalt .rufknopf[data-ruf]:not([disabled])");
     if (!knopf) return { raus: -1, satz: "keine freie Taste" };
+    const id = await knopf.getAttribute("data-ruf");
     await knopf.click();
     await p.waitForTimeout(500);
-    return { raus: netz.rufe.length - vor, satz: await p.evaluate(() => (document.getElementById("melde") || {}).textContent || "") };
+    return { raus: netz.rufe.length - vor, satz: await p.evaluate(() => (document.getElementById("melde") || {}).textContent || ""),
+      /* Seit der zweiten Runde (18.11.) kein Erfolgssatz mehr — angekommen heißt: die Taste steht auf „Übermittelt“. */
+      zustand: await p.evaluate(i => { const k = document.querySelector('#inhalt .rufknopf[data-ruf="' + i + '"]'); return k ? k.dataset.zustand : ""; }, id) };
   };
 
   await oeffnen();
@@ -108,7 +111,7 @@ async function hub(browser) {
 
   const erste = [];
   for (let i = 0; i < 4; i++) erste.push(await rufen());
-  pruef(erste.every(r => r.raus === 1 && /Angekommen/.test(r.satz)), "Ruf 1–4 gehen hinaus und kommen an",
+  pruef(erste.every(r => r.raus === 1 && r.zustand === "ok" && !r.satz), "Ruf 1–4 gehen hinaus und kommen an (Taste „Übermittelt“)",
     erste.map(r => r.raus).join(","));
   const nutz = netz.rufe[0] || {};
   pruef(nutz.p_quelle === "service" && /^[A-Za-z0-9_-]{8,64}$/.test(nutz.p_geraet || ""),

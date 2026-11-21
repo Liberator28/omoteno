@@ -16,9 +16,14 @@ SABOTAGEN = [
     ("Z2 (Glas-Prüfung)", 'document.querySelectorAll(GLAS_LICHT).forEach(e => { if(e.style.getPropertyValue("--glas-x") !== x) e.style.setProperty("--glas-x", x); });',
      'document.documentElement.style.setProperty("--glas-x", x);', "pruef-fluessigglas.js", "nichts an <html> geschrieben"),
     # 16.11.: zweite Meldung — Spiel an der Klebekante, Messen aus dem Speicher, kein Glas auf dem Telefon
-    ("Z3 „klebt“ ohne Spiel", "lr.top <= oben + (war ? 8 : 1)", "lr.top <= oben + 1", "pruef-speisekarte-leiste.js", "schaltet „klebt“ kein einziges Mal um"),
+    # 18.11.: dritte Meldung — kein Streifen, nichts schaltet an der Kante, das Ziel eines Sprungs hält bis die Seite steht
+    ("Z3 Leiste schaltet beim Kleben wieder um", "const klebt = false;", 'const klebt = lr.top <= 70; l.classList.toggle("chips-neben", klebt);',
+     "pruef-speisekarte-leiste.js", "ändert sich an Leiste, body"),
     ("Z4 Kategorien werden je Bild vermessen", "if(katMass && katMass.l === l && l.isConnected) return katMass;", "", "pruef-speisekarte-leiste.js", "keine Kategorie vermessen"),
-    ("Z5 Glas bleibt auf dem Telefon an der klebenden Leiste", "html.glas-ruhig .chips{background:color-mix(in srgb, var(--grund) 97%, transparent);-webkit-backdrop-filter:none;backdrop-filter:none;transform:translateZ(0)}", "", "pruef-speisekarte-leiste.js", "nichts Klebendes trägt ein backdrop-filter"),
+    ("Z5 Streifen hinter der Leiste zurück", "background:none;transform:translateZ(0)", "background:color-mix(in srgb, var(--grund) 80%, transparent);transform:translateZ(0)",
+     "pruef-speisekarte-leiste.js", "ohne Streifen"),
+    ("Z6 Sprungziel nur 900 ms gehalten", "katZielBis = Date.now() + (ruhigeBewegung() ? 0 : 2500);", "katZielBis = Date.now() + (ruhigeBewegung() ? 0 : 900);",
+     "pruef-speisekarte-leiste.js", "ganz im Bild der Leiste"),
 ]
 schlecht = 0
 for name, alt, neu, pruefung, erwartet in SABOTAGEN:

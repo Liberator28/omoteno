@@ -18,7 +18,7 @@
 const fs = require("fs");
 const path = require("path");
 const { chromium } = require("playwright");
-const { kontrast } = require("./werkzeug/messen.js");
+const { kontrast, schlechtester } = require("./werkzeug/messen.js");
 
 const OBEN = path.resolve(__dirname, "..");
 const DIST = process.env.HUB_DIST || path.join(OBEN, "dist");
@@ -107,11 +107,46 @@ const melde = p => p.evaluate(() => (document.getElementById("melde") || {}).tex
     pruef(h.netz.rufe.length === 0 && await h.p.evaluate(() => document.activeElement && document.activeElement.id === "sTisch"),
       "ohne Tischnummer: kein Ruf, das Feld hat den Fokus", { rufe: h.netz.rufe.length, satz: await melde(h.p) });
 
+    /* — Mechanik (zweite Runde): Gehäuse, Wand, Kappe; Finger drückt die Kappe 4 px bis auf die Wand, Schatten flacher,
+         Lichtkante an; danach zurück an dieselbe Stelle — gemessen mit den Übergängen, nicht ohne sie — */
+    const bau = await h.p.evaluate(() => [...document.querySelectorAll("#inhalt .rufknopf")].every(k =>
+      k.querySelector(".svc-wand") && k.querySelector(".svc-kappe") && k.querySelector(".svc-linie") && k.querySelector(".svc-led") &&
+      k.querySelector(".svc-rand") && k.querySelector(".svc-funke")) && !!document.querySelector("#inhalt .svc-konsole .rufreihe"));
+    pruef(bau, "jede Taste: Gehäuse in der Konsole, Wand, Kappe, Lichtkante, LED, Rahmenlicht, Energie-Ring");
+    {
+      const box = await h.p.evaluate(() => { const k = document.querySelector('[data-ruf="runde"]'); const r = k.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+      const lage = () => h.p.evaluate(() => { const k = document.querySelector('[data-ruf="runde"]');
+        return { kappe: k.querySelector(".svc-kappe").getBoundingClientRect().top, wand: k.querySelector(".svc-wand").getBoundingClientRect().top,
+          schatten: +getComputedStyle(k.querySelector(".svc-kappe"), "::after").opacity, linie: +getComputedStyle(k.querySelector(".svc-linie")).opacity }; });
+      const vor = await lage();
+      await h.p.mouse.move(box.x, box.y); await h.p.mouse.down(); await h.p.waitForTimeout(180);
+      const unten = await lage();
+      await h.p.mouse.move(box.x, 5); await h.p.mouse.up(); await h.p.waitForTimeout(400);
+      const nach = await lage();
+      pruef(Math.abs(unten.kappe - vor.kappe - 4) <= .6 && Math.abs(unten.wand - vor.wand) <= .1, "gedrückt: die Kappe geht 4 px hinab, die Wand bleibt (Anschlag)", { vor: vor.kappe, unten: unten.kappe });
+      pruef(unten.schatten < vor.schatten - .4 && unten.linie > .9, "gedrückt: Schatten flacher, Lichtkante an", { schatten: [vor.schatten, unten.schatten], linie: unten.linie });
+      pruef(Math.abs(nach.kappe - vor.kappe) <= .3, "losgelassen: die Kappe federt an ihre Stelle zurück", { vor: vor.kappe, nach: nach.kappe });
+      pruef(h.netz.rufe.length === 0, "Voraussetzung: der weggezogene Finger hat nichts gesendet", h.netz.rufe.length);
+    }
+
     /* — ein Tipp = genau ein Ruf — */
     await h.p.fill("#sTisch", "12");
     const el1 = await h.p.$('[data-ruf="kommen"]');
     await h.p.evaluate(() => { document.querySelector('[data-ruf="kommen"]').__probe = 1; });
-    await h.p.click('[data-ruf="kommen"]'); await h.p.waitForTimeout(500);
+    h.netz.verzoegerung = 300;
+    await h.p.click('[data-ruf="kommen"]'); await h.p.waitForTimeout(60);
+    const zuend = await h.p.evaluate(() => { const k = document.querySelector('[data-ruf="kommen"]');
+      return { z: k.classList.contains("svc-zuendung"), an: k.getAnimations({ subtree: true }).map(a => a.animationName) }; });
+    pruef(zuend.z && zuend.an.includes("svcRahmen") && zuend.an.includes("svcImpuls"), "Zündung: ein Lichtimpuls läuft einmal um den Rahmen und über die Kappe", zuend.an);
+    await h.p.waitForTimeout(330);
+    const energie = await h.p.evaluate(() => { const k = document.querySelector('[data-ruf="kommen"]');
+      return { e: k.classList.contains("svc-energie"), an: k.getAnimations({ subtree: true }).map(a => a.animationName) }; });
+    pruef(energie.e && energie.an.includes("svcFunke"), "angekommen: einmal Energie (Ring aus der LED)", energie.an);
+    await h.p.waitForTimeout(1100);
+    pruef(await h.p.evaluate(() => { const k = document.querySelector('[data-ruf="kommen"]'); return !k.classList.contains("svc-zuendung") && !k.classList.contains("svc-energie"); }),
+      "Zündung und Energie sind danach wieder weg (einmalig)");
+    h.netz.verzoegerung = 0;
+    pruef((await melde(h.p)) === "", "kein zusätzlicher Erfolgssatz — Taste und Service Center sagen es (keine Dopplung)", await melde(h.p));
     const r1 = h.netz.rufe[0] || {};
     const sollText = await h.p.evaluate(() => SERVICE.rufe.find(r => r.id === "kommen").text);
     pruef(h.netz.rufe.length === 1 && r1.p_quelle === "service" && r1.p_notiz === sollText && String(r1.p_tisch) === "12",
@@ -159,12 +194,22 @@ const melde = p => p.evaluate(() => (document.getElementById("melde") || {}).tex
     zl = await zeilen(h.p); z = await zustaende(h.p);
     const k = zl.find(x => /Tisch|einmal/.test(x.text) && x.stand === "angenommen");
     pruef(!!k && /angenommen/i.test(k.text) && /5 Min/.test(k.text), "arbeit + 5 Min: „Vom Team angenommen · ca. 5 Min“", zl.map(x => x.text));
+    const unter = await h.p.evaluate(() => { const f = id => { const k = document.querySelector('[data-ruf="' + id + '"]');
+      return { led: getComputedStyle(k.querySelector(".svc-led")).backgroundColor, linie: getComputedStyle(k.querySelector(".svc-linie")).backgroundColor,
+        voll: getComputedStyle(k.querySelector(".svc-voll")).backgroundColor, stand: k.querySelector(".svc-standtext").textContent }; };
+      return { ok: f("runde"), an: f("kommen"), wechsel: !!document.querySelector('#svcZentrale .svc-zeile[data-stand="angenommen"].wechsel') }; });
+    pruef(unter.ok.voll !== unter.an.voll && unter.ok.linie !== unter.an.linie && unter.ok.stand !== unter.an.stand,
+      "„Übermittelt“ und „Vom Team angenommen“ sind nicht zu verwechseln (Rahmen, Lichtkante, Wort)", unter);
+    pruef(unter.wechsel, "der Wechsel des Stands leuchtet an der Zeile kurz auf");
     pruef(z.kommen === "angenommen/zu" && await h.p.evaluate(() => document.querySelector('[data-ruf="kommen"]').__probe === 1 && document.querySelector("#svcZentrale").__probe === 1),
       "Taste „angenommen“, dieselben Elemente", z.kommen);
     h.netz.status = { [nr1]: { status: "fertig", wartezeit_min: 5, tagesnummer: null } };
     await h.p.evaluate(() => vorgaengeAbfragen()); await h.p.waitForTimeout(500);
     zl = await zeilen(h.p); z = await zustaende(h.p);
     pruef(zl.some(x => x.stand === "erledigt" && /Erledigt/.test(x.text)) && z.kommen === "bereit", "fertig: „Erledigt“, die Taste ist wieder bereit", { z: z.kommen, zl: zl.map(x => x.stand) });
+    const ord = await h.p.evaluate(() => ({ offenOben: [...document.querySelectorAll("#svcZentrale .svc-zliste:first-of-type .svc-zeile")].every(z => z.dataset.stand !== "erledigt"),
+      fertigUnten: [...document.querySelectorAll("#svcZentrale .svc-zfertig .svc-zeile")].map(z => z.dataset.stand) }));
+    pruef(ord.offenOben && ord.fertigUnten.length === 1 && ord.fertigUnten[0] === "erledigt", "Offenes oben, Erledigtes darunter in einer eigenen Liste", ord);
     const alles = await h.p.evaluate(() => document.getElementById("inhalt").textContent + " " + document.getElementById("vstreifen").textContent);
     pruef(!/unterwegs|bei Ihnen|on the way/i.test(alles), "kein erfundener Stand („unterwegs“, „bei Ihnen“)");
     pruef(await h.p.evaluate(() => !("Wir sind unterwegs" in TEXTE) && !("Jemand ist bei Ihnen" in TEXTE) && V_STUFEN_SERVICE.arbeit.text === "Vom Team angenommen"),
@@ -249,12 +294,13 @@ const melde = p => p.evaluate(() => (document.getElementById("melde") || {}).tex
               abstand = Math.min(abstand, Math.max(dx, dy));
             }
             const lies = c => { const x = /rgba?\(([\d.]+)[, ]+([\d.]+)[, ]+([\d.]+)/.exec(c); return x ? [+x[1], +x[2], +x[3]] : null; };
+            const grundVon = e => { for(let k = e; k; k = k.parentElement){ const c = lies(getComputedStyle(k).backgroundColor), a = /rgba\(.*,\s*([\d.]+)\)$/.exec(getComputedStyle(k).backgroundColor);
+              if(c && (!a || +a[1] > .95)) return c; } return null; };
             const paare = [];
             [["#inhalt .rufknopf .ruftext", ".svc-kappe"], ["#inhalt .rufknopf .svc-standtext", ".svc-kappe"],
              ["#svcZentrale .svc-zname", "#svcZentrale"], ["#svcZentrale .svc-zstand", "#svcZentrale"], ["#svcZentrale .svc-zzeit", "#svcZentrale"],
              ["#svcZentrale .svc-zkopf", "#svcZentrale"]].forEach(([t, g]) => {
-              document.querySelectorAll(t).forEach(e => { const grund = e.closest(g);
-                paare.push({ t, f: lies(getComputedStyle(e).color), g: lies(getComputedStyle(grund).backgroundColor) }); });
+              document.querySelectorAll(t).forEach(e => paare.push({ t, f: lies(getComputedStyle(e).color), g: grundVon(e) }));
             });
             return { h: Math.min(...ks.map(k => k.height)), w: Math.min(...ks.map(k => k.width)), raus, abstand, paare, grund: getComputedStyle(document.documentElement).backgroundColor };
           });
@@ -264,6 +310,11 @@ const melde = p => p.evaluate(() => (document.getElementById("melde") || {}).tex
           pruef(m.h >= 64 && m.w >= 44 && m.raus <= 0 && m.abstand >= 10, tag + ": Tasten ≥ 64 px, Abstand ≥ 10, kein Überlauf", { h: m.h, w: m.w, raus: m.raus, abstand: m.abstand });
           const schlecht = m.paare.filter(x => !x.f || !x.g || kontrast(x.f, x.g) < 4.5).map(x => x.t + " " + (x.f && x.g ? kontrast(x.f, x.g).toFixed(2) : "?"));
           pruef(m.paare.length >= 10 && !schlecht.length, tag + ": jede Schrift ≥ 4,5:1 auf ihrer Fläche", schlecht.slice(0, 3));
+          if(!layout && breite === 390){
+            /* Auf der Kappe liegt ein leiser Verlauf: dort zählt der schlechteste gemalte Bildpunkt hinter dem Namen. */
+            const w = await schlechtester(h.p, '#inhalt .rufknopf[data-ruf="runde"] .ruftext', true);
+            pruef(w && w >= 4.5, tag + ": Name auf der Kappe ≥ 4,5:1 am schlechtesten Bildpunkt", w && w.toFixed(2));
+          }
           await h.ctx.close();
         }
       }

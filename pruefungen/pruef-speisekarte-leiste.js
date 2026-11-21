@@ -129,41 +129,26 @@ async function haus(browser, slug, breite, opt = {}) {
     pruef(st.an.length === 1 && st.an[0] === g && st.imBild, "von Hand nach „" + g + "“ gerollt: Markierung folgt und rollt mit", JSON.stringify(st.an) + " im Bild " + st.imBild);
   }
 
-  /* 4 · Klebt. Zwei Fassungen (19.10.): Reicht der Platz neben der
-     Zentrale, steht „Zurück“ IN der Leiste; ist er zu eng (html.kw-eng),
-     klebt die Leiste eine Zeile tiefer über die ganze Breite und die
-     schwebende Pille steht oben neben der Zentrale. */
-  const eng = await s.evaluate(() => document.documentElement.classList.contains("kw-eng"));
-  if (eng) {
+  /* 4 · Klebt (18.11., Entscheidung des Inhabers „kein Streifen“): Die Leiste klebt immer UNTER der Zeile mit der schwebenden
+     Pille „Zurück“ und der Zentrale, über die ganze Breite, OHNE Fläche dahinter. „Zurück“ springt nie in die Leiste. */
+  {
     const z = await s.evaluate(() => {
       const zp = document.getElementById("zurueck"), r = zp.getBoundingClientRect();
       const kw = document.querySelector("header .kopfwahl").getBoundingClientRect();
-      const l = document.querySelector("#inhalt .chips"), lr = l.getBoundingClientRect();
+      const l = document.querySelector("#inhalt .chips"), lr = l.getBoundingClientRect(), cs = getComputedStyle(l);
       const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-      const sh = getComputedStyle(l).boxShadow, zahlen = (sh.match(/-?[\d.]+px/g) || []).map(parseFloat);
       return { pille: +getComputedStyle(zp).opacity, h: r.height, trifft: !!e && e.closest("#zurueck") === zp,
-        zc: getComputedStyle(l.querySelector(".chip-zurueck")).display,
+        zc: getComputedStyle(l.querySelector(".chip-zurueck")).display, klebt: Math.abs(lr.top - (parseFloat(cs.top) || 0)) <= 1,
         unterKw: lr.top >= kw.bottom - 1, unterPille: lr.top >= r.bottom - 1, breit: lr.width >= innerWidth - 1,
-        /* Schatten deckt die Zeile darüber: nach oben reicht er um -y + spread */
-        deckt: zahlen.length >= 4 && (-zahlen[1] + zahlen[3]) >= lr.top - 1,
+        grund: cs.backgroundColor, bild: cs.backgroundImage, glas: cs.backdropFilter || cs.webkitBackdropFilter || "none", schatten: cs.boxShadow,
         ueber: document.documentElement.scrollWidth - document.documentElement.clientWidth };
     });
-    pruef(z.pille === 1 && z.h >= 44 && z.trifft && z.zc === "none", "zu eng für eine Zeile: die schwebende Pille „Zurück“ steht oben, ≥ 44 px, getroffen — keine zweite in der Leiste", JSON.stringify(z));
+    pruef(z.klebt, "Voraussetzung: die Leiste klebt", JSON.stringify(z));
+    pruef(z.pille === 1 && z.h >= 44 && z.trifft && z.zc === "none", "die schwebende Pille „Zurück“ bleibt stehen, ≥ 44 px, getroffen — keine zweite in der Leiste", JSON.stringify(z));
     pruef(z.unterKw && z.unterPille && z.breit, "… die Leiste klebt UNTER Zentrale und Pille, über die ganze Breite", JSON.stringify({ unterKw: z.unterKw, unterPille: z.unterPille, breit: z.breit }));
-    pruef(z.deckt, "… und deckt die Zeile darüber (nichts von der Karte scheint zwischen Pille und Zentrale durch)", z.deckt);
+    pruef(/rgba\(0, 0, 0, 0\)|transparent/.test(z.grund) && z.bild === "none" && z.glas === "none" && z.schatten === "none",
+      "… ohne Streifen: keine Fläche, kein Glas, kein Schatten hinter den Chips", JSON.stringify({ grund: z.grund, bild: z.bild, glas: z.glas, schatten: z.schatten }));
     pruef(z.ueber <= 0, "kein seitliches Überlaufen", z.ueber);
-  } else {
-  const kleb = await s.evaluate(() => {
-    const zc = document.querySelector("#inhalt .chip-zurueck"), zp = document.getElementById("zurueck");
-    const r = zc.getBoundingClientRect();
-    const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-    return { sichtbar: getComputedStyle(zc).display !== "none" && r.width >= 44 && r.height >= 44, trifft: !!e && !!e.closest(".chip-zurueck"),
-      pille: getComputedStyle(zp).opacity, pilleTipp: getComputedStyle(zp).pointerEvents,
-      ueber: document.documentElement.scrollWidth - document.documentElement.clientWidth };
-  });
-  pruef(kleb.sichtbar && kleb.trifft, "Leiste klebt: „Zurück“ steht IN der Leiste (≥ 44 px) und der Finger trifft ihn", JSON.stringify(kleb));
-  pruef(+kleb.pille === 0 && kleb.pilleTipp === "none", "… die schwebende Pille ist weg und nicht antippbar", kleb.pille + " / " + kleb.pilleTipp);
-  pruef(kleb.ueber <= 0, "kein seitliches Überlaufen", kleb.ueber);
   }
   const verdeckt = await s.evaluate(() => {
     const l = document.querySelector("#inhalt .chips"), lr = l.getBoundingClientRect(), aus = [];
@@ -298,10 +283,10 @@ async function haus(browser, slug, breite, opt = {}) {
     pruef(!fehler.length, wo + ": keine Ausnahme", fehler.join(" | ") || "still");
     await ctx.close();
   }
-  console.log("\n══ Kein Flattern an der Klebekante, kein Glas auf dem Telefon, kein Messen je Bild ══");
-  /* 16.11. (zweite Meldung: „vibriert bzw. wackelt immer noch“). Drei Schichten: (1) „klebt“ mit Spiel — ein Pixel Flattern an der
-     Kante schaltet nichts um; (2) auf dem Telefon (html.glas-ruhig, hier über ?glas=aus) trägt nichts Klebendes ein backdrop-filter;
-     (3) beim Rollen misst katSpion nur die Leiste, nicht jede Kategorie. */
+  console.log("\n══ Nichts schaltet an der Klebekante, kein Glas, kein Messen je Bild ══");
+  /* 16.11./18.11. (Meldungen „vibriert“, „ruckelt und bleibt hängen, der Hintergrund passt sich an“). Seit 18.11. gibt es an der
+     Leiste beim Rollen NICHTS mehr umzuschalten: keine Klasse an Leiste und body, keine Breite, kein Grund — und beim Rollen misst
+     katSpion nur die Leiste, nicht jede Kategorie. */
   for (const slug of ["chocolamour", "blend"]) for (const lf of [false, true]) {
     const { ctx, s, fehler } = await oeffnen(browser, slug, 390, { liefer: lf });
     const wo = slug + (lf ? " · mit Liefer-Schalter" : "");
@@ -309,20 +294,17 @@ async function haus(browser, slug, breite, opt = {}) {
       const l = document.querySelector("#inhalt .chips"); const oben = parseFloat(getComputedStyle(l).top) || 0;
       scrollTo(0, 0); await bild();
       const kante = Math.round(l.getBoundingClientRect().top + scrollY - oben);   /* scrollY, ab dem die Leiste klebt */
-      let wechsel = 0, breiten = new Set(), letzt = null;
-      const lies = () => { const an = l.classList.contains("chips-neben"); if(letzt !== null && an !== letzt) wechsel++; letzt = an; breiten.add(Math.round(l.getBoundingClientRect().width)); };
-      scrollTo(0, kante + 40); await bild(); lies();
-      const klebtOben = l.classList.contains("chips-neben");
+      const zustand = () => l.className + "|" + document.body.className + "|" + Math.round(l.getBoundingClientRect().width) + "|" +
+        getComputedStyle(l).backgroundColor + "|" + getComputedStyle(document.getElementById("zurueck")).opacity;
+      const z = new Set();
+      scrollTo(0, kante + 40); await bild();
+      const klebtOben = Math.abs(l.getBoundingClientRect().top - oben) <= 1; z.add(zustand());
       /* 40 Bilder: die Lage pendelt um die Kante, 1 bis 3 px darunter und darüber */
-      for(let i = 0; i < 40; i++){ scrollTo(0, kante + [1, -2, 2, -3, 0, -1][i % 6]); await bild(); lies(); }
-      const amRand = l.classList.contains("chips-neben");
-      scrollTo(0, kante - 30); await bild(); await bild();
-      const weg = l.classList.contains("chips-neben");
-      return { kante, klebtOben, wechsel, breiten: [...breiten], amRand, weg }; });
-    pruef(k.kante > 20 && k.klebtOben, wo + ": Voraussetzung — hinter der Kante klebt die Leiste", JSON.stringify(k));
-    pruef(k.wechsel === 0 && k.amRand, wo + ": pendelt die Lage 1–3 px um die Klebekante, schaltet „klebt“ kein einziges Mal um", "Wechsel " + k.wechsel);
-    pruef(k.breiten.length === 1, wo + ": die Leiste behält dabei in jedem Bild ihre Breite", k.breiten.join("/"));
-    pruef(!k.weg, wo + ": 30 px vor der Kante klebt sie nicht mehr (das Spiel hält nichts fest)", String(k.weg));
+      for(let i = 0; i < 40; i++){ scrollTo(0, kante + [1, -2, 2, -3, 0, -1][i % 6]); await bild(); z.add(zustand()); }
+      scrollTo(0, kante - 30); await bild(); await bild(); z.add(zustand());
+      return { kante, klebtOben, zustaende: [...z] }; });
+    pruef(k.kante > 20 && k.klebtOben, wo + ": Voraussetzung — hinter der Kante klebt die Leiste", JSON.stringify({ kante: k.kante, klebt: k.klebtOben }));
+    pruef(k.zustaende.length === 1, wo + ": vor, an und hinter der Klebekante ändert sich an Leiste, body, Breite, Grund und Pille nichts", k.zustaende.join(" ‖ ").slice(0, 200));
     /* (3) Messen je Bild */
     const z = await s.evaluate(async () => { const bild = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
       const l = document.querySelector("#inhalt .chips");
@@ -351,9 +333,10 @@ async function haus(browser, slug, breite, opt = {}) {
     const g = await s.evaluate(() => { const f = e => { const c = getComputedStyle(e); return (c.backdropFilter || c.webkitBackdropFilter || "none"); };
       const kleb = [...document.querySelectorAll("#inhalt *, #zurueck")].filter(e => getComputedStyle(e).position === "sticky" && e.getClientRects().length);
       return { ruhig: document.documentElement.classList.contains("glas-ruhig"), n: kleb.length, mitGlas: kleb.filter(e => f(e) !== "none").map(e => String(e.className).split(" ")[0]),
-        chips: f(document.querySelector("#inhalt .chips")) }; });
+        chips: f(document.querySelector("#inhalt .chips")), pille: f(document.getElementById("zurueck")) }; });
+    pruef(g.chips === "none", slug + " · " + (frage || "ohne Angabe") + ": die Leiste trägt nie Glas", g.chips);
     if (frage === "?glas=aus") pruef(g.ruhig && g.n >= 2 && g.mitGlas.length === 0, slug + " · Telefon-Fassung (?glas=aus): nichts Klebendes trägt ein backdrop-filter", JSON.stringify(g));
-    else pruef(!g.ruhig && g.chips !== "none", slug + " · " + (frage || "ohne Angabe (Chromium)") + ": das Glas bleibt", JSON.stringify(g));
+    else pruef(!g.ruhig && g.pille !== "none", slug + " · " + (frage || "ohne Angabe (Chromium)") + ": die Pille „Zurück“ behält ihr Glas", JSON.stringify(g));
     await ctx.close();
   }
   console.log("\n══ Tipp auf die Pille, reduzierte Bewegung, RTL ══");
@@ -377,14 +360,13 @@ async function haus(browser, slug, breite, opt = {}) {
     const { ctx, s, fehler } = await oeffnen(browser, "chocolamour", 390, { sprache: "ar" });
     await s.evaluate(() => scrollTo({ top: 1800, behavior: "instant" })); await s.waitForTimeout(600);
     const r = await s.evaluate(() => {
-      /* Unter kw-eng ist es die schwebende Pille, sonst die in der Leiste. */
-      const eng = document.documentElement.classList.contains("kw-eng");
-      const zc = eng ? document.getElementById("zurueck") : document.querySelector("#inhalt .chip-zurueck"), b = zc.getBoundingClientRect();
+      /* Seit 18.11. immer die schwebende Pille. */
+      const zc = document.getElementById("zurueck"), b = zc.getBoundingClientRect();
       const e = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
-      return { eng, rechts: b.left > innerWidth / 2, trifft: !!e && e.closest(eng ? "#zurueck" : ".chip-zurueck") === zc, text: zc.textContent.trim(),
+      return { rechts: b.left > innerWidth / 2, trifft: !!e && e.closest("#zurueck") === zc, text: zc.textContent.trim(),
         ueber: document.documentElement.scrollWidth - document.documentElement.clientWidth };
     });
-    pruef(r.rechts && r.trifft && r.text !== "Zurück" && r.ueber <= 0, "Arabisch: „Zurück“ in der Leiste rechts, übersetzt, getroffen, kein Überlauf", JSON.stringify(r));
+    pruef(r.rechts && r.trifft && r.text !== "Zurück" && r.ueber <= 0, "Arabisch: die Pille „Zurück“ rechts, übersetzt, getroffen, kein Überlauf", JSON.stringify(r));
     pruef(!fehler.length, "keine Ausnahme (RTL)", fehler.join(" | ") || "still");
     await ctx.close();
   }
