@@ -33,7 +33,9 @@ SABOTAGEN = [
      "pruef-speisekarte-leiste.js", "klebt selbst verschoben"),
 ]
 schlecht = 0
+NUR = [x.strip() for x in os.environ.get("NUR", "").split(",") if x.strip()]   # NUR=Z5,Z8 — nur diese Gegenbeweise
 for name, alt, neu, pruefung, erwartet in SABOTAGEN:
+    if NUR and name.split()[0] not in NUR: continue
     tmp = tempfile.mkdtemp(prefix="lz-")
     try:
         an = 0
