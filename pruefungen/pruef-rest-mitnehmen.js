@@ -65,21 +65,20 @@ const pruef = (g, t, z) => { n++; if(!g) f++; console.log((g ? "  ok   " : "  FE
     const r = await rufe(h.p);
     pruef(r.includes("rest"), haus + ": Ruf „Rest“ steht da", r);
     const k = await h.p.evaluate(() => { const b = document.querySelector('#inhalt [data-ruf="rest"]'); if(!b) return null;
-      const q = b.getBoundingClientRect(); return { h: q.height, w: q.width, t: b.textContent.trim(), svg: !!b.querySelector("svg") }; });
+      const q = b.getBoundingClientRect(); return { h: q.height, w: q.width, t: (b.querySelector(".ruftext") || b).textContent.trim(), svg: !!b.querySelector("svg") }; });
     pruef(k && k.h >= 44 && k.w >= 44 && k.t === SATZ && k.svg, haus + ": Knopf ≥ 44 px mit Satz und Zeichen", k);
-    await h.p.click('#inhalt [data-ruf="rest"]'); await h.p.waitForTimeout(150);
-    pruef(await h.p.evaluate(() => !!document.querySelector('#inhalt [data-ruf="rest"].an')), haus + ": Tipp wählt „Rest“");
+    /* Seit dem Bedienpult (18.11.) sendet EIN Tipp — die Tischnummer steht vorher im Feld. */
     await h.p.fill("#sTisch", "7").catch(() => {});
-    await h.p.click('#inhalt [data-aktion="service"]'); await h.p.waitForTimeout(600);
+    await h.p.click('#inhalt [data-ruf="rest"]'); await h.p.waitForTimeout(600);
     const body = h.p.__rpc.map(x => { try{ return JSON.parse(x); }catch(e){ return {}; } }).pop() || {};
     pruef(body.p_notiz === SATZ && body.p_quelle === "service" && String(body.p_tisch || body.p_tischnummer || "").indexOf("7") >= 0,
-      haus + ": „Bescheid geben“ schickt genau den Satz als Serviceruf", { notiz: body.p_notiz, quelle: body.p_quelle, tisch: body.p_tisch || body.p_tischnummer });
+      haus + ": ein Tipp auf „Rest“ schickt genau den Satz als Serviceruf", { notiz: body.p_notiz, quelle: body.p_quelle, tisch: body.p_tisch || body.p_tischnummer });
     pruef(h.fehler.length === 0, haus + ": keine Skriptfehler", h.fehler.join(" | "));
     await h.ctx.close();
   }
   {
     const h = await auf({ haus: "blend", hash: "#/service", hubstil: { restMitnehmen: true }, sprache: "en" });
-    const t = await h.p.evaluate(() => { const b = document.querySelector('#inhalt [data-ruf="rest"]'); return b ? b.textContent.trim() : ""; });
+    const t = await h.p.evaluate(() => { const b = document.querySelector('#inhalt [data-ruf="rest"] .ruftext'); return b ? b.textContent.trim() : ""; });
     pruef(t === "Please pack the rest to take away", "Englisch übersetzt", t);
     await h.ctx.close();
   }

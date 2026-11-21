@@ -91,23 +91,27 @@ async function hub(browser) {
   };
   const rufen = async () => {
     await p.evaluate(() => { const m = document.getElementById("melde"); if (m) m.textContent = ""; });
-    const knopf = await p.$("[data-ruf]");
-    if (knopf) await knopf.click();
+    /* Seit dem Bedienpult (18.11.) sendet EIN Tipp; eine schon angeforderte Art ist gesperrt — also die erste freie Taste. */
     if (await p.$("#sTisch")) await p.fill("#sTisch", "12");
     const vor = netz.rufe.length;
-    await p.click('[data-aktion="service"]');
+    const knopf = await p.$("#inhalt .rufknopf[data-ruf]:not([disabled])");
+    if (!knopf) return { raus: -1, satz: "keine freie Taste" };
+    const id = await knopf.getAttribute("data-ruf");
+    await knopf.click();
     await p.waitForTimeout(500);
-    return { raus: netz.rufe.length - vor, satz: await p.evaluate(() => (document.getElementById("melde") || {}).textContent || "") };
+    return { raus: netz.rufe.length - vor, satz: await p.evaluate(() => (document.getElementById("melde") || {}).textContent || ""),
+      /* Seit der zweiten Runde (18.11.) kein Erfolgssatz mehr — angekommen heißt: die Taste steht auf „Übermittelt“. */
+      zustand: await p.evaluate(i => { const k = document.querySelector('#inhalt .rufknopf[data-ruf="' + i + '"]'); return k ? k.dataset.zustand : ""; }, id) };
   };
 
   await oeffnen();
-  const da = await p.evaluate(() => !!document.querySelector("[data-ruf]") && !!document.querySelector('[data-aktion="service"]'));
+  const da = await p.evaluate(() => !!document.querySelector("[data-ruf]"));
   pruef(da, "Voraussetzung: Service-Seite mit Rufknöpfen steht");
   if (!da) { await ctx.close(); return; }
 
   const erste = [];
   for (let i = 0; i < 4; i++) erste.push(await rufen());
-  pruef(erste.every(r => r.raus === 1 && /Angekommen/.test(r.satz)), "Ruf 1–4 gehen hinaus und kommen an",
+  pruef(erste.every(r => r.raus === 1 && r.zustand === "ok" && !r.satz), "Ruf 1–4 gehen hinaus und kommen an (Taste „Übermittelt“)",
     erste.map(r => r.raus).join(","));
   const nutz = netz.rufe[0] || {};
   pruef(nutz.p_quelle === "service" && /^[A-Za-z0-9_-]{8,64}$/.test(nutz.p_geraet || ""),
