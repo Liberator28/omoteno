@@ -370,6 +370,47 @@ async function haus(browser, slug, breite, opt = {}) {
     pruef(!fehler.length, "keine Ausnahme (RTL)", fehler.join(" | ") || "still");
     await ctx.close();
   }
+  /* ═══ Kein verschobener Vorfahr (21.11., iPhone-Video: die Leiste pendelte beim Rollen ≈ 4 px im Sägezahn gegen die feste
+     Kopfleiste). Ursache: die Einfahrt der Seite (reinGleiten) stand auf „both“ und hielt nach dem Ende eine leere
+     Verschiebung und eine gehaltene Animation an .seite fest — eine klebende Leiste darin führt WebKit nur stoßweise mit.
+     Gemessen wird JEDES sichtbare klebende Element in #inhalt und jeder seiner Vorfahren bis <html>. ═══ */
+  console.log("\nKein verschobener Vorfahr einer klebenden Leiste");
+  const vorfahren = s => s.evaluate(() => {
+    const kleber = [...document.querySelectorAll("#inhalt *")].filter(e => getComputedStyle(e).position === "sticky" && e.getClientRects().length);
+    const funde = [];
+    kleber.forEach(k => {
+      const ks = getComputedStyle(k);
+      if (ks.transform !== "none") funde.push("klebt selbst verschoben: " + k.className + " " + ks.transform);
+      for (let e = k.parentElement; e; e = e.parentElement) {
+        const c = getComputedStyle(e), name = e.tagName + (e.id ? "#" + e.id : "") + "." + [...e.classList].join(".");
+        if (c.transform !== "none") funde.push(name + " transform " + c.transform);
+        if (/transform/.test(c.willChange)) funde.push(name + " will-change " + c.willChange);
+        if (c.filter !== "none") funde.push(name + " filter " + c.filter);
+        const an = e.getAnimations().map(a => (a.animationName || a.transitionProperty || "?") + ":" + a.playState);
+        if (an.length) funde.push(name + " Animation " + an.join(","));
+      }
+    });
+    return { zahl: kleber.length, funde: [...new Set(funde)] };
+  });
+  for (const slug of ["chocolamour", "blend"]) {
+    const { ctx, s, fehler } = await oeffnen(browser, slug, 390);
+    /* Einen Seitenwechsel gehen, damit die Einfahrt wirklich lief: Start → Speisekarte. */
+    await s.evaluate(() => { location.hash = "#/start"; }); await s.waitForTimeout(400);
+    await s.evaluate(() => { location.hash = "#/speisekarte"; }); await s.waitForTimeout(40);
+    const ein = await s.evaluate(() => { const se = document.querySelector("#inhalt .seite");
+      return se ? se.getAnimations().map(a => a.animationName + ":" + a.playState) : null; });
+    pruef(ein && ein.some(a => /^reinGleiten:running/.test(a)), slug + ": die Einfahrt der Seite läuft weiter", JSON.stringify(ein));
+    await s.waitForTimeout(700);
+    let v = await vorfahren(s);
+    pruef(v.zahl >= 1, slug + ": Voraussetzung — die Kategorie-Leiste klebt (mindestens ein klebendes Element)", v.zahl);
+    pruef(!v.funde.length, slug + ": nach der Einfahrt kein Vorfahr verschoben, gefiltert oder animiert", v.funde.join(" | ") || "frei");
+    await s.evaluate(() => scrollTo({ top: 1400, behavior: "instant" })); await s.waitForTimeout(500);
+    v = await vorfahren(s);
+    pruef(!v.funde.length, slug + ": gerollt ebenso", v.funde.join(" | ") || "frei");
+    pruef(!fehler.length, slug + ": keine Ausnahme", fehler.join(" | ") || "still");
+    await ctx.close();
+  }
+
   await browser.close();
   console.log(`\n${n - f} von ${n} ok`);
   if (f) { console.log(f + " FEHLER"); process.exit(1); }

@@ -20,15 +20,22 @@ SABOTAGEN = [
     ("Z3 Leiste schaltet beim Kleben wieder um", "const klebt = false;", 'const klebt = lr.top <= 70; l.classList.toggle("chips-neben", klebt);',
      "pruef-speisekarte-leiste.js", "ändert sich an Leiste, body"),
     ("Z4 Kategorien werden je Bild vermessen", "if(katMass && katMass.l === l && l.isConnected) return katMass;", "", "pruef-speisekarte-leiste.js", "keine Kategorie vermessen"),
-    ("Z5 Streifen hinter der Leiste zurück", "background:none;transform:translateZ(0)", "background:color-mix(in srgb, var(--grund) 80%, transparent);transform:translateZ(0)",
+    ("Z5 Streifen hinter der Leiste zurück", "env(safe-area-inset-top)));\n  background:none\n}", "env(safe-area-inset-top)));\n  background:color-mix(in srgb, var(--grund) 80%, transparent)\n}",
      "pruef-speisekarte-leiste.js", "ohne Streifen"),
     ("Z6 Sprungziel nur 900 ms gehalten", "katZielBis = Date.now() + (ruhigeBewegung() ? 0 : 2500);", "katZielBis = Date.now() + (ruhigeBewegung() ? 0 : 900);",
      "pruef-speisekarte-leiste.js", "ganz im Bild der Leiste"),
     ("Z7 kein Nachrollen, wenn die Seite beim Gleiten kürzer wird", "if(Math.abs(gr.nextElementSibling.getBoundingClientRect().top - soll) > 8){", "if(false){",
      "pruef-speisekarte-leiste.js", "die Leiste steht in jedem Bild still"),
+    # 21.11.: vierte Meldung (Video vom iPhone, Sägezahn ≈ 4 px) — der Vorfahr .seite hielt die Einfahrt mit „both“ fest
+    ("Z8 Einfahrt der Seite wieder mit both", "reinGleiten .2s cubic-bezier(.22,1,.36,1) backwards", "reinGleiten .2s cubic-bezier(.22,1,.36,1) both",
+     "pruef-speisekarte-leiste.js", "nach der Einfahrt kein Vorfahr"),
+    ("Z9 Leiste wieder selbst verschoben (translateZ)", "env(safe-area-inset-top)));\n  background:none\n}", "env(safe-area-inset-top)));\n  background:none;transform:translateZ(0)\n}",
+     "pruef-speisekarte-leiste.js", "klebt selbst verschoben"),
 ]
 schlecht = 0
+NUR = [x.strip() for x in os.environ.get("NUR", "").split(",") if x.strip()]   # NUR=Z5,Z8 — nur diese Gegenbeweise
 for name, alt, neu, pruefung, erwartet in SABOTAGEN:
+    if NUR and name.split()[0] not in NUR: continue
     tmp = tempfile.mkdtemp(prefix="lz-")
     try:
         an = 0

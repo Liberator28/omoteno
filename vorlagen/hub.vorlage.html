@@ -1111,7 +1111,11 @@ body[data-thema="kaiserlich"] .lieferwahl{border-color:transparent;background:tr
    keine Staffel (vorher bis 0,12 s Verzögerung + 0,28 s Einblenden je
    Zeile). Sie gleitet nur 8 px nach oben ein, 200 ms, ease-out: genug,
    dass das Auge den Wechsel merkt, zu wenig, um zu warten. */
-#inhalt.rein > *{animation:reinGleiten .2s cubic-bezier(.22,1,.36,1) both}
+/* backwards, NICHT both (21.11., Video vom iPhone: die Kategorie-Leiste pendelte beim Rollen ≈ 4 px im Sägezahn gegen die
+   feste Kopfleiste). Mit both blieb die fertige Animation für immer am Element hängen — .seite trug eine leere Verschiebung
+   und eine gehaltene Animation. Jede klebende Leiste darin führt WebKit dann nicht mehr flüssig mit, sondern setzt sie
+   stoßweise nach. backwards hält nur den Anfangszustand; danach ist nichts mehr am Element. */
+#inhalt.rein > *{animation:reinGleiten .2s cubic-bezier(.22,1,.36,1) backwards}
 @keyframes reinGleiten{from{transform:translateY(8px)}to{transform:none}}
 /* Wischen zwischen den Unterseiten (Wunsch 11.10.: „durch nach links
    Wischen auf die nächste Kachel … schnell switchen“). #inhalt folgt
@@ -2021,7 +2025,7 @@ html.textwahl body :is(h1,h2,h3,p,span,b,i,strong,a,button,label):hover{outline:
      Leiste ändert sich beim Rollen nichts außer ihrer Lage. */
   position:sticky;z-index:6;
   top:max(var(--kw-unten, 0px), calc(62px + env(safe-area-inset-top)));
-  background:none;transform:translateZ(0)
+  background:none
 }
 /* KLEBEND OHNE GLAS AUF DEM TELEFON (16.11.): WebKit malt eine klebende Fläche mit backdrop-filter beim Rollen ein Bild zu spät
    neu. html.glas-ruhig (im Kopf gesetzt: Touch-WebKit oder ?glas=aus) nimmt das Glas von der Pille „Zurück“. Die Leiste hat seit
