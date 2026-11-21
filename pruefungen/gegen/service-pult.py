@@ -21,7 +21,10 @@ SABOTAGEN = [
      "Doppeltipp: genau ein Ruf"),
     ("P3 Erfolg trotz 500", [('    if(erg && erg.ok){\n      rufMerken();', '    if(erg){\n      rufMerken();')], "500: kein"),
     ("P4 alter Vorgang nicht über den Text", [('const r = v && SERVICE.rufe.find(x => x.text === v.ruftext);', 'const r = null;')], "über den Text zugeordnet"),
-    ("P5 Streifen doppelt auf der Serviceseite", [('if(seiteJetzt === "service" && nurService){ el.hidden = true; return; }', '')], "kein Streifen"),
+    # Zwei Gürtel (§8.1l): die Regel „nur Service“ UND die Wahl des geführten Vorgangs auf der Serviceseite — einzeln entfernt bleibt
+    # die Probe grün (gemessen), erst beide zusammen zeigen den Streifen doppelt.
+    ("P5 Streifen doppelt auf der Serviceseite", [('if(seiteJetzt === "service" && nurService){ el.hidden = true; return; }', ''),
+        (': (seiteJetzt === "service") ? liste.find(x => x.art !== "service")\n', '')], "kein Streifen"),
     ("P6 erfundener Stand im Streifen", [('arbeit: { text: "Vom Team angenommen",    klasse: "arbeit" },', 'arbeit: { text: "Wir sind unterwegs",    klasse: "arbeit" },')], "ehrlichen Sätze"),
     ("P7 Tasten werden neu gebaut", [('  svcTastenNachziehen();\n  const liste = serviceOffen();',
         '  { const rr = document.querySelector("#inhalt .rufreihe"); if(rr) rr.innerHTML = rufeSichtbar().map(svcTasteHTML).join(""); }\n  const liste = serviceOffen();')], "dieselbe"),
