@@ -24,6 +24,8 @@ SABOTAGEN = [
      "pruef-speisekarte-leiste.js", "ohne Streifen"),
     ("Z6 Sprungziel nur 900 ms gehalten", "katZielBis = Date.now() + (ruhigeBewegung() ? 0 : 2500);", "katZielBis = Date.now() + (ruhigeBewegung() ? 0 : 900);",
      "pruef-speisekarte-leiste.js", "ganz im Bild der Leiste"),
+    ("Z7 kein Nachrollen, wenn die Seite beim Gleiten kürzer wird", "if(Math.abs(gr.nextElementSibling.getBoundingClientRect().top - soll) > 8){", "if(false){",
+     "pruef-speisekarte-leiste.js", "die Leiste steht in jedem Bild still"),
 ]
 schlecht = 0
 for name, alt, neu, pruefung, erwartet in SABOTAGEN:

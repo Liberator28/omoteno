@@ -22158,7 +22158,9 @@ function katSpionPlanen(){
 addEventListener("scroll", katSpionPlanen, { passive:true });
 /* Springt zur Kategorie g (null = ganz nach oben). false, wenn sie
    gerade nicht auf der Seite steht. */
-function katSpringen(g){
+let katNachrollen = 0;
+function katSpringen(g, nach){
+  if(!nach) katNachrollen = 0;
   let y = 0;
   if(g){
     const gr = [...document.querySelectorAll("#inhalt .gruppe[data-gruppe]")].find(x => x.dataset.gruppe === g);
@@ -22177,12 +22179,36 @@ function katSpringen(g){
      davor und zurück, die Leiste rollte hin und her (gemessen: 585 → 477 → 449 px, der Chip endete halb außerhalb). Jetzt hält
      scrollend das Ziel fest; ein Finger oder das Mausrad gibt es sofort frei; 2,5 s sind die Obergrenze, falls scrollend fehlt. */
   katZiel = g; katZielBis = Date.now() + (ruhigeBewegung() ? 0 : 2500);
+  katZielY = Math.max(0, y); katLand = null;
+  /* Kann die Seite das Ziel nicht erreichen (kurze Kategorie ganz unten), hält die Markierung den angetippten Chip, bis der Gast
+     selbst rollt — sonst sprang sie nach der Landung auf die letzte Kategorie und die Leiste rollte mit (gemessen 18.11.: „Obstsalat“
+     angetippt, 150 → 844 px, markiert „Für die Runde“). */
+  if(g && katZielY > document.documentElement.scrollHeight - innerHeight + 1){ katZielBis = Infinity; katLand = -1; }
   window.scrollTo({ top: Math.max(0, y), behavior: ruhigeBewegung() ? "auto" : "smooth" });
   katSpionPlanen();
   return true;
 }
-function katZielFrei(){ if(!katZielBis) return; katZielBis = 0; katSpionPlanen(); }
-addEventListener("scrollend", katZielFrei, { passive:true });
+let katZielY = 0, katLand = null;
+function katZielFrei(){ if(!katZielBis) return; katZielBis = 0; katLand = null; katSpionPlanen(); }
+/* Ende des Gleitens: gibt frei — außer, die Seite stößt unten an (katLand), dann merkt es sich die Landestelle. */
+addEventListener("scrollend", () => {
+  /* Hat sich die Seite WÄHREND des Gleitens verschoben (Fotos fallen weg, Bilder kommen an), steht die angetippte Kategorie nicht
+     oben — gemessen 18.11.: das Ziel war ~1000 px zu weit, die Markierung sprang auf die nächste Kategorie. Einmal nachrollen. */
+  if(katZiel && katZielBis && katLand === null && katNachrollen < 1){
+    const gr = [...document.querySelectorAll("#inhalt .gruppe[data-gruppe]")].find(x => x.dataset.gruppe === katZiel);
+    const l = document.querySelector("#inhalt .chips");
+    if(gr && gr.nextElementSibling && l){
+      const soll = l.getBoundingClientRect().bottom + gr.offsetHeight + 2;
+      if(Math.abs(gr.nextElementSibling.getBoundingClientRect().top - soll) > 8){ katNachrollen++; katMassWeg(); katSpringen(katZiel, true); return; }
+    }
+  }
+  if(katLand !== null){ katLand = window.pageYOffset || 0; return; }
+  katZielFrei();
+}, { passive:true });
+/* Rollt der Gast danach selbst, gilt wieder die Lage. */
+addEventListener("scroll", () => {
+  if(katLand !== null && katLand >= 0 && Math.abs((window.pageYOffset || 0) - katLand) > 4) katZielFrei();
+}, { passive:true });
 addEventListener("touchstart", katZielFrei, { passive:true });
 addEventListener("wheel", katZielFrei, { passive:true });
 
