@@ -174,8 +174,10 @@ läuft weiter, wenn du das Telefon weglegst.
 > „Bau Block X. Halte dich an CLAUDE.md. Lass die Prüfungen laufen
 > und zeig mir das Ergebnis, bevor du zusammenführst."
 
-Die Prüfung in `.github/workflows/pruefung.yml` läuft bei jedem Push
-mit. Was dort rot wird, kommt nicht in die Hauptlinie.
+Eine automatische Prüfung bei jedem Push gibt es **nicht** — das
+Verzeichnis `.github/` fehlt (nachgesehen 29.11.). Die Prüfungen laufen
+von Hand vor jeder Übergabe (`CLAUDE.md` §8). Was dort rot wird, kommt
+nicht in die Hauptlinie.
 
 **Ehrlich dazu:** Das ersetzt nicht das Denken, sondern das Tippen.
 Die Blöcke bleiben der Flaschenhals — und das ist gut so. Genau da

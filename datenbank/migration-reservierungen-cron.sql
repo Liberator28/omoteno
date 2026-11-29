@@ -1,7 +1,10 @@
 -- ═══════════════════════════════════════════════════════════════════
 --  migration-reservierungen-cron.sql — alte Reservierungen nachts aufräumen
 --
---  ENTWURF 16.11. — NICHT EINGESPIELT. Bisher ruft das Board reservierungen_aufraeumen() beim Öffnen des Reiters
+--  ENTWURF 16.11. — NICHT EINGESPIELT. NACHTRAG 29.11. (Katalog gelesen): live läuft BEREITS ein Job
+--  5 „omoteno-reservierungen-aufraeumen“ STÜNDLICH ('7 * * * *', select public.reservierungen_aufraeumen()) —
+--  nicht aus dieser Datei, Herkunft unbekannt. Diese Datei NICHT einspielen, sonst laufen zwei Jobs.
+--  Die Funktion LÖSCHT: offen/abgelehnt 2 h nach dem Wunschtermin, bestätigt nach 30 h. Bisher ruft das Board reservierungen_aufraeumen() beim Öffnen des Reiters
 --  (admin.html) und schluckt einen Fehlschlag still; ohne geöffnetes Board räumt niemand auf.
 --
 --  ZUERST LESEN (ändert nichts):

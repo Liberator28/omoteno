@@ -1,5 +1,5 @@
 -- ═══════════════════════════════════════════════════════════════════
---  NOCH NICHT ANGEWENDET (VERALTETER VERMERK: laut dokumente/omni/OMOTENO_IST_BERICHT.md §3, Stand 31.10., sind Storno, Restzeit und Lieferung LIVE — vor dem Einspielen mit pruefungen/…/datenbank/pruef-bestand.sql nachsehen; nicht blind einspielen) · Lieferung
+--  LIVE (Katalog gelesen 29.11.: bestellung_liefern(), bestellungen.liefer_adresse, CHECK quelle mit 'lieferung') — NICHT erneut einspielen · Lieferung
 --
 --  ┌───────────────────────────────────────────────────────────────┐
 --  │  ZUERST DIE VORABFRAGE GANZ UNTEN UNTER „SCHRITT 0" FAHREN.   │

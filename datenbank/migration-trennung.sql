@@ -1,6 +1,8 @@
 -- ═══════════════════════════════════════════════════════════════════
 --  migration-trennung.sql — trennungsbericht(): sind die Betriebe wirklich getrennt?
 --
+--  STAND 29.11. (Katalog gelesen): trennungsbericht() ist LIVE vorhanden, Rückgabe
+--  TABLE(bereich, objekt, befund, stufe, hinweis) — der Körper ist NICHT mit dieser Datei verglichen.
 --  NACHTRAG FÜRS VERZEICHNIS (16.11.). master.html ruft rpc('trennungsbericht') und verweist auf
 --  „supabase-trennung.sql“ — die Datei lag nie im Repository. Ob live eine Fassung existiert, ist von hier
 --  nicht geprüft. Lesefrage zuerst:
