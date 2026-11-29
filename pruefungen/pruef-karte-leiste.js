@@ -93,7 +93,13 @@ const stand = p => p.evaluate(() => {
   console.log("══ 3 · Tipp springt ══");
   for(const k of ["Pasta", "Kuchen", "Bowls"]){
     await p.click('#karteKatLeiste .kl-chip[data-kl="' + k + '"]');
-    await p.waitForTimeout(900);
+    /* Auf das Ende des weichen Rollens warten, nicht auf eine feste Zeit (§8.1j): ein weiter Sprung (Kuchen → Bowls) gleitet
+       länger als 900 ms — gemessen 29.11.: nach 900 ms Kopf bei 91 px, nach dem Ende bei 116 px. */
+    await p.waitForTimeout(200);
+    await p.evaluate(() => new Promise(fertig => { let alt = -1, ruhig = 0, t0 = performance.now();
+      (function blick(){ const y = scrollY; ruhig = y === alt ? ruhig + 1 : 0; alt = y;
+        if (ruhig >= 8 || performance.now() - t0 > 4000) fertig(); else requestAnimationFrame(blick); })(); }));
+    await p.waitForTimeout(150);
     const r = await p.evaluate(k => {
       const kopf = document.querySelector('#karteListe .kat[data-kat="' + k + '"] .katkopf').getBoundingClientRect();
       const l = document.getElementById("karteKatLeiste").getBoundingClientRect();
