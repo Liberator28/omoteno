@@ -35,6 +35,7 @@ function pruef(b, t, d) {
 
 async function board(ctx, reduziert) {
   const seite = await ctx.newPage();
+  await seite.addInitScript(() => { Element.prototype.requestFullscreen = function(){ return Promise.resolve(); }; });  /* Vollbild abklemmen (CLAUDE.md §3.8): sonst wirft setViewportSize */
   const konsole = [];
   seite.on("pageerror", e => konsole.push(String(e).slice(0, 300)));
   await seite.route("**/*", r => r.request().url().startsWith("file://") ? r.continue() : r.abort());

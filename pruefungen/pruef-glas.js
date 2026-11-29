@@ -198,7 +198,9 @@ async function pruefeHub(browser) {
     {
       const v = await pruefeGlasflaeche(seite, ".chips");
       pruef(!!v, slug + " · .chips ist im Baum", v ? "gefunden" : "fehlt");
-      if (v) pruef(/blur\(/.test(v.backdropFilter), slug + " · .chips trägt backdrop-filter:blur(...)", v.backdropFilter || "(leer)");
+      /* Seit 18.11. (Entscheidung des Inhabers „kein Streifen“, CLAUDE.md §4.5) liegt hinter den Chips KEINE Fläche — auch kein
+         Glas. Die alte Erwartung „.chips trägt blur“ ist damit das Gegenteil des Gewollten; pruef-speisekarte-leiste.js misst es mit. */
+      if (v) pruef(!v.backdropFilter || v.backdropFilter === "none", slug + " · .chips trägt KEIN Glas (kein Streifen, 18.11.)", v.backdropFilter || "(leer)");
     }
 
     /* .summe braucht einen gefüllten Korb — zwei Gerichte merken,
