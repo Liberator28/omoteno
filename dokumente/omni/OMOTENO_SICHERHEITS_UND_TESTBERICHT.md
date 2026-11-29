@@ -131,7 +131,15 @@ Am Live-System habe ich nur gelesen, verändert ist dort nichts. Alle Prüfläuf
 | pruef-tour | 4/1168: ein kurzer Fingerzug auf dem Rad springt drei Schritte statt einen; dazu zwei Proben im Arabischen | **offen**, siehe §2.5 | – |
 
 ### 2.5 pruef-tour
-Siehe Nachtrag am Ende dieses Berichts (Eingrenzung im Worktree).
+**Rot, nicht behoben, keine Regression.**
+- In vier `git worktree` lief dieselbe Prüfung auf `32ba3c9` (13.11., zuletzt geändert), `0aaa78e`, `4454b80` und `6b2fc4b`. Jedes Mal fielen genau dieselben 4 von 1168 Proben durch.
+- Damit ist kein späterer Commit die Ursache.
+- **Rot sind:**
+  - zweimal „Finger auf dem Rad nach oben → genau EIN Schritt weiter“: Es kommen drei Schritte;
+  - „nach oben wischen führt auch im Arabischen weiter“;
+  - „Pfeil links = weiter (gespiegelt)“.
+- **Ursache ungeklärt.** Möglich sind ein Wurf-Tempo, das CDP ohne Zeitabstand zwischen den `touchMove` erzeugt (dann misst die Prüfung die Umgebung), oder ein echtes Überschießen des Rads.
+- Getrennt werden kann das nur mit gestaffelten Touch-Zeiten und auf einem Gerät → R-20.
 
 ### 2.6 Was die Prüfungen NICHT belegen
 - Keine Prüfung läuft gegen Stripe, Klaviyo, Vapi, Anthropic, fal oder Webpush; alle stellen die Antworten nach.

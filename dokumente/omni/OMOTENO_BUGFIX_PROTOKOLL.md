@@ -62,6 +62,28 @@ Umfang laut Freigabe des Betreibers: **Berichte und sichere Repo-Fixes**.
 | Live | Die Abfragen der Teile 5–9 sind am 29.11. live gelaufen (einzeln, über den Connector). Die Ergebnisse stehen im Ist-Bericht §3/§4. |
 | Commit | siehe `git log -- datenbank/pruef-bestand.sql` |
 
+## F-06 · Zehn Prüfungen waren falsch rot (Prüfwerkzeug)
+
+| | |
+|---|---|
+| Befund | Rot auch einzeln und ohne Last: `pruef-klaviyo`, `-leistenpille`, `-saal-belegung`, `-leiste-hub`, `-glas`, `-c3-schrift-farben`, `-hub-projekte`, `-karte-leiste`, `-profifoto`, `-zahlung-board`. |
+| Ursache | Je Prüfung nachgewiesen (Testbericht §2.4): Vollbild nicht abgeklemmt; Erwartungen von vor den Änderungen vom 10., 13. und 18.11. (Ladeschirm, Flüssigglas, „kein Streifen“, Leiste oben); Reihenfolge der `style`-Angaben gemessen statt ihrer Menge; feste Wartezeit mitten im weichen Rollen. |
+| Wirkung | Zehn rote Prüfungen gewöhnen daran, Rot zu übergehen (CLAUDE.md §8.2: „Vorbestehend ist kein Befund“). |
+| Änderung | Nur die Prüfungen. Jede Änderung trägt einen Kommentar mit Grund und Datum. Keine Probe ist gestrichen; jede misst weiter dieselbe Sache am heutigen Bild. |
+| Gegenbeweis | `pruef-leiste-hub`: alte Wellen-Regel eingespritzt → rot. `pruef-glas`: Glas auf `.chips` eingespritzt → 5 × rot. `pruef-klaviyo` und `-leistenpille`: ohne Abklemmen Absturz (im Lauf belegt). `pruef-karte-leiste`: mit 2,5 s Wartezeit landen alle Sprünge bei 116 px, mit 900 ms bei 91 px. Die übrigen ersetzen eine Erwartung, die es im Produkt nicht mehr gibt. |
+| Commits | bcb9c32, 6892c7f |
+
+## F-07 · Der geteilte ICONS-Block war in drei Dateien ungleich (P2, echter Fehler)
+
+| | |
+|---|---|
+| Befund | `pruef-kacheln`: „wortgleich mit seiten/admin.html / marken-studio.html → weicht ab (8450 gegen 8271)“. |
+| Ursache | `ff1cc6d` (11.11., Rest zum Mitnehmen) schrieb das Symbol `box` nur in den Block der Vorlage (CLAUDE.md §8.1e). |
+| Wirkung | Heute keine sichtbare: Board und Studio nutzen `box` nicht. Aber der Vergleich war blind für jede weitere Abweichung, solange er rot stand. |
+| Änderung | Block aus der Vorlage in `seiten/admin.html` und `seiten/marken-studio.html` übernommen (genau eine Zeile dazu). |
+| Prüfung | `pruef-kacheln`, `pruef-studio`, `pruef-studio-hand`, `pruef-board`, `pruef-baukasten` grün; `pruef-datei.py` auf beiden Dateien sauber. |
+| Commit | dcd2e75 |
+
 ---
 
 ## Nicht geändert, obwohl gefunden
@@ -70,4 +92,5 @@ Umfang laut Freigabe des Betreibers: **Berichte und sichere Repo-Fixes**.
 |---|---|
 | `stand-anon-funktionen.sql` führt 4 entzogene Zahlungsfunktionen | Es ist die zweite Quelle für `pruef-sicherheit.js`. Kürzen gehört in einen eigenen Sicherheitsblock mit Gegenbeweis (R-15). |
 | Löschjobs, TRUNCATE-Rechte, Bestellzeiten, `gericht_id`, Positionsjournal | Das sind Eingriffe in das Live-System, die Rechte oder die Geschäftslogik. Sie brauchen eine Freigabe (R-01 bis R-09). |
-| Vorbestehende rote Prüfungen | Siehe Testbericht. Repariert wird nur, wo die Ursache eindeutig in einer Datei liegt und klein ist. |
+| `pruef-tour` 4/1168 | Ursache nicht eindeutig: CDP-Umgebung oder Rad (R-20); keine Regression |
+| `erzeuge-hub.js` räumt verwaiste Hub-Ordner nicht | betrifft den Bau, eigener Block (R-19) |

@@ -123,7 +123,12 @@ Die SQL-Zeilen unten führt der Betreiber selbst im SQL-Editor aus. Sie stehen h
 - **R-15:** `datenbank/stand-anon-funktionen.sql` führt 4 Zahlungsfunktionen, die live seit 31.10. kein anon-EXECUTE mehr haben. Die Datei ist zweite Quelle für `pruef-sicherheit.js`. Sie wird nicht im Alleingang gekürzt, weil die Prüfung ihre Liste dort liest; mit dem nächsten Sicherheitsblock nachziehen.
 - **R-16:** 37 Migrationsdateien haben keinen Stand im Kopf. `pruef-bestand.sql` (Teil 9) prüft nur eine Auswahl.
 - **R-17:** Die Branches `claude/kunde-essbar` und `claude/pult-feinschliff` sind nicht in `main`.
-- **R-18:** Vorbestehend und nicht in dieser Sitzung verursacht: `pruef-kacheln` (ICONS-Block in drei Dateien ungleich) und `pruef-tour` (4/1168). Die Zahlen aus dem Lauf vom 29.11. stehen im Testbericht.
+- **R-19:** `erzeuge-hub.js --alle` und `bauen.js` räumen Ordner nicht weg, deren Markenblatt fehlt.
+  - Am 29.11. lag ein Hub `essbar` (anderer Zweig) in `dist/` und `oeffentlich/h/` und machte drei Prüfungen falsch rot.
+  - Netlify baut frisch, live ist es deshalb folgenlos. Lokal ist es eine Messfalle.
+  - Vorschlag: Der Erzeuger löscht Ordner unter `dist/` ohne Markenblatt; das braucht einen eigenen Block mit Prüfung.
+- **R-20:** `pruef-tour` 4/1168 rot, gleich seit 13.11. (Worktree-Eingrenzung im Testbericht §2.5). Der Fingerzug auf dem Wörter-Rad springt drei Schritte; ob das am Gerät oder nur an CDP liegt, ist ungeklärt.
+- **R-18:** `pruef-kacheln` (ICONS-Block ungleich) ist am 29.11. behoben (Bugfix-Protokoll F-07); `pruef-tour` siehe R-20.
 
 ---
 
