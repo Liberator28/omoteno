@@ -163,7 +163,8 @@ const klick = async (p, sel) => { await p.$eval(sel, el => el.scrollIntoView({ b
     ks: document.querySelector('#ksGruppe [aria-checked="true"]').dataset.ks,
     wz: (document.querySelector('#wzWahlen [aria-checked="true"]') || {}).dataset?.wzw }));
   pruef(z.r && z.r.fn === "hub_projekt_laden" && JSON.stringify(z.r.args) === JSON.stringify({ p_id:"p2" }), "zweiter Tipp lädt genau dieses Projekt", JSON.stringify(z.r));
-  pruef(z.m > mVorher && stilVorher !== "raster" && z.ks === "raster" && z.wz === "kueche", "danach zeigt das Board den geladenen Stand des Servers (§8.1m)", stilVorher + " → " + z.ks + ", Szene " + z.wz);
+  /* Die Willkommen-Szene (#wzWahlen) gibt es seit dem Ladeschirm (10.11.) im Board nicht mehr — gemessen wird nur noch der Stil. */
+  pruef(z.m > mVorher && stilVorher !== "raster" && z.ks === "raster", "danach zeigt das Board den geladenen Stand des Servers (§8.1m)", stilVorher + " → " + z.ks);
 
   console.log("══ 5 · Gründe als Satz ══");
   await p.evaluate(() => { __antwort.hub_projekt_laden = { ok:false, grund:"form" }; });

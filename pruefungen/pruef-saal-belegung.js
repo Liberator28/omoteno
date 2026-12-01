@@ -51,7 +51,9 @@ console.log("\n══ 1 · Naht Board ↔ Migration ══");
   pruef(["tisch_nummer", "letzte_aktivitaet", "offen"].every(k => rueck.includes(k) && SRC.includes("z." + k)), "das Board liest genau, was saal_anwesenheit zurückgibt", rueck);
   const gruende = [...new Set([...MIG.matchAll(/'grund', '([a-z_]+)'/g)].map(m => m[1]))];
   pruef(gruende.includes("kein_recht") && gruende.includes("tisch") && /grund === "kein_recht"/.test(SRC) && /grund === "tisch"/.test(SRC), "die Gründe kein_recht und tisch haben im Board einen eigenen Satz (stand/personen kann das Board nicht schicken)", gruende);
-  pruef(/STAND: NICHT EINGESPIELT/.test(MIG), "die Migration sagt im Kopf, dass sie nicht live ist");
+  /* Seit 11.11. live (Kopf der Migration, am 29.11. im Katalog nachgelesen: tisch_belegung und tisch_belegung_setzen vorhanden).
+     Geprüft wird, dass der Kopf überhaupt einen Stand nennt — nicht mehr, welcher (der stand hier fest auf „nicht eingespielt“). */
+  pruef(/STAND: (NICHT EINGESPIELT|SEIT [0-9.]+ LIVE)/.test(MIG), "die Migration nennt im Kopf ihren Stand", (MIG.match(/STAND: [^\n]*/) || [""])[0].slice(0, 60));
 }
 
 /* ── Werkzeuge ────────────────────────────────────────────────────── */

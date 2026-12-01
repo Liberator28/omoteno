@@ -60,9 +60,12 @@ const HAEUSER = fs.readdirSync(DIST).filter(d => fs.existsSync(path.join(DIST, d
       /* Die Wellen hingen an data-startgrafik="an" — ohne das Merkmal wäre die Probe blind (§8.1g). */
       const welle = await p.evaluate(() => { const alt = document.body.dataset.startgrafik; document.body.dataset.startgrafik = "an";
         const cs = getComputedStyle(document.getElementById("hauptnav"), "::before");
-        const r = { inhalt: cs.content, bild: cs.backgroundImage, sg: document.body.dataset.startgrafik };
+        const r = { inhalt: cs.content, bild: cs.backgroundImage, oben: cs.top, wdh: cs.backgroundRepeat, sg: document.body.dataset.startgrafik };
         if(alt === undefined) delete document.body.dataset.startgrafik; else document.body.dataset.startgrafik = alt; return r; });
-      pruef(welle.inhalt === "none" || welle.bild === "none", "keine Wellen über der Navigation", JSON.stringify(welle));
+      /* Seit dem Flüssigglas (13.11.) trägt ::before das Glaslicht INNERHALB der Leiste (pruef-fluessigglas). Die Wellen
+         erkennt man an dem, was sie waren: ein Streifen ÜBER der Leiste (top −13 px), waagerecht wiederholt. */
+      const wellen = welle.inhalt !== "none" && welle.bild !== "none" && (parseFloat(welle.oben) < 0 || /repeat-x|repeat no-repeat/.test(welle.wdh));
+      pruef(!wellen, "keine Wellen über der Navigation", JSON.stringify({ oben: welle.oben, wdh: welle.wdh }));
     }
     const ruhe = await stand();
     await setze(120);

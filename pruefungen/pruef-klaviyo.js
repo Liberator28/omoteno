@@ -191,6 +191,7 @@ async function oeffnen(browser, fall, breite) {
   const fehler = [];
   seite.on("pageerror", e => fehler.push(String(e).slice(0, 160)));
   await seite.addInitScript(w => { window.__fw = w; }, farbWerkzeug.toString());
+  await seite.addInitScript(() => { Element.prototype.requestFullscreen = function(){ return Promise.resolve(); }; });  /* Vollbild abklemmen (CLAUDE.md §3.8): sonst wirft setViewportSize */
   await seite.route("**/*", r => r.request().url().startsWith("file://") ? r.continue() : r.abort());
   await seite.goto("file://" + ADMIN);
   await seite.waitForTimeout(600);
@@ -309,6 +310,7 @@ const lesen = () => {
     const ctx = await browser.newContext({ viewport: { width: 600, height: 900 } });
     const seite = await ctx.newPage();
     await seite.addInitScript(w => { window.__fw = w; }, farbWerkzeug.toString());
+  await seite.addInitScript(() => { Element.prototype.requestFullscreen = function(){ return Promise.resolve(); }; });  /* Vollbild abklemmen (CLAUDE.md §3.8): sonst wirft setViewportSize */
     await seite.route("**/*", r => r.request().url().startsWith("file://") ? r.continue() : r.abort());
     for (const v of vorlagen) {
       await seite.goto("file://" + v.datei);

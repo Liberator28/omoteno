@@ -44,7 +44,9 @@ const kontrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y
       const h = await auf({ haus: "blend", hubstil, breite: breite || 390 });
       const r = await h.p.evaluate(() => ({ px: parseFloat(getComputedStyle(document.body).fontSize),
         basis: (MARKENBLATT.schrift && typeof MARKENBLATT.schrift.groesse === "number") ? MARKENBLATT.schrift.groesse : 1,
-        stil: document.documentElement.getAttribute("style") || "", ueber: document.documentElement.scrollWidth - document.documentElement.clientWidth }));
+        /* Als MENGE der Angaben: die Reihenfolge im style-Attribut hängt davon ab, was zuerst gesetzt wird (29.11. gemessen: gleiche
+           Angaben, andere Reihenfolge, von Lauf zu Lauf an anderen Fällen rot). */
+        stil: (document.documentElement.getAttribute("style") || "").split(";").map(x => x.trim()).filter(Boolean).sort().join("; "), ueber: document.documentElement.scrollWidth - document.documentElement.clientWidth }));
       r.fehler = h.fehler; await h.ctx.close(); return r;
     };
     const ohne = await mess({});

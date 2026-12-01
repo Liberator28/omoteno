@@ -1,5 +1,5 @@
 -- ═══════════════════════════════════════════════════════════════════
---  NOCH NICHT ANGEWENDET · gerichte.vegan — eigenes Zeichen neben „vegetarisch“
+--  LIVE (Katalog gelesen 29.11.: gerichte.vegan vorhanden) — NICHT erneut einspielen · gerichte.vegan — eigenes Zeichen neben „vegetarisch“
 --
 --  Anwenden im SQL-Editor von Supabase. Additiv (CLAUDE.md §2.5): eine
 --  neue Spalte mit Vorgabewert false ändert an keiner bestehenden Zeile

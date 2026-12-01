@@ -139,7 +139,13 @@ if (process.env.DEBUG_ZB) { module.exports = { oeffnen, gruppeOeffnen, ZARTEN };
       "Stand kommt aus der Datenbank (nicht aus der Seite)", JSON.stringify([s.karte, s.klarna, s.paypal, s.ueb, s.konto]));
     pruef(/Karte, Klarna, Überweisung/.test(s.stand) && !s.zu, "Satz nennt die Arten; Speichern frei", s.stand);
     pruef(s.sicht > 100, "Voraussetzung: die Gruppe hat Höhe (Unterseite geöffnet)", Math.round(s.sicht));
-    const hoehe = await seite.evaluate(() => ["zhKarte", "zhKlarna", "zhPaypal", "zhSepa", "zhUeb", "zhSichern"].map(id => { const r = document.getElementById(id).getBoundingClientRect(); const z = document.getElementById(id).closest("label"); const rz = z ? z.getBoundingClientRect() : r; return Math.round(Math.max(r.height, rz.height)); }));
+    const hoehe = await seite.evaluate(() => ["zhKarte", "zhKlarna", "zhPaypal", "zhSepa", "zhUeb", "zhSichern"].map(id => { const el = document.getElementById(id), r = el.getBoundingClientRect(); const z = el.closest("label"); const rz = z ? z.getBoundingClientRect() : r;
+      /* Seit der Leiste oben (09./10.11.) wandert „Speichern“ in die Kopfzeile: sichtbar 36 px, Tippfläche 44 px über ::after
+         (Maß wie pruef-leiste-oben.js). Gemessen wird die Tippfläche, nicht der gemalte Kreis. */
+      const cs = getComputedStyle(el), a = getComputedStyle(el, "::after");
+      const ins = a.content && a.content !== "none" && a.position === "absolute" ? -(parseFloat(a.top) || 0) : 0;
+      const tipp = r.height - 2 * (parseFloat(cs.borderTopWidth) || 0) + 2 * ins;
+      return Math.round(Math.max(r.height, rz.height, tipp)); }));
     pruef(hoehe.every(h => h >= 44), "Schalter-Zeilen und Speichern ≥ 44 px", hoehe.join());
     const schrift = await seite.evaluate(() => ["zhStripe", "zhIban", "zhInhaber", "zhBic", "zhBank"].map(id => parseFloat(getComputedStyle(document.getElementById(id)).fontSize)));
     pruef(schrift.every(x => x >= 16), "Felder mit 16 px (iOS zoomt sonst)", schrift.join());

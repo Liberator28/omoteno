@@ -377,7 +377,11 @@ const PROFI   = ORDNER + "1-profi.jpg";
     });
     pruef(liste.q === "17-teller-q320.webp", "Liste: zugeschnittenes Foto in der kleinen Fassung", liste.q);
     pruef(liste.a === "alt-foto.jpg", "Liste: altes Foto ohne Marke unverändert", liste.a);
-    pruef(geladen.includes("17-teller-q320.webp") && !geladen.includes("17-teller-q1080.webp"), "die Liste lädt die große Fassung nicht", geladen.join(", "));
+    /* Seit dem Ladeschirm (10./16.11.) holt bilderStufe2() die großen Fotos ABSICHTLICH im Hintergrund vor, damit das Detailblatt
+       sofort steht (pruef-ladeschirm, pruef-app-gefuehl). „Nie geladen“ ist damit falsch; die Liste braucht die kleine Fassung
+       ZUERST, die große darf erst danach kommen. */
+    const iKlein = geladen.indexOf("17-teller-q320.webp"), iGross = geladen.indexOf("17-teller-q1080.webp");
+    pruef(iKlein >= 0 && (iGross < 0 || iGross > iKlein), "die Liste lädt die kleine Fassung, die große erst danach (Vorladen)", geladen.join(", "));
     const det = await s.evaluate(async () => {
       const lies = async name => { detailOeffnen(name); await new Promise(r => setTimeout(r, 450));
         const w = document.querySelector("#warenkarte .wbild"), i = w && w.querySelector("img");

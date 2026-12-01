@@ -1,6 +1,8 @@
 -- ═══════════════════════════════════════════════════════════════════
 --  migration-anfragen.sql — Tabelle „anfragen“ (Anfrageformular start.html → Master-Board)
 --
+--  STAND 29.11. (Katalog gelesen): Tabelle live vorhanden; authenticated hat weiter INSERT/UPDATE/DELETE/TRUNCATE
+--  → TEIL 2 ist NICHT eingespielt.
 --  NACHTRAG FÜRS VERZEICHNIS (16.11.). master.html verweist seit Monaten auf „supabase-anfragen.sql“ — die Datei
 --  lag nie im Repository (CLAUDE.md §2.3d: was ausgerollt ist, aber nicht im Verzeichnis steht, prüft niemand).
 --  Laut Ist-Bericht (dokumente/omni/OMOTENO_IST_BERICHT.md, 31.10.) GIBT ES DIE TABELLE LIVE SCHON, samt Eimer

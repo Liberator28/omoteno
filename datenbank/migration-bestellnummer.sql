@@ -1,5 +1,5 @@
 -- ═══════════════════════════════════════════════════════════════════
---  NOCH NICHT ANGEWENDET (VERALTETER VERMERK: laut dokumente/omni/OMOTENO_IST_BERICHT.md §3, Stand 31.10., sind Storno, Restzeit und Lieferung LIVE — vor dem Einspielen mit pruefungen/…/datenbank/pruef-bestand.sql nachsehen; nicht blind einspielen) · Storno und Restzeit suchten den falschen
+--  LIVE (Katalog gelesen 29.11.: bestellungen.tagesnummer und bestellung_stornieren()/bestellung_restzeit() vorhanden) — NICHT erneut einspielen · Storno und Restzeit suchten den falschen
 --  Schlüssel
 --
 --  Anwenden im SQL-Editor von Supabase. Danach die Proben ganz unten
