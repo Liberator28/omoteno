@@ -2,7 +2,9 @@
 --  migration-kunden-infrastruktur.sql · Kunden aus dem Master anlegen,
 --  mit eigener Adresse und eigenem Hub (Wunsch 21.12.)
 --
---  STAND: NICHT EINGESPIELT.
+--  STAND: SEIT 22.12. LIVE. Danach nachgelesen (Rechte, RLS, je Funktion
+--  eine Fassung, Quelltext gleich) und zurückgedreht geprobt:
+--  Kunde, Adressen, Bau-Schlüssel.
 --
 --  Der Weg: Master legt an → Zeile in betriebe (Testphase) samt
 --  Markenblatt und Adresse → der Bau auf Netlify holt diese Kunden über
@@ -13,7 +15,7 @@
 --    hubs_zum_bauen, und die antwortet allein auf den Bau-Schlüssel;
 --    gespeichert ist nur dessen SHA-256.
 --  · Absagen als grund, nie als Ausnahme (§2.3g).
---  Probe: pruefungen/pruef-kunden-lokal.sh
+--  Probe: pruefungen/pruef-lieferwagen-lokal.sh
 -- ═══════════════════════════════════════════════════════════════════
 create table if not exists public.kunden_adressen (
   adresse    text primary key check (adresse = lower(adresse) and char_length(adresse) between 4 and 120

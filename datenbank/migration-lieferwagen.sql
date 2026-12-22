@@ -2,7 +2,9 @@
 --  migration-lieferwagen.sql · Lieferwagen, Aufgaben, Personenzahl vom
 --  Gast, Sperre des Saalplans (Wünsche vom 21.10., gebaut 21.12.)
 --
---  STAND: NICHT EINGESPIELT.
+--  STAND: SEIT 22.12. LIVE. Danach nachgelesen (Rechte, RLS, je Funktion
+--  eine Fassung, Quelltext gleich) und zurückgedreht geprobt:
+--  Wagen, Aufträge, Sperre, Personenzahl.
 --  Gelesen vor dem Bau (Live-Katalog 21.12.): bestellungen.personen gibt
 --  es schon (integer, niemand schreibt sie) · quelle/abholung wie in
 --  migration-lieferung.sql · saal_einstellungen(betrieb_id,daten,geaendert).

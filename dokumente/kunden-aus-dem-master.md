@@ -7,7 +7,7 @@ Adresse `<name>.omoteno.de` entstehen in einem Durchgang.
 
 | # | Wo | Was genau |
 |---|---|---|
-| 1 | Supabase → SQL Editor | `datenbank/migration-lieferwagen.sql`, dann `datenbank/migration-kunden-infrastruktur.sql` einfügen und ausführen |
+| 1 | Supabase → SQL Editor | **Erledigt am 22.12.** (beide Migrationen live und geprobt) |
 | 2 | Supabase → Edge Functions | `master-kunde` ausrollen (Inhalt: `supabase/functions/master-kunde/index.ts`, „Verify JWT“ AN) |
 | 3 | Netlify → User settings → Applications → Personal access tokens | „New access token“, Name `omoteno-master`. Den Wert kopieren |
 | 4 | Netlify → Projekt `peppy-crepe-6d4201` → Build & deploy → Build hooks | „Add build hook“, Name `master`, Branch `main`. Adresse kopieren |
