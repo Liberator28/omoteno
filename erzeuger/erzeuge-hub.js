@@ -44,7 +44,8 @@ const nimm     = (...kandidaten) => kandidaten.find(p => fs.existsSync(p)) || ka
 
 const VORLAGE  = nimm(path.join(OBEN, "vorlagen", "hub.vorlage.html"),
                       path.join(HIER, "hub.vorlage.html"));
-const BLAETTER = nimm(path.join(OBEN, "markenblaetter"),
+const BLAETTER = process.env.OMOTENO_BLAETTER ? path.resolve(process.env.OMOTENO_BLAETTER)   /* Kunden aus dem Master (kunden-holen.js) */
+               : nimm(path.join(OBEN, "markenblaetter"),
                       HIER);
 const WURZEL   = fs.existsSync(path.join(OBEN, "vorlagen")) ? OBEN : HIER;
 const ZIEL     = process.env.OMOTENO_ZIEL ? path.resolve(process.env.OMOTENO_ZIEL) : path.join(WURZEL, "dist");   /* Gegenbeweise und pruef-kompakt.js erzeugen in ein anderes Verzeichnis */
@@ -944,9 +945,12 @@ function erzeuge(slug, nurPruefen){
      Ein Slug, der Teil eines anderen ist („blend" in „blendwerk"),
      wuerde falsch anschlagen — deshalb wird auf Wortgrenzen geprueft.
      ═══════════════════════════════════════════════════════════════ */
-  const andereHaeuser = fs.readdirSync(BLAETTER)
+  /* Verglichen wird mit den Häusern im VERZEICHNIS: Nur deren Namen können in der Vorlage eingebrannt sein. Ein Kunde aus dem
+     Master darf heißen wie ein gewöhnliches Wort („sonne“, „karte“), ohne den Bau aller anderen anzuhalten (21.12.). */
+  const HAEUSER = path.join(OBEN, "markenblaetter"), hausOrdner = fs.existsSync(HAEUSER) ? HAEUSER : BLAETTER;
+  const andereHaeuser = fs.readdirSync(hausOrdner)
     .filter(d => d.endsWith(".json"))
-    .filter(d => d.slice(0, -5) !== slug && istMarkenblatt(path.join(BLAETTER, d)))
+    .filter(d => d.slice(0, -5) !== slug && istMarkenblatt(path.join(hausOrdner, d)))
     .map(d => d.slice(0, -5));
 
   const fremd = andereHaeuser.filter(f =>

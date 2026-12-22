@@ -115,6 +115,22 @@ try{
   process.exit(1);
 }
 
+/* ─── 1b · Kunden, die im Master angelegt wurden (21.12.) ───────
+   Ihr Markenblatt liegt in der Datenbank statt im Verzeichnis. Eins, das
+   der Erzeuger ablehnt, wird laut übersprungen: Ein einzelner Kunde
+   darf nicht den Bau aller anderen anhalten. */
+console.log("\n── Kunden aus dem Master ──");
+const KUNDEN = fs.mkdtempSync(path.join(require("os").tmpdir(), "omoteno-kunden-"));
+let kundenAdressen = {};
+try{ process.stdout.write(execFileSync(process.execPath, [path.join(HIER, "kunden-holen.js"), KUNDEN], { encoding:"utf8", stdio:["ignore", "pipe", "inherit"] })); }
+catch(e){ console.error("   Es wird nichts ausgeliefert — die vorige Fassung bleibt online."); process.exit(1); }
+if(fs.existsSync(path.join(KUNDEN, "adressen.json"))) kundenAdressen = JSON.parse(fs.readFileSync(path.join(KUNDEN, "adressen.json"), "utf8"));
+for(const f of fs.readdirSync(KUNDEN).filter(n => n.endsWith(".json") && n !== "adressen.json")){
+  const slug = f.slice(0, -5);
+  try{ process.stdout.write(execFileSync(process.execPath, [path.join(HIER, "erzeuge-hub.js"), slug], { encoding:"utf8", env:Object.assign({}, process.env, { OMOTENO_BLAETTER: KUNDEN }) }).split("\n").filter(z => z.trim()).join("\n") + "\n"); }
+  catch(e){ console.error("   ACHTUNG: " + slug + " NICHT gebaut — " + String(e.stdout || e.message).split("\n").filter(z => /FEHLER/.test(z)).join(" ").slice(0, 400)); }
+}
+
 /* ─── 2 · Den Ordner frisch anlegen ─────────────────────────────
    Immer von Null. Ein Ordner, der Reste behält, liefert irgendwann
    eine Datei aus, die es im Verzeichnis längst nicht mehr gibt —
@@ -221,6 +237,17 @@ for(const n of ["_headers", "_redirects"]){
   }
 }
 
+/* Adressen der Kunden aus dem Master: dieselben Zeilen, die für die anderen Häuser von Hand in _redirects stehen. */
+{
+  const datei = path.join(ZIEL, "_redirects"); let text = fs.existsSync(datei) ? fs.readFileSync(datei, "utf8") : "", neu = "";
+  for(const slug of Object.keys(kundenAdressen)) for(const a of kundenAdressen[slug]){
+    if(text.includes("https://" + a + "/*") || !fs.existsSync(path.join(ZIEL, "h", slug, "index.html"))) continue;
+    neu += ["admin", "kueche", "konto"].map(w => "https://" + a + "/" + w + "*  https://omoteno.de/" + w + "  301!\n").join("") +
+      "https://" + a + "/liefern*  https://" + a + "/?modus=liefern  301!\nhttps://" + a + "/*  /h/" + slug + "/:splat  200!\n";
+  }
+  if(neu){ fs.writeFileSync(datei, text + "\n# Kunden aus dem Master (bauen.js)\n" + neu); console.log("\n   Adressen aus dem Master: " + (neu.split("200!").length - 1)); }
+}
+
 /* ─── 5a · Bibliotheken ─────────────────────────────────────────
    supabase-js und eruda, fest und selbst ausgeliefert (08.10.,
    Sicherheit) statt schwimmend vom CDN. Fehlen sie, läuft das Board
@@ -276,6 +303,19 @@ for(const n of ["_headers", "_redirects"]){
   } else {
     console.log("\n   schriften/ fehlt — gewählte Schriften fallen auf die Systemschrift zurück.");
   }
+}
+
+/* ─── 5d · Bilder des Saalplans ─────────────────────────────────
+   Möbel, Gäste, Wagen und Böden (erzeuger/saal/), nach /saal/. Fehlen
+   sie, zeichnet das Board den Plan wie früher als Vektorgrafik. */
+{
+  const von = path.join(WURZEL, "auslieferung", "saal");
+  if(fs.existsSync(von)){
+    ordner(path.join(ZIEL, "saal"));
+    const l = fs.readdirSync(von);
+    for(const f of l) fs.copyFileSync(path.join(von, f), path.join(ZIEL, "saal", f));
+    console.log("\n   saal/ übernommen (" + l.length + " Dateien)");
+  } else console.log("\n   saal/ fehlt — der Saalplan zeigt die einfache Zeichnung.");
 }
 
 /* ─── 6 · Was noch fehlt, laut sagen ────────────────────────────

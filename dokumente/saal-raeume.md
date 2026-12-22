@@ -140,3 +140,18 @@ Vorführstand von vor dem 10.11. (Küchenblock im Haupt-Raum) selbst ein — der
 Wände (die Oberfläche sagt es). Keine Kollisionsprüfung (Räume, Wände, Tische dürfen sich überlappen). Nur gerade
 Wände. Türen schneiden im 3D-Bild keine Wand aus (Gasträume haben dort keine hohen Wände); die Schwelle zeigt die
 Tür. Kopfloses Chromium, kein iPhone.
+
+---
+
+## Gerechnete Bilder, Gäste am Tisch, Wagen, Sperre (21.12.)
+
+| Was | Wo | Wie |
+|---|---|---|
+| Realistische Möbel, Gäste, Wagen | `auslieferung/saal/*.webp`, `erzeuger/saal/` | Eigener Pfadverfolger (`maler.c`) in genau der Projektion von `saalP()`, 128 px je Meter. Die alte Zeichnung liegt unsichtbar darunter: Sie trägt die Tapflächen und ist der Rückfall, wenn Bilder fehlen. |
+| Gäste sitzen | `saalGaesteZahl()` | So viele besetzte Stühle, wie der Tisch meldet: Service vor Angabe des Gastes (`bestellungen.personen`). Unbekannt = leere Stühle. |
+| Personenzahl vom Gast | Hub `#/personen`, `bestellung_personen_setzen` | Pop-Art-Kästen vor der Auswahl, einmal je Besuch, überspringbar. Steht auch auf dem Küchenbon. |
+| Außenbereich | `SAAL_DRAUSSEN` | Bereiche, deren Name Terrasse, Garten, Außen, Hof, Balkon, Veranda oder Dach enthält, bekommen Steinplatten und keine Wände. |
+| Wagen und Aufgaben | `lieferwagen`, `lieferauftraege` | Höchstens 6 Wagen; Lieferung → Wagen → „Losfahren“ → „Geliefert“ (setzt die Bestellung auf fertig). |
+| Sperre | `saal_einstellungen.gesperrt` | Schützt vor Versehen, kein Recht. Der Stift fragt, danach ist wieder zu. |
+
+Tische mit mehr als 12 Stühlen behalten die einfache Zeichnung. Kopfloses Chromium, kein iPhone.

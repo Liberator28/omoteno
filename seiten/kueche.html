@@ -502,6 +502,7 @@ body[data-spalten="4"] .feld{grid-template-columns:repeat(4,1fr)}
   font-size:calc(10px * var(--skala)); font-weight:800; letter-spacing:.08em;
   text-transform:uppercase;
 }
+.marke.gaeste{background:rgba(255,255,255,.12);color:inherit;box-shadow:inset 0 0 0 1px currentColor}
 .marke.kueche{background:rgba(201,162,39,.18);color:var(--messing)}
 .marke.theke{background:rgba(79,165,168,.18);color:var(--telefon)}
 .marke.arbeit{background:rgba(111,174,106,.16);color:var(--gut)}
@@ -1318,7 +1319,7 @@ var BON_SPALTEN = "id,betrieb_id,quelle,status,tisch,positionen,notiz," +
                    /* Für Telefonbestellungen: Wer hat angerufen, wann
                       will er es abholen. Am Tisch sind die Felder leer
                       und kosten nichts. */
-                   "gast_name,gast_telefon,abholung,wunschzeit,tagesnummer," +
+                   "gast_name,gast_telefon,abholung,wunschzeit,tagesnummer,personen," +
                    /* Wohin geliefert wird und was die Lieferung kostet.
                       Fehlen die Spalten in der Abfrage, kaeme der Bon
                       ohne Adresse an — und ein Fahrer ohne Adresse ist
@@ -1722,7 +1723,7 @@ function bonSignatur(liste){
               Minuten-Knöpfe nach dem Tippen stehen, bis zufällig
               etwas anderes den Bon ändert. Der Zeitpunkt selbst
               bleibt draußen — sonst wäre jede Minute ein Neuaufbau. */
-           (b.wartezeit_min || "") + ":" +
+           (b.wartezeit_min || "") + ":" + (b.personen || "") + ":" +   /* die Personenzahl kommt einen Augenblick nach der Bestellung */
            /* Ein Storno MUSS die Karte neu bauen: Die gestrichene
               Zeile ist eine Änderung am Bon, nicht an einer Uhr. */
            ((b.storno && b.storno.length) || 0) + ":" +
@@ -1830,6 +1831,8 @@ function zeichne(){
              (spurFertig(b, s) ? " ✓" : "") + '</span>';
     }).join("");
     if(b.status === "arbeit" && !alleAbgehakt) marken += '<span class="marke arbeit">läuft</span>';
+    /* Zu wievielt am Tisch (vom Gast vor der Bestellung angegeben, 21.12.) — für Besteck, Brot und Timing. */
+    if(b.quelle === "tisch" && Number(b.personen) > 0) marken += '<span class="marke gaeste">' + (Number(b.personen) === 1 ? "1 Gast" : Number(b.personen) + " Gäste") + '</span>';
     if(b.zugewiesen != null) marken += '<span class="marke team">→ ' + h(TEAM_NUMMERN[b.zugewiesen] ? b.zugewiesen + " · " + TEAM_NUMMERN[b.zugewiesen] : "Nr. " + b.zugewiesen) + '</span>';
 
     /* Posten aller Spuren, die diese Ansicht betreffen */
