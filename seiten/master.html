@@ -495,6 +495,24 @@ button:active{transition-duration:.09s}
    Rolle und welchem Sperrstand — automatisch aus master_zugaenge()
    (migration-pin.sql), nicht von Hand gepflegt. Dieselbe .stand-
    Badgesprache wie bei den Anfragen, drei weitere Zustände. */
+/* Kunden anlegen, Zugänge und Adressen (21.12.) */
+.kd-paar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}
+.kd-paar > *{min-width:0}
+.kd-wahl{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 18px}
+.kd-wahl button{min-height:64px;border-radius:14px;border:2px solid var(--stroke);background:var(--kg,#1A1410);color:var(--kt,#FBF6F2);font:inherit;font-weight:700;font-size:14px;text-align:left;padding:10px 12px;display:flex;flex-direction:column;justify-content:space-between;gap:8px}
+.kd-wahl button[aria-checked="true"]{border-color:var(--amber);box-shadow:0 0 0 2px var(--amber)}
+.kd-wahl i{display:flex;gap:5px}.kd-wahl u{width:16px;height:16px;border-radius:50%;background:var(--f,#888);border:1px solid rgba(255,255,255,.35)}
+.kd-adresse{display:flex;align-items:center;gap:8px;margin:0 0 18px}
+.kd-adresse input{margin:0;flex:1 1 auto;min-width:0}.kd-adresse span{color:var(--text-dim);font-size:15px;flex:none}
+.kd-schritt{display:flex;gap:12px;align-items:flex-start;padding:14px 0;border-top:1px solid var(--stroke);font-size:15px}
+.kd-schritt b{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--stroke-strong);font-size:14px;color:var(--text-dim)}
+.kd-schritt[data-s="ok"] b{background:var(--sage);color:#10180F;border-color:transparent}
+.kd-schritt[data-s="fehler"] b{background:var(--alert);color:#1B0704;border-color:transparent}
+.kd-schritt small{display:block;color:var(--text-dim);font-size:13px;line-height:1.45;margin-top:2px;overflow-wrap:anywhere}
+.kd-kopie{white-space:pre-wrap;overflow-wrap:anywhere;background:rgba(0,0,0,.28);border:1px solid var(--stroke);border-radius:14px;padding:14px;font-size:14px;line-height:1.5;margin:0 0 14px;-webkit-user-select:text;user-select:text}
+.kd-knoepfe{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
+.kd-knoepfe .btn-small{min-height:46px}
+.zugang[data-zugang]{cursor:pointer}
 .zugang{
   padding:16px 20px; margin-bottom:10px;
   display:flex; align-items:center; gap:14px; flex-wrap:wrap;
@@ -832,10 +850,13 @@ textarea:focus{background-color:rgba(0,0,0,.34); border-color:rgba(240,168,104,.
     <button class="mini" id="anfragenToggle" type="button">Erledigte zeigen</button></p>
   <div id="anfragenListe"></div>
 
-  <p class="section-label">Betriebe<span class="rechts" id="aktivNote">—</span></p>
+  <p class="section-label">Kunden &amp; Betriebe<span class="rechts" id="aktivNote">—</span>
+    <button class="mini" id="einrichtungBtn" type="button">Einrichtung</button></p>
+  <button class="btn-primary" id="kundeNeuBtn" type="button" style="margin:0 0 16px">＋ Neuen Kunden anlegen</button>
   <div id="betriebeListe"></div>
 
-  <p class="section-label">Zugänge<span class="rechts" id="zugaengeNote">—</span></p>
+  <p class="section-label">Zugänge<span class="rechts" id="zugaengeNote">—</span>
+    <button class="mini" id="zugangNeuBtn" type="button">＋ Zugang</button></p>
   <div id="zugaengeListe"></div>
 
   <p class="section-label">Alessia am Telefon<span class="rechts" id="alessiaNote">—</span></p>
@@ -1571,6 +1592,7 @@ function pinSchirm(rufen, s){
         return {
           id: String(r.id),
           name: S.betriebName ? r[S.betriebName] : ('Betrieb ' + String(r.id).slice(0,6)),
+          slug: r.slug || '', zustand: r.zustand || '',
           ort:  S.betriebOrt  ? r[S.betriebOrt]  : ''
         };
       });
@@ -1897,7 +1919,7 @@ function pinSchirm(rufen, s){
 
     if(!STATE.betriebe.length){
       box.innerHTML = '<div class="card empty">Noch keine Betriebe in der Datenbank.<br>' +
-        'Lege in Supabase eine Zeile in der Tabelle <b>' + esc(T.betriebe) + '</b> an, dann erscheint sie hier.</div>';
+        'Tippe oben auf <b>Neuen Kunden anlegen</b>.</div>';
       return;
     }
 
@@ -1941,6 +1963,182 @@ function pinSchirm(rufen, s){
   }
 
   /* ============================================================
+     6.5a KUNDEN ANLEGEN, ADRESSEN, ZUGÄNGE (Wunsch 21.12.)
+     „In meinem Master Board eigene Kunden hinzufügen … eigener Zugang
+     mit Domain, alles gesteuert vom Master. Ich kann dort Zugänge verteilen.“
+
+     Betrieb und Adresse: master_kunde_anlegen (migration-kunden-
+     infrastruktur.sql). Konto: Serverfunktion master-zugang (seit
+     25.09. live, bisher rief sie niemand auf). Netlify: Serverfunktion
+     master-kunde — der Netlify-Schlüssel liegt nur dort, nie hier.
+     Jeder Schritt meldet sich einzeln; scheitert einer, bleiben die
+     davor bestehen und er lässt sich allein wiederholen.
+     ============================================================ */
+  var KD_STILE = {"Hell & warm": {"farben": {"grund": "#FBF6F2", "flaeche": "#FFFFFF", "flaeche2": "#F4EBE3", "band": "#2A1A14", "bandText": "#FBF6F2", "tinte": "#2A1A14", "tinteLeise": "#846C62", "tinteStill": "#A6907F", "linie": "#EBDFD5", "linieStark": "#DCCBBE", "akzent": "#C8202E", "akzent2": "#B07A11", "gut": "#5F7F42", "akzent2Flaeche": "rgba(242,180,65,.20)"}, "abend": {"an": true, "ab": 18, "grund": "#1A100C", "flaeche": "#241812", "flaeche2": "#2E2018", "band": "#3A2418", "tinte": "#FBF6F2", "tinteLeise": "#B69C8D", "tinteStill": "#8A7263", "linie": "#3A2519", "linieStark": "#4A3122", "akzent": "#F0616D", "akzent2": "#F2B441", "gut": "#9CBE72", "akzent2Flaeche": "rgba(242,180,65,.16)"}, "kopf": "serif-klassisch"}, "Holzofen": {"farben": {"grund": "#15100C", "flaeche": "#1F1813", "flaeche2": "#2A2019", "band": "#0F0B08", "bandText": "#F7EBD3", "tinte": "#F7EBD3", "tinteLeise": "#BFAE93", "tinteStill": "#8E7F69", "linie": "#33281F", "linieStark": "#4A3B2E", "akzent": "#E3B04B", "akzent2": "#E85A41", "gut": "#5FB86A"}, "abend": {"an": false, "ab": 18}, "kopf": "serif-hoch"}, "Bar bei Nacht": {"farben": {"grund": "#0B0C0F", "flaeche": "#16181D", "flaeche2": "#1E2127", "band": "#08090C", "bandText": "#F5F5F2", "tinte": "#F5F5F2", "tinteLeise": "#9BA0A8", "tinteStill": "#6E737B", "linie": "#282B31", "linieStark": "#3A3E46", "akzent": "#22B8E0", "akzent2": "#F5B419", "gut": "#4CAF7D"}, "abend": {"an": false, "ab": 18}, "kopf": "grotesk"}, "Gold & Rot": {"farben": {"grund": "#1B1310", "flaeche": "#241A15", "flaeche2": "#2E221A", "band": "#6E1717", "bandText": "#F5DFA0", "tinte": "#F1E2C4", "tinteLeise": "#C9AE86", "tinteStill": "#A3906F", "linie": "#3A2B20", "linieStark": "#4E3B29", "akzent": "#E0B24E", "akzent2": "#D07A45", "gut": "#357849"}, "abend": {"an": true, "ab": 19, "grund": "#100B09", "flaeche": "#1A1310", "flaeche2": "#241B14", "band": "#4A0F0F", "bandText": "#F3D791", "tinte": "#F7EAD2", "tinteLeise": "#D2B98F", "tinteStill": "#AC9670", "linie": "#2A1F16", "linieStark": "#3A2C1E", "akzent": "#E9BD5C", "akzent2": "#D6875A", "gut": "#357849"}, "kopf": "serif-klassisch"}};
+  var KD_KACHELN = [{"schluessel": "speisekarte", "an": true, "titel": "Speisekarte", "unter": "Die Karte zum Bestellen", "icon": "speise"}, {"schluessel": "getraenke", "an": true, "titel": "Getränke", "unter": "Wein, Kaffee, Alkoholfreies", "icon": "glas"}, {"schluessel": "tischruf", "an": true, "titel": "Service rufen", "unter": "Service per Tipp rufen", "icon": "hand"}, {"schluessel": "meintisch", "an": true, "titel": "Mein Tisch", "unter": "Ihre Besuche und Lieblinge – ohne Konto", "icon": "herz"}, {"schluessel": "reservierung", "an": true, "titel": "Tisch anfragen", "unter": "Anfrage ans Team", "icon": "kalender"}, {"schluessel": "kontakt", "an": true, "titel": "Öffnungszeiten & Weg", "unter": "Wann wir da sind, wie Sie herkommen", "icon": "ort"}];
+  var KD_PLAENE = [['basic','Tisch'],['assistent','Assistent'],['alessia','Alessia']];
+  function kundeRuf(fn, koerper){
+    return sb.functions.invoke(fn, { body:koerper }).then(function(r){
+      if(r.error){ console.log(LOG, 'FEHLER', fn, r.error.message); return { ok:false, grund:/404|not found/i.test(String(r.error.message)) || (r.error.context && r.error.context.status === 404) ? 'fehlt_' + fn : 'netz' }; }
+      return r.data || { ok:false, grund:'netz' };
+    }).catch(function(){ return { ok:false, grund:'netz' }; });
+  }
+  function kundeRpc(name, werte){
+    return sb.rpc(name, werte || {}).then(function(r){
+      if(r.error){ console.log(LOG, 'FEHLER', name, r.error.message); return { ok:false, grund:/42883|PGRST202/.test(String(r.error.code)) ? 'migration' : 'netz' }; }
+      return r.data;
+    }).catch(function(){ return { ok:false, grund:'netz' }; });
+  }
+  function kundeSatz(a){
+    return ({ kein_master:'Bitte neu anmelden und die PIN eingeben.', migration:'Dafür fehlt noch migration-kunden-infrastruktur.sql in der Datenbank.',
+      'fehlt_master-kunde':'Die Serverfunktion master-kunde ist noch nicht ausgerollt.', 'fehlt_master-zugang':'Die Serverfunktion master-zugang ist nicht ausgerollt.',
+      name:'Der Name braucht 2 bis 80 Zeichen, ohne < und >.', adresse:'Diese Adresse geht nicht. Erlaubt sind a–z, 0–9 und Bindestrich, mindestens 3 Zeichen.', vergeben:'Diese Adresse ist schon vergeben.',
+      email:'Die E-Mail-Adresse stimmt nicht.', passwort_kurz:'Das Passwort braucht mindestens 10 Zeichen.', selbst:'Dich selbst kannst du nicht sperren oder entfernen.', zu_viele:'Mehr als 5 Adressen je Kunde gehen nicht.',
+      einrichtung:'Netlify ist noch nicht verbunden – siehe „Einrichtung“.', netlify:'Netlify hat abgelehnt' + (a && a.code ? ' (' + a.code + ')' : '') + '.', schranke:'Die Datenbank hat einen Wert abgelehnt.', form:'Ein Wert liegt außerhalb der Grenzen.',
+      auth:'Konto nicht gespeichert' + (a && a.text ? ': ' + a.text : '') + '.', netz:'Keine Verbindung – bitte noch einmal.' })[a && a.grund] || 'Das hat nicht geklappt.';
+  }
+  function kundeSlug(w){
+    return String(w || '').toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/&/g,'-und-').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40).replace(/-+$/,'');
+  }
+  /* 14 Zeichen ohne Verwechsler (0/O, 1/l/I); gleichverteilt, Überhang wird verworfen. */
+  function kundePasswort(){
+    var z = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789', aus = '';
+    while(aus.length < 14){ var b = new Uint8Array(32); crypto.getRandomValues(b); for(var i = 0; i < 32 && aus.length < 14; i++) if(b[i] < 256 - 256 % z.length) aus += z[b[i] % z.length]; }
+    return aus;
+  }
+  function kundeBlatt(k){
+    var st = KD_STILE[k.stil];
+    return { version:1, betrieb:{ name:k.name, claim:k.claim || 'Schön, dass Sie da sind.', begruessung:'Herzlich willkommen.', strasse:k.strasse, ort:k.ort, slug:k.slug },
+      farben:st.farben, abend:st.abend, form:{ rundung:16, rundungKlein:11, rand:18, schatten:'weich' }, schrift:{ kopf:st.kopf, text:'system', groesse:1 },
+      logo:{ art:'text', text:k.name.slice(0, 24), bild:'', hoehe:30 }, startstil:'premium', geruestKarte:{ speisekarte:[], getraenke:[], cocktails:[] },
+      bereiche:{ speisekarte:true, getraenke:true, cocktails:false, reservierung:true, tischruf:true, musikwunsch:false, quiz:false, trinkgeld:false }, avatar:{ art:'freundlich', name:'', figur:'platte' }, empfehlung:[], zeiten:[0,1,2,3,4,5,6].map(function(){ return k.von + ' – ' + k.bis; }), kacheln:KD_KACHELN };
+  }
+  function kundeText(k){
+    return 'Hallo,\n\nIhr Omoteno-Zugang für ' + k.name + ' ist bereit.\n\nGästeseite: https://' + k.adresse + '\nBestell-Board: https://omoteno.de/admin\nKüche: https://omoteno.de/kueche\n\nE-Mail: ' + k.email +
+      (k.vorhanden ? '\nPasswort: Ihr bisheriges Passwort' : '\nPasswort: ' + k.passwort + '\n\nBitte ändern Sie das Passwort nach der ersten Anmeldung.');
+  }
+  function oeffneKundeNeu(){
+    var stil = Object.keys(KD_STILE)[0], slugVonHand = false;
+    var ov = baueSheet('<h3>Neuer Kunde</h3><p class="sub">Legt Betrieb, Zugang, Adresse und Gästeseite in einem Rutsch an.</p><div id="kdForm">' +
+      '<label for="kdName">Name des Betriebs</label><input id="kdName" type="text" maxlength="80" autocomplete="off">' +
+      '<label for="kdSlug">Adresse</label><div class="kd-adresse"><input id="kdSlug" type="text" maxlength="40" autocapitalize="none" autocomplete="off" spellcheck="false"><span>.omoteno.de</span></div>' +
+      '<label id="kdStilL">Stil der Gästeseite</label><div class="kd-wahl" id="kdStil" role="radiogroup" aria-labelledby="kdStilL">' + Object.keys(KD_STILE).map(function(n){ var f = KD_STILE[n].farben;
+        return '<button type="button" role="radio" data-stil="' + esc(n) + '" aria-checked="' + (n === stil) + '" style="--kg:' + f.grund + ';--kt:' + f.tinte + '">' + esc(n) + '<i>' + [f.band, f.akzent, f.akzent2, f.gut].map(function(x){ return '<u style="--f:' + x + '"></u>'; }).join('') + '</i></button>'; }).join('') + '</div>' +
+      '<label for="kdClaim">Satz unter dem Namen (freiwillig)</label><input id="kdClaim" type="text" maxlength="60">' +
+      '<div class="kd-paar"><div><label for="kdStrasse">Straße</label><input id="kdStrasse" type="text" maxlength="80"></div><div><label for="kdOrt">PLZ und Ort</label><input id="kdOrt" type="text" maxlength="60"></div></div>' +
+      '<div class="kd-paar"><div><label for="kdVon">Täglich offen von</label><input id="kdVon" type="text" inputmode="numeric" maxlength="5" value="11:00"></div><div><label for="kdBis">bis</label><input id="kdBis" type="text" inputmode="numeric" maxlength="5" value="22:00"></div></div>' +
+      '<label for="kdMail">E-Mail des Inhabers</label><input id="kdMail" type="email" autocomplete="off" autocapitalize="none">' +
+      '<label for="kdPass">Passwort (vorgeschlagen)</label><input id="kdPass" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" value="' + kundePasswort() + '">' +
+      '<div class="kd-paar"><div><label for="kdPlan">Paket</label><select id="kdPlan">' + KD_PLAENE.map(function(p){ return '<option value="' + p[0] + '">' + p[1] + '</option>'; }).join('') + '</select></div>' +
+      '<div><label for="kdPreis">Euro je Monat</label><input id="kdPreis" type="text" inputmode="decimal" value="79"></div></div>' +
+      '<label for="kdTage">Testphase in Tagen</label><input id="kdTage" type="text" inputmode="numeric" value="30">' +
+      '<div id="kdMeldung" class="msg err hidden" role="alert"></div><button id="kdLos" class="btn-primary" type="button">Kunde anlegen</button></div><div id="kdLauf" class="hidden"></div>' +
+      '<button id="kdZu" class="btn-ghost" type="button">Abbrechen</button>');
+    if(!ov) return;
+    function $o(x){ return ov.querySelector(x); }
+    $o('#kdZu').addEventListener('click', function(){ ov.remove(); });
+    $o('#kdName').addEventListener('input', function(){ if(!slugVonHand) $o('#kdSlug').value = kundeSlug(this.value); });
+    $o('#kdSlug').addEventListener('input', function(){ slugVonHand = true; });
+    $o('#kdSlug').addEventListener('change', function(){ this.value = kundeSlug(this.value); });
+    $o('#kdStil').addEventListener('click', function(e){ var k = e.target.closest('[data-stil]'); if(!k) return; stil = k.getAttribute('data-stil'); Array.prototype.forEach.call(this.children, function(x){ x.setAttribute('aria-checked', String(x === k)); }); });
+    $o('#kdLos').addEventListener('click', function(){
+      var k = { stil:stil, name:$o('#kdName').value.trim().replace(/\s+/g,' '), slug:kundeSlug($o('#kdSlug').value), claim:$o('#kdClaim').value.trim(), strasse:$o('#kdStrasse').value.trim(), ort:$o('#kdOrt').value.trim(),
+        email:$o('#kdMail').value.trim().toLowerCase(), passwort:$o('#kdPass').value.trim(), von:$o('#kdVon').value.trim(), bis:$o('#kdBis').value.trim(), plan:$o('#kdPlan').value, preis:Number($o('#kdPreis').value.replace(',', '.')), tage:parseInt($o('#kdTage').value, 10) };
+      var satz = k.name.length < 2 || /[<>\\]/.test(k.name) ? kundeSatz({ grund:'name' }) : !/^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(k.slug) ? kundeSatz({ grund:'adresse' }) : !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(k.email) ? kundeSatz({ grund:'email' })
+        : k.passwort.length < 10 ? kundeSatz({ grund:'passwort_kurz' }) : !(k.preis >= 0 && k.preis <= 10000) || !(k.tage >= 1 && k.tage <= 365) ? 'Preis oder Testtage stimmen nicht (1 bis 365 Tage).' : '';
+      if(!satz && !(/^([01]\d|2[0-3]):[0-5]\d$/.test(k.von) && /^([01]\d|2[0-3]):[0-5]\d$/.test(k.bis))) satz = 'Öffnungszeiten bitte als 11:00 und 22:00 schreiben.';
+      if(/[<>\\]/.test(k.claim + k.strasse + k.ort)) satz = 'Bitte ohne die Zeichen < und > schreiben.';
+      var m = $o('#kdMeldung'); m.textContent = satz; m.classList.toggle('hidden', !satz); if(satz) return;
+      kundeAnlegen(ov, k);
+    });
+  }
+  function kundeAnlegen(ov, k){
+    var S4 = [['Betrieb', 'Eintrag, Paket und Testphase'], ['Zugang', k.email], ['Gästeseite', 'wird gebaut, dauert etwa zwei Minuten'], ['Adresse', k.slug + '.omoteno.de']], stand = ['', '', '', ''], text = ['', '', '', ''];
+    ov.querySelector('#kdForm').classList.add('hidden'); var box = ov.querySelector('#kdLauf'); box.classList.remove('hidden'); ov.querySelector('#kdZu').textContent = 'Schließen';
+    function malen(fertig){
+      box.innerHTML = S4.map(function(s, i){ return '<div class="kd-schritt" data-s="' + stand[i] + '"><b>' + (stand[i] === 'ok' ? '✓' : stand[i] === 'fehler' ? '!' : stand[i] === 'laeuft' ? '…' : i + 1) + '</b><div>' + s[0] + '<small>' + esc(text[i] || s[1]) + '</small></div></div>'; }).join('') +
+        (fertig ? (stand.indexOf('fehler') >= 0 ? '<button class="btn-primary" id="kdNochmal" type="button" style="margin:14px 0">Offene Schritte wiederholen</button>' : '') +
+          (stand[1] === 'ok' ? '<p class="section-label" style="margin-top:18px">Zugangsdaten für den Kunden</p><div class="kd-kopie" id="kdText">' + esc(kundeText(k)) + '</div><p class="sub">Das Passwort steht nur jetzt hier. Danach lässt es sich nur neu setzen.</p><button class="btn-small accent" id="kdKopie" type="button" style="min-height:46px;margin-bottom:12px">Text kopieren</button>' : '') : '');
+      var n = box.querySelector('#kdNochmal'), c = box.querySelector('#kdKopie');
+      if(n) n.addEventListener('click', lauf); if(c) c.addEventListener('click', function(){ kopiere(kundeText(k)); });
+    }
+    function schritt(i, tun){ if(stand[i] === 'ok') return Promise.resolve(true); stand[i] = 'laeuft'; text[i] = ''; malen(false);
+      return tun().then(function(a){ stand[i] = a && a.ok ? 'ok' : 'fehler'; text[i] = a && a.ok ? (a.satz || '') : kundeSatz(a); malen(false); return !!(a && a.ok); }); }
+    function lauf(){
+      schritt(0, function(){ return kundeRpc('master_kunde_anlegen', { p_name:k.name, p_slug:k.slug, p_markenblatt:kundeBlatt(k), p_plan:k.plan, p_preis:k.preis, p_test_tage:k.tage }).then(function(a){ if(a && a.ok){ k.id = a.id; k.adresse = a.adresse; } return a; }); })
+      .then(function(ok){ if(!ok){ malen(true); if(!k.id){ ov.querySelector('#kdForm').classList.remove('hidden'); } return; }
+        ov.querySelector('#kdForm').classList.add('hidden');
+        return schritt(1, function(){ return kundeRuf('master-zugang', { aktion:'anlegen', email:k.email, passwort:k.passwort, betrieb_id:k.id, rolle:'inhaber' }).then(function(a){ k.vorhanden = !!(a && a.vorhanden); if(k.vorhanden) a.satz = 'Konto gab es schon – der Betrieb ist jetzt dabei, das Passwort bleibt'; return a; }); })
+        .then(function(){ return schritt(2, function(){ return kundeRuf('master-kunde', { aktion:'bauen' }).then(function(a){ if(a && a.ok) a.satz = 'Bau läuft'; return a; }); }); })
+        .then(function(){ return schritt(3, function(){ return kundeRuf('master-kunde', { aktion:'verbinden', adresse:k.adresse }).then(function(a){ if(a && a.ok) a.satz = a.stand === 'verbunden' ? 'verbunden' : 'angemeldet – erreichbar, sobald Bau und Zertifikat fertig sind'; return a; }); }); })
+        .then(function(){ malen(true); ladeAlles(); }); });
+    }
+    lauf();
+  }
+  /* Adressen eines Kunden: Stand, prüfen, eigene Domain dazu, lösen. */
+  function adressenZeichnen(ov, betriebId){
+    var box = ov.querySelector('#kdAdressen'); if(!box) return;
+    sb.rpc('master_adressen').then(function(r){
+      if(r.error){ box.innerHTML = '<p class="sub">' + esc(kundeSatz({ grund:/42883|PGRST202/.test(String(r.error.code)) ? 'migration' : 'netz' })) + '</p>'; return; }
+      var l = (r.data || []).filter(function(x){ return x.betrieb_id === betriebId; }), W = { neu:'noch nicht verbunden', wartet:'wartet', verbunden:'verbunden', fehler:'Fehler' };
+      box.innerHTML = (l.length ? l.map(function(x){ return '<div class="zeile" data-adr="' + esc(x.adresse) + '"><span class="z-meta" style="font-size:14px"><b style="color:var(--text)">' + esc(x.adresse) + '</b><br>' + esc(W[x.stand] || x.stand) + (x.meldung ? ' · ' + esc(x.meldung) : '') +
+          (x.eigene && x.stand !== 'verbunden' ? '<br>Beim Domain-Anbieter: CNAME auf omoteno.de-Projekt (peppy-crepe-6d4201.netlify.app)' : '') + '</span><button type="button" data-adr-tun="' + (x.stand === 'neu' || x.stand === 'fehler' ? 'verbinden' : 'pruefen') + '">' + (x.stand === 'neu' || x.stand === 'fehler' ? 'Verbinden' : 'Prüfen') + '</button><button type="button" data-adr-tun="loesen" aria-label="' + esc(x.adresse) + ' lösen">✕</button></div>'; }).join('') : '<p class="sub">Dieser Betrieb wird noch über das Verzeichnis ausgeliefert. Eine Adresse von hier kommt dazu, die alte bleibt.</p>') +
+        '<div class="kd-adresse" style="margin-top:14px"><input type="text" id="kdDomain" placeholder="bestellen.restaurant.de" autocapitalize="none" autocomplete="off" spellcheck="false" aria-label="Weitere Adresse"><button type="button" class="btn-small" id="kdDomainPlus" style="min-height:46px">Dazu</button></div>';
+      box.querySelector('#kdDomainPlus').onclick = function(){ var w = box.querySelector('#kdDomain').value.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+        kundeRpc('master_adresse_setzen', { p_betrieb:betriebId, p_adresse:w, p_weg:false }).then(function(a){ if(a && a.ok){ toast('Adresse eingetragen – jetzt den CNAME setzen, dann „Verbinden“ und „Hub neu bauen“', 'ok'); adressenZeichnen(ov, betriebId); } else toast(kundeSatz(a), 'err'); }); };
+      box.onclick = function(e){ var t = e.target.closest('[data-adr-tun]'); if(!t) return; var adr = t.closest('[data-adr]').getAttribute('data-adr'), tun = t.getAttribute('data-adr-tun');
+        if(tun === 'loesen' && !confirm(adr + ' lösen? Gäste erreichen die Seite darüber nicht mehr.')) return;
+        t.disabled = true;
+        kundeRuf('master-kunde', { aktion:tun, adresse:adr }).then(function(a){
+          if(!a.ok){ t.disabled = false; toast(kundeSatz(a), 'err'); return; }
+          if(tun !== 'loesen'){ toast(a.stand === 'verbunden' ? 'Verbunden' : 'Noch nicht erreichbar: ' + (a.meldung || 'wartet'), a.stand === 'verbunden' ? 'ok' : undefined); adressenZeichnen(ov, betriebId); return; }
+          kundeRpc('master_adresse_setzen', { p_betrieb:betriebId, p_adresse:adr, p_weg:true }).then(function(){ adressenZeichnen(ov, betriebId); }); }); };
+    });
+  }
+  function oeffneZugangNeu(betriebId){
+    if(!STATE.betriebe.length){ toast('Erst einen Kunden anlegen', 'err'); return; }
+    var ov = baueSheet('<h3>Zugang verteilen</h3><p class="sub">Das Konto gilt sofort, ohne Bestätigungsmail. Gibt es die E-Mail schon, kommt nur der Betrieb dazu.</p>' +
+      '<label for="zgBetrieb">Betrieb</label><select id="zgBetrieb">' + STATE.betriebe.map(function(b){ return '<option value="' + esc(b.id) + '"' + (b.id === betriebId ? ' selected' : '') + '>' + esc(b.name) + '</option>'; }).join('') + '</select>' +
+      '<label for="zgRolle">Rolle</label><select id="zgRolle"><option value="inhaber">Inhaber – alles</option><option value="team">Team – Bestellungen und Tische</option><option value="kueche">Küche – nur Küchen-Board</option></select>' +
+      '<label for="zgMail">E-Mail</label><input id="zgMail" type="email" autocomplete="off" autocapitalize="none"><label for="zgPass">Passwort (vorgeschlagen)</label><input id="zgPass" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" value="' + kundePasswort() + '">' +
+      '<div id="zgMeldung" class="msg hidden" role="status"></div><button id="zgLos" class="btn-primary" type="button">Zugang anlegen</button><button id="zgZu" class="btn-ghost" type="button">Schließen</button>');
+    if(!ov) return; var q = function(x){ return ov.querySelector(x); };
+    q('#zgZu').addEventListener('click', function(){ ov.remove(); });
+    q('#zgLos').addEventListener('click', function(){ var k = this, mail = q('#zgMail').value.trim().toLowerCase(), pw = q('#zgPass').value.trim(); k.disabled = true;
+      kundeRuf('master-zugang', { aktion:'anlegen', email:mail, passwort:pw, betrieb_id:q('#zgBetrieb').value, rolle:q('#zgRolle').value }).then(function(a){ k.disabled = false;
+        var m = q('#zgMeldung'); m.classList.remove('hidden'); m.classList.toggle('err', !a.ok); m.textContent = a.ok ? (a.vorhanden ? 'Das Konto gab es schon – der Betrieb ist dabei, das Passwort bleibt.' : 'Angelegt: ' + mail + ' · ' + pw) : kundeSatz(a); if(a.ok) ladeAlles(); }); });
+  }
+  function oeffneZugang(schluessel){
+    var t = schluessel.split('|'), z = (RAW.zugaenge || []).filter(function(x){ return x.nutzer_id === t[0] && (x.betrieb_id || '') === t[1]; })[0]; if(!z) return;
+    var ov = baueSheet('<h3>' + esc(z.email || 'Zugang') + '</h3><p class="sub">' + esc(z.betrieb_name || 'ohne Betrieb') + '</p>' +
+      (z.betrieb_id ? '<label for="zgR">Rolle</label><select id="zgR">' + [['inhaber','Inhaber'],['team','Team'],['kueche','Küche']].map(function(x){ return '<option value="' + x[0] + '"' + (x[0] === z.rolle ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select>' : '') +
+      '<div class="kd-knoepfe">' + (z.betrieb_id ? '<button class="btn-small" type="button" data-zg="rolle">Rolle speichern</button>' : '') + '<button class="btn-small" type="button" data-zg="passwort">Neues Passwort</button>' + (z.bestaetigt ? '' : '<button class="btn-small" type="button" data-zg="bestaetigen">Freischalten</button>') +
+      '' + (z.gebannt ? '<button class="btn-small" type="button" data-zg="zulassen">Wieder zulassen</button>' : '<button class="btn-small clear" type="button" data-zg="sperren">Konto sperren</button>') + (z.betrieb_id ? '<button class="btn-small clear" type="button" data-zg="entfernen">Aus dem Betrieb entfernen</button>' : '') + '</div><div id="zgM" class="msg hidden" role="status"></div><button id="zgZu" class="btn-ghost" type="button">Schließen</button>');
+    if(!ov) return; ov.querySelector('#zgZu').addEventListener('click', function(){ ov.remove(); });
+    ov.addEventListener('click', function(e){ var k = e.target.closest('[data-zg]'); if(!k) return; var was = k.getAttribute('data-zg'), pw = '', p = { aktion:was, nutzer_id:z.nutzer_id, betrieb_id:z.betrieb_id };
+      if(was === 'rolle') p.rolle = ov.querySelector('#zgR').value;
+      if(was === 'passwort'){ if(!confirm('Neues Passwort setzen? Das alte gilt dann nicht mehr.')) return; p.passwort = pw = kundePasswort(); }
+      if(was === 'sperren'){ if(!confirm('Konto sperren? ' + z.email + ' kommt nicht mehr hinein.')) return; p.an = true; }
+      if(was === 'zulassen'){ p.aktion = 'sperren'; p.an = false; }
+      if(was === 'entfernen' && !confirm(z.email + ' aus ' + z.betrieb_name + ' entfernen?')) return;
+      k.disabled = true; kundeRuf('master-zugang', p).then(function(a){ k.disabled = false; var m = ov.querySelector('#zgM'); m.classList.remove('hidden'); m.classList.toggle('err', !a.ok); m.textContent = a.ok ? (pw ? 'Neues Passwort: ' + pw : 'Gespeichert.') : kundeSatz(a); if(a.ok) ladeAlles(); }); });
+  }
+  /* Einmalige Einrichtung: was steht, was fehlt — gemessen, nicht behauptet. */
+  function oeffneEinrichtung(){
+    var ov = baueSheet('<h3>Einrichtung</h3><p class="sub">Einmal erledigen, danach legt der Master Kunden allein an.</p><div id="erListe"><p class="sub">Wird geprüft …</p></div><button id="erZu" class="btn-ghost" type="button">Schließen</button>');
+    if(!ov) return; ov.querySelector('#erZu').addEventListener('click', function(){ ov.remove(); });
+    Promise.all([sb.rpc('master_adressen').then(function(r){ return !r.error; }, function(){ return false; }), kundeRuf('master-kunde', { aktion:'bereit' })]).then(function(r){
+      var db = r[0], f = r[1] || {}, zeile = function(ok, t, u){ return '<div class="kd-schritt" data-s="' + (ok ? 'ok' : '') + '"><b>' + (ok ? '✓' : '·') + '</b><div>' + t + '<small>' + u + '</small></div></div>'; };
+      ov.querySelector('#erListe').innerHTML = zeile(db, 'Datenbank', 'migration-kunden-infrastruktur.sql eingespielt') + zeile(!!f.ok, 'Serverfunktion', 'master-kunde ausgerollt') +
+        zeile(!!f.netlify, 'Netlify verbunden', 'NETLIFY_TOKEN und NETLIFY_SITE_ID bei den Supabase-Secrets') + zeile(!!f.hook, 'Bau auslösen', 'NETLIFY_BAU_HOOK bei den Supabase-Secrets') +
+        zeile(false, 'DNS bei IONOS', 'Ein Eintrag für alle: CNAME * → peppy-crepe-6d4201.netlify.app (kann ich von hier nicht prüfen)') + zeile(false, 'Bau-Schlüssel', 'Bei Netlify als Variable OMOTENO_BAU eintragen') +
+        (db ? '<button class="btn-small accent" id="erKey" type="button" style="min-height:46px;margin:6px 0 14px">Neuen Bau-Schlüssel erzeugen</button><div id="erK"></div>' : '');
+      var k = ov.querySelector('#erKey'); if(k) k.addEventListener('click', function(){ if(!confirm('Einen neuen Schlüssel erzeugen? Ein alter gilt danach nicht mehr – bis der neue bei Netlify steht, bricht jeder Bau ab (die Seiten bleiben online).')) return;
+        kundeRpc('master_bau_schluessel_neu').then(function(a){ ov.querySelector('#erK').innerHTML = a && a.ok ? '<div class="kd-kopie">' + esc(a.schluessel) + '</div><p class="sub">Steht nur jetzt hier.</p>' : '<p class="sub">' + esc(kundeSatz(a)) + '</p>'; }); });
+    });
+  }
+
+  /* ============================================================
      6.5b ZUGÄNGE — wer angemeldet ist, für wen, mit welcher Rolle
      Nutzerwunsch 29.09.: „ich möchte sehen, sobald jemand im System
      registriert ist … Betrieb, E-Mail … automatisch im Master Hub".
@@ -1949,6 +2147,7 @@ function pinSchirm(rufen, s){
      aufgerufen.
      ============================================================ */
   function zugStatus(z){
+    if(z.gebannt)        return { txt:'Gesperrt vom Master', cls:'s-gesperrt' };
     if(z.login_gesperrt) return { txt:'Gesperrt', cls:'s-gesperrt' };
     if(z.pin_gesperrt)   return { txt:'PIN gesperrt', cls:'s-gesperrt' };
     if(!z.bestaetigt)    return { txt:'Nicht bestätigt', cls:'s-unbestaetigt' };
@@ -1985,6 +2184,8 @@ function pinSchirm(rufen, s){
       var rolle = z.rolle ? z.rolle.charAt(0).toUpperCase() + z.rolle.slice(1) : '—';
       var el = document.createElement('div');
       el.className = 'card zugang';
+      el.setAttribute('data-zugang', z.nutzer_id + '|' + (z.betrieb_id || ''));
+      el.setAttribute('role', 'button'); el.tabIndex = 0;
       el.style.animationDelay = (i*40) + 'ms';
       el.innerHTML =
         '<div class="z-main">' +
@@ -2962,11 +3163,16 @@ function pinSchirm(rufen, s){
       '<button class="btn-primary" data-add="' + esc(b.id) + '">Umsatz eintragen</button>' +
       '<p class="section-label" style="margin-top:26px">Offene Servicerufe</p>' + rufeHTML +
       '<p class="section-label" style="margin-top:22px">Letzte Bestellungen</p>' + bestellHTML +
+      '<p class="section-label" style="margin-top:22px">Adressen</p><div id="kdAdressen"><p class="sub">Wird geladen …</p></div>' +
+      '<div class="kd-knoepfe"><button class="btn-small" id="kdBauen" type="button">Hub neu bauen</button><button class="btn-small" id="kdZugang" type="button">＋ Zugang</button></div>' +
       '<button class="btn-ghost" id="dClose">Schließen</button>'
     );
     if(!ov) return;
 
     ov.querySelector('#dClose').addEventListener('click', function(){ ov.remove(); });
+    adressenZeichnen(ov, b.id);
+    ov.querySelector('#kdBauen').addEventListener('click', function(){ var k = this; k.disabled = true; kundeRuf('master-kunde', { aktion:'bauen' }).then(function(a){ k.disabled = false; toast(a.ok ? 'Bau gestartet – in etwa zwei Minuten online' : kundeSatz(a), a.ok ? 'ok' : 'err'); }); });
+    ov.querySelector('#kdZugang').addEventListener('click', function(){ ov.remove(); oeffneZugangNeu(b.id); });
     ov.addEventListener('click', function(e){
       var ruf = e.target.closest('button[data-ruf]');
       if(ruf){ erledigeEinenRuf(ruf.getAttribute('data-ruf'), ov); return; }
@@ -3214,6 +3420,12 @@ function pinSchirm(rufen, s){
       b.classList.add('on');
       berechneUndZeichne();
     });
+
+    $('kundeNeuBtn').addEventListener('click', oeffneKundeNeu);
+    $('einrichtungBtn').addEventListener('click', oeffneEinrichtung);
+    $('zugangNeuBtn').addEventListener('click', function(){ oeffneZugangNeu(null); });
+    $('zugaengeListe').addEventListener('click', function(e){ var k = e.target.closest('[data-zugang]'); if(k) oeffneZugang(k.getAttribute('data-zugang')); });
+    $('zugaengeListe').addEventListener('keydown', function(e){ var k = e.target.closest('[data-zugang]'); if(k && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); oeffneZugang(k.getAttribute('data-zugang')); } });
 
     $('betriebeListe').addEventListener('click', function(e){
       var add = e.target.closest('button[data-add]');

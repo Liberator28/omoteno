@@ -58,6 +58,8 @@ async function neu(br, breite, hoehe, extra){
   await p.goto(ADMIN);
   await p.waitForTimeout(700);
   await p.evaluate(() => { document.getElementById("tor").hidden = true; demoStarten(); const sc = document.getElementById("scharf"); if(sc) sc.hidden = true; tafelZeigen("reservierungen"); });
+  /* Diese Prüfung misst das Haus mit EINEM Lieferauto (kein Wagen angelegt). Der Vorführstand hat seit 21.12. zwei Wagen — die prüft pruef-saal-bilder.js. */
+  await p.waitForTimeout(150); await p.evaluate(() => { SAAL.wagen = []; saalNeuBauen(); });
   await p.waitForTimeout(400);
   /* Bis 10.11. stand im Vorführhaus ein Küchenblock im Haupt-Raum; seither ist die Küche dort ein eigener Raum (pruef-saal-plan.js). Diese Prüfung misst den Küchenblock — er wird weiter unterstützt — und stellt den alten Stand selbst ein. */
   await p.evaluate(() => { const alt = { zonen: ["Haupt-Raum", "Terrasse"], stufen: {}, raeume: [{ b: 12, t: 9, x: null, y: null, theken: [{ x: 2.5, y: 7.6, b: 7, t: 0.8 }], kueche: { x: 0.2, y: 0.2, b: 1.4, t: 1.5 } }, { b: 8, t: 5, x: null, y: null, theken: [] }] };
